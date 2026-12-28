@@ -2,7 +2,7 @@
 <Window x:Class="DirTome.App.Views.RecycleConfirmDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xml:lang="zh-TW" Title="{StaticResource Recycle.Title}"
+        xml:lang="zh-TW" Title="{StaticResource Recycle.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
         Width="580" MinWidth="480" MinHeight="320" SizeToContent="Height" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
         FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">

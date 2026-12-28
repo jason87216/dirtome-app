@@ -5,7 +5,7 @@
         xmlns:s="clr-namespace:DirTome.Core.Settings;assembly=DirTome.Core"
         xmlns:vm="clr-namespace:DirTome.App.ViewModels"
         xmlns:views="clr-namespace:DirTome.App.Views"
-        xml:lang="zh-TW" Title="{StaticResource App.Title}"
+        xml:lang="zh-TW" Title="{StaticResource App.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
         Width="1280" Height="720" MinWidth="1024" MinHeight="640" WindowStartupLocation="CenterScreen"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
         FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">

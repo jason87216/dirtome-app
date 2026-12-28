@@ -4,7 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:DirTome.Core.Settings;assembly=DirTome.Core"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
-        xml:lang="zh-TW" Title="{StaticResource Settings.Title}"
+        xml:lang="zh-TW" Title="{StaticResource Settings.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
         Width="680" Height="640" MinWidth="580" MinHeight="520" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
         FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">

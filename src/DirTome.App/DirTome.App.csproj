@@ -2,10 +2,20 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>DirTome</AssemblyName>
+    <RootNamespace>DirTome.App</RootNamespace>
+    <Product>DirTome</Product>
+    <AssemblyTitle>DirTome</AssemblyTitle>
+    <Description>DirTome 檔案與資料夾備註工具</Description>
+    <Version>0.2.4</Version>
+    <ApplicationIcon>Assets\DirTome.ico</ApplicationIcon>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\DirTome.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../DirTome.Core/DirTome.Core.csproj" />
   </ItemGroup>

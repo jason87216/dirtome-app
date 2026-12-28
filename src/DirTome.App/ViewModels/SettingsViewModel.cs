@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using DirTome.App.Services;
 using DirTome.Core.Ai;
@@ -36,7 +37,7 @@ public sealed class SettingsViewModel : ObservableObject
         _activeRulesPath = settings.CustomRulesFilePath;
         (DataDirectoryPath, DatabasePath) = (dataDirectory, databasePath);
         _agentIntegration = agentIntegration ?? AgentIntegrationLocator.Detect();
-        _ruleUpdater = ruleUpdater ?? new RuleBundleUpdater();
+        _ruleUpdater = ruleUpdater ?? new RuleBundleUpdater(new RuleUpdateOptions { CurrentAppVersion = ResolveAppVersion() });
         try { _hasKey = secrets.HasSecret(ISecretStore.OpenAiApiKey); }
         catch (Exception) { StatusMessage = "無法讀取 Windows 認證管理員。"; }
         TestConnectionCommand = new(_ => TestAsync(), Report, () => CanEdit && AiMode != AiConnectionMode.ManualPrompt);
@@ -310,6 +311,12 @@ public sealed class SettingsViewModel : ObservableObject
             IsUpdatingRules = false;
             Refresh();
         }
+    }
+
+    private static Version ResolveAppVersion()
+    {
+        var v = Assembly.GetEntryAssembly()?.GetName().Version;
+        return v is { Major: > 0 } or { Minor: > 0 } ? new Version(v.Major, v.Minor, Math.Max(0, v.Build)) : new Version(0, 2, 4);
     }
 
     private void SetRules(string? customPath, RuleBundleLoadResult bundle)

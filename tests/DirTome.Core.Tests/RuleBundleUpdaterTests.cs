@@ -636,4 +636,20 @@ public sealed class RuleBundleUpdaterTests
         Assert.Equal(RuleUpdateStatus.NetworkError, result.Status);
         Assert.DoesNotContain("private-error", result.Message);
     }
+
+    [Fact]
+    public void OfficialPinnedPublicKeyIsValidAndVerifiesCrossLanguageSignature()
+    {
+        var defaults = new RuleUpdateOptions();
+        Assert.Equal(RuleUpdateOptions.OfficialPublicKey, defaults.Ed25519PublicKey);
+        Assert.True(Ed25519Verifier.TryParsePublicKey(defaults.Ed25519PublicKey, out var publicKey));
+
+        // Signature produced by dirtome's Python Ed25519 signer (validator/signing.py) with the paired release key.
+        var sigBytes = Encoding.ASCII.GetBytes("5tX2iZLjRTi/+1XUie4dIQbGsA4TwoDBupNS2diFIMHCM0St+eGuQLqZsxIm9G1v9Z+FVJUR+8F4XKF5ApAaBw==\n");
+        Assert.True(Ed25519Verifier.TryParseSignature(sigBytes, out var signature));
+        var payload = "dirtome-rules-v1-cross-lang-check"u8.ToArray();
+        Assert.True(Ed25519Verifier.Verify(publicKey, payload, signature));
+        payload[0] ^= 1;
+        Assert.False(Ed25519Verifier.Verify(publicKey, payload, signature));
+    }
 }

@@ -27,9 +27,10 @@ public sealed record RuleUpdateResult(RuleUpdateStatus Status, string Message,
 
 public sealed record RuleUpdateOptions
 {
+    public const string OfficialPublicKey = "6232a9747ba814b8a15b8e4d55b2f222c1b712a679164da39860a086f57acb07";
+
     public string LatestReleaseApiUrl { get; init; } = "https://api.github.com/repos/jason87216/dirtome/releases/latest";
-    // Pin the release public key here when signed publishing is enabled.
-    public string? Ed25519PublicKey { get; init; }
+    public string? Ed25519PublicKey { get; init; } = OfficialPublicKey;
     public Version CurrentAppVersion { get; init; } = new(0, 1, 0);
     public string? TargetRulesDirectory { get; init; }
     public string TargetLocale { get; init; } = "zh-TW";

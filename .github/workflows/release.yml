@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   package-windows:
-    name: Package Windows Release (with Latest DirTome Rules)
+    name: Package Windows Release (Installer + Portable + Latest DirTome Rules)
     runs-on: windows-latest
 
     steps:
@@ -68,43 +68,119 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Determine release version
+        id: version
+        working-directory: dirtome-desktop
+        shell: pwsh
+        run: |
+          $ver = "0.2.4"
+          if ("${{ github.ref_name }}" -match '^v(\d+\.\d+\.\d+)') {
+            $ver = $Matches[1]
+          } else {
+            [xml]$proj = Get-Content "src/DirTome.App/DirTome.App.csproj"
+            $projVer = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            if ($projVer) { $ver = $projVer.Trim() }
+          }
+          "app_version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Output "Release version: $ver"
+
       - name: Build and verify all tests
         working-directory: dirtome-desktop
         shell: pwsh
         run: |
-          dotnet build DirTome.sln -c Release --no-incremental
+          dotnet build DirTome.sln -c Release --no-incremental -p:Version=${{ steps.version.outputs.app_version }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test DirTome.sln -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Publish DirTome.App, DirTome.Cli and bundle rules
+      - name: Publish DirTome (Installer staging + clean Portable zip)
         working-directory: dirtome-desktop
         shell: pwsh
         run: |
-          $outDir = "publish/DirTome-win-x64"
-          dotnet publish src/DirTome.App/DirTome.App.csproj -c Release -r win-x64 --self-contained true -o $outDir
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet publish src/DirTome.Cli/DirTome.Cli.csproj -c Release -r win-x64 --self-contained true -o "$outDir/cli"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Force -Path "$outDir/rules", "$outDir/cli/rules" | Out-Null
-          Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/rules/"
-          Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/cli/rules/"
-          if (Test-Path "../dirtome/dist/manifest.json") {
-            Copy-Item "../dirtome/dist/manifest.json" "$outDir/rules/"
-            Copy-Item "../dirtome/dist/manifest.json" "$outDir/cli/rules/"
-          }
-          if (Test-Path "skills/dirtome/SKILL.md") {
-            New-Item -ItemType Directory -Force -Path "$outDir/skills/dirtome" | Out-Null
-            Copy-Item "skills/dirtome/SKILL.md" "$outDir/skills/dirtome/"
-          }
-          if (Test-Path "LICENSE") {
-            Copy-Item "LICENSE" "$outDir/"
-          }
-          Compress-Archive -Path "$outDir/*" -DestinationPath "publish/DirTome-win-x64.zip" -Force
+          $ver = "${{ steps.version.outputs.app_version }}"
 
-      - name: Upload package artifact
+          function Copy-SharedAssets([string]$targetDir) {
+            New-Item -ItemType Directory -Force -Path "$targetDir/rules", "$targetDir/cli/rules" | Out-Null
+            Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$targetDir/rules/"
+            Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$targetDir/cli/rules/"
+            if (Test-Path "../dirtome/dist/manifest.json") {
+              Copy-Item "../dirtome/dist/manifest.json" "$targetDir/rules/"
+              Copy-Item "../dirtome/dist/manifest.json" "$targetDir/cli/rules/"
+            }
+            if (Test-Path "skills/dirtome/SKILL.md") {
+              New-Item -ItemType Directory -Force -Path "$targetDir/skills/dirtome" | Out-Null
+              Copy-Item "skills/dirtome/SKILL.md" "$targetDir/skills/dirtome/"
+            }
+            if (Test-Path "LICENSE") {
+              Copy-Item "LICENSE" "$targetDir/"
+            }
+          }
+
+          # 1. Standard self-contained staging directory for Inno Setup installer
+          $setupStage = "publish/DirTome-win-x64"
+          dotnet publish src/DirTome.App/DirTome.App.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -p:Version=$ver -o $setupStage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/DirTome.Cli/DirTome.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:Version=$ver -o "$setupStage/cli"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-SharedAssets $setupStage
+
+          # 2. Clean portable directory (single-file managed assemblies so users see DirTome.exe immediately)
+          $portableStage = "publish/DirTome-Portable-win-x64"
+          dotnet publish src/DirTome.App/DirTome.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:Version=$ver -o $portableStage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/DirTome.Cli/DirTome.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:Version=$ver -o "$portableStage/cli"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-SharedAssets $portableStage
+
+          Compress-Archive -Path "$portableStage/*" -DestinationPath "publish/DirTome-Portable-win-x64.zip" -Force
+
+      - name: Build Windows Installer (Inno Setup)
+        working-directory: dirtome-desktop
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            foreach ($dir in @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6",
+              "${env:ProgramFiles(x86)}\Inno Setup 7",
+              "$env:ProgramFiles\Inno Setup 6",
+              "$env:ProgramFiles\Inno Setup 7"
+            )) {
+              $exe = Join-Path $dir "ISCC.exe"
+              if (Test-Path $exe) { return $exe }
+            }
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($null -ne $cmd) { return $cmd.Source }
+            return $null
+          }
+
+          $iscc = Find-Iscc
+          $islOk = $false
+          if ($iscc) {
+            $islOk = Test-Path (Join-Path (Split-Path $iscc -Parent) "Languages\ChineseTraditional.isl")
+          }
+          if (-not $iscc -or -not $islOk) {
+            choco upgrade innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup." }
+          $islPath = Join-Path (Split-Path $iscc -Parent) "Languages\ChineseTraditional.isl"
+          if (-not (Test-Path $islPath)) { throw "ChineseTraditional.isl not found at $islPath" }
+
+          & $iscc "/DMyAppVersion=${{ steps.version.outputs.app_version }}" `
+                  "/DSourceDir=..\publish\DirTome-win-x64" `
+                  "/DOutputDir=..\publish" `
+                  "installer\DirTome.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item "publish/DirTome-Setup-win-x64.exe", "publish/DirTome-Portable-win-x64.zip" | Select-Object Name, Length
+
+      - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:
           name: DirTome-win-x64
-          path: dirtome-desktop/publish/DirTome-win-x64.zip
+          path: |
+            dirtome-desktop/publish/DirTome-Setup-win-x64.exe
+            dirtome-desktop/publish/DirTome-Portable-win-x64.zip
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -113,7 +189,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $notes = @'
+          ### 下載建議
+          - **一般使用者（推薦）**：下載 `DirTome-Setup-win-x64.exe`，點兩下照步驟安裝即可自動建立桌面與「開始」功能表圖示（不需系統管理員權限，解除安裝時會保留你的個人備註）。
+          - **免安裝版**：下載 `DirTome-Portable-win-x64.zip`，解壓縮後直接執行 `DirTome.exe`。
+
+          > **第一次執行若出現「Windows 已保護您的電腦」提示**：本專案為個人開源軟體、尚未購買商業數位簽署憑證，請點「**其他資訊**」→「**仍要執行**」即可。
+          '@
           gh release create "${{ github.ref_name }}" `
-            "publish/DirTome-win-x64.zip" `
+            "publish/DirTome-Setup-win-x64.exe" `
+            "publish/DirTome-Portable-win-x64.zip" `
             --title "DirTome-Desktop ${{ github.ref_name }}" `
+            --notes $notes `
             --generate-notes
