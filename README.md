@@ -4,6 +4,15 @@
 
 > **專屬資料夾集中管理的檔案與資料夾備註軟體**：幫你在 Windows（未來延伸 Android）上整理亂七八糟的資料夾與檔案——寫下完全獨立的個人備註、下標籤、快速搜尋；同時載入獨立知識庫自動翻譯常見軟體資料夾，看不懂的檔案或資料夾按需交給 AI 補全，並附帶安全回收筒整理。
 
+## 下載與安裝（Windows 10 / 11，64 位元）
+
+- **一般使用者（推薦）**：[**下載最新版 Windows 安裝檔（DirTome-Setup-win-x64.exe）**](https://github.com/jason87216/dirtome-desktop/releases/latest/download/DirTome-Setup-win-x64.exe)
+  - 點兩下照步驟安裝，不需系統管理員權限，會自動建立桌面與「開始」功能表圖示；解除安裝時會保留你的個人備註資料。
+- **免安裝版／歷史版本**：前往 [Releases 下載頁](https://github.com/jason87216/dirtome-desktop/releases/latest) 下載 `DirTome-Portable-win-x64.zip`，解壓後執行 `DirTome.exe`。
+- **提醒**：
+  - 請使用上方連結下載執行檔，**不要**點頁面右上角的綠色 `Code → Download ZIP`（那是開發用原始碼，裡面沒有 `.exe`）。
+  - 本專案為個人開源軟體、尚未購買商業數位簽署憑證；第一次下載或開啟時，若瀏覽器或 Windows 跳出「未經認證／Windows 已保護您的電腦」提示，點「**保留 → 仍要保留**」或「**其他資訊 → 仍要執行**」即可。
+
 ## 雙專案分工與聯動（各自獨立 Git 版本庫）
 
 - **檔案備註軟體（本專案，`dirtome-desktop`）**：主角是**檔案與資料夾備註、標籤、搜尋與瀏覽體驗**，採 **C# / .NET 8 (LTS) + WPF + SQLite**，授權 **MIT**。
