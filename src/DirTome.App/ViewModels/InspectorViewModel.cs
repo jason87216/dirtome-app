@@ -23,6 +23,10 @@ public sealed partial class InspectorViewModel : ObservableObject
 
     public AtlasEntryViewModel? Entry { get; private set; }
     public bool HasSelection => Entry != null;
+    public FileCategory FileCategory => Entry?.FileCategory ?? FileCategory.Unknown;
+    public string? FileTypeLabel => Entry?.FileTypeLabel;
+    public bool CanOpenFile => Entry?.CanOpenFile == true;
+    public string? OpenFileBlockReason => Entry?.OpenFileBlockReason;
     public bool HasCurrentNote => Entry?.HasNote == true;
     public bool CanEdit => HasSelection && !_locked;
     public bool HasPendingChanges => _dirty.Count > 0;
@@ -52,6 +56,8 @@ public sealed partial class InspectorViewModel : ObservableObject
     public string? Recovery => Rule?.Facts.Recovery;
     public IReadOnlyList<string> Sources => Rule?.Sources ?? [];
     public ProbeHit? ProbeHit => Entry?.ProbeHit;
+    public ShortcutInfo? Shortcut => Entry?.Shortcut;
+    public bool HasShortcut => Shortcut != null;
     public string? ParentHint => Entry?.ParentHint;
     public string? InheritedFrom => Entry?.Snapshot.Evaluation.InheritedFrom;
     public IReadOnlyList<string> Conflicts => Entry?.Snapshot.Evaluation.Conflicts ?? [];

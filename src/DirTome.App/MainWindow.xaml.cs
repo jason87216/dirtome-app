@@ -48,6 +48,12 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, area.Height);
         DataContextChanged += ModelChanged;
         Loaded += InitializeAsync;
+        Closed += (_, _) =>
+        {
+            if (Model is not { } model) return;
+            model.CreateFolderRequested -= ShowCreateFolder;
+            model.RenameRequested -= ShowRename;
+        };
     }
 
     private async void InitializeAsync(object sender, RoutedEventArgs args)
@@ -87,10 +93,14 @@ public partial class MainWindow : Window
         {
             old.BatchAiRequested -= ShowBatchAi;
             old.RecycleRequested -= ShowRecycleConfirm;
+            old.CreateFolderRequested -= ShowCreateFolder;
+            old.RenameRequested -= ShowRename;
         }
         if (e.NewValue is not MainViewModel model) return;
         model.BatchAiRequested += ShowBatchAi;
         model.RecycleRequested += ShowRecycleConfirm;
+        model.CreateFolderRequested += ShowCreateFolder;
+        model.RenameRequested += ShowRename;
         model.SettingsRequested += (_, _) =>
             new SettingsWindow { Owner = this, DataContext = model.CreateSettingsViewModel() }.ShowDialog();
         model.PropertyChanged += (_, args) =>
@@ -110,6 +120,28 @@ public partial class MainWindow : Window
 
     private void ShowRecycleConfirm(object? sender, RecycleConfirmViewModel vm) =>
         new RecycleConfirmDialog { Owner = this, DataContext = vm }.ShowDialog();
+
+    private async void ShowCreateFolder(object? sender, EventArgs e)
+    {
+        if (sender is not MainViewModel model) return;
+        var dialog = new NamePromptDialog((string)FindResource("Folder.New"), (string)FindResource("Folder.New.DefaultName"))
+        { Owner = this };
+        // 失敗時原因會顯示在主視窗的錯誤提示。
+        if (dialog.ShowDialog() == true && await model.CreateFolderAsync(dialog.EnteredName)) FocusList();
+    }
+
+    private async void ShowRename(object? sender, AtlasEntryViewModel entry)
+    {
+        if (sender is not MainViewModel model) return;
+        var name = entry.DisplayName;
+        // 跟檔案總管一樣，檔案只先選主檔名；「.gitignore」這類只有副檔名的全選。
+        var stem = entry.IsFolder ? 0 : name.Length - System.IO.Path.GetExtension(name).Length;
+        var dialog = new NamePromptDialog((string)FindResource("Menu.Rename"), name, stem > 0 ? stem : null) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.EnteredName == name) return;
+        // 對話框開著時清單若換了選取項目，就不動，避免改到別的東西。
+        if (model.SelectedEntry?.Path != entry.Path) return;
+        if (await model.RenameSelectedAsync(dialog.EnteredName)) FocusList();
+    }
 
     /// <summary>視窗變窄時先縮右欄、再縮左欄，保住中間清單的最小寬度。</summary>
     private void FitColumns(object sender, SizeChangedEventArgs e)
@@ -143,8 +175,10 @@ public partial class MainWindow : Window
         switch (e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers)
         {
             case (Key.F, ModifierKeys.Control):
-                SearchBox.Focus();
-                SearchBox.SelectAll();
+                // 瀏覽資料夾時找目前資料夾，其他畫面找備註和標籤。
+                var box = model.CurrentView == AtlasView.Folder ? FolderFilterBox : SearchBox;
+                box.Focus();
+                box.SelectAll();
                 return true;
             case (Key.L, ModifierKeys.Control):
             case (Key.D, ModifierKeys.Alt):
@@ -159,6 +193,26 @@ public partial class MainWindow : Window
             // 編輯路徑時，其餘按鍵都留給輸入框。
             case var _ when inPath:
                 return false;
+            case (Key.Left, ModifierKeys.Alt):
+                RunThenReturn(model.GoBackCommand, inList || Details.IsEditing);
+                return true;
+            case (Key.Right, ModifierKeys.Alt):
+                RunThenReturn(model.GoForwardCommand, inList || Details.IsEditing);
+                return true;
+            case (Key.C, ModifierKeys.Control | ModifierKeys.Shift):
+                if (model.CopyPathCommand.CanExecute(null)) model.CopyPathCommand.Execute(null);
+                return true;
+            case (Key.N, ModifierKeys.Control | ModifierKeys.Shift):
+                if (model.RequestCreateFolderCommand.CanExecute(null)) model.RequestCreateFolderCommand.Execute(null);
+                return true;
+            // 只在清單有焦點時，輸入框裡的 Delete 照常刪字。一律先開確認框。
+            case (Key.Delete, ModifierKeys.None) when inList:
+                if (model.RequestRecycleCommand.CanExecute(null)) model.RequestRecycleCommand.Execute(null);
+                return true;
+            case (Key.Escape, ModifierKeys.None) when FolderFilterBox.IsKeyboardFocused:
+                model.FolderFilterText = "";
+                FocusList();
+                return true;
             case (Key.E, ModifierKeys.Control):
                 if (model.OpenInExplorerCommand.CanExecute(null)) model.OpenInExplorerCommand.Execute(null);
                 return true;
@@ -314,6 +368,29 @@ public partial class MainWindow : Window
 
     private void WriteNoteClick(object sender, RoutedEventArgs e) =>
         WriteNote((sender as FrameworkElement)?.DataContext as AtlasEntryViewModel);
+
+    /// <summary>先選中按右鍵（或按選單鍵）的那一項，選單的指令才會作用在它身上。</summary>
+    private void EntryMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (Model is { } model && sender is ListBoxItem { DataContext: AtlasEntryViewModel entry })
+            model.SelectedEntry = entry;
+    }
+
+    private void MenuWriteNoteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Parent: System.Windows.Controls.ContextMenu { PlacementTarget: ListBoxItem { DataContext: AtlasEntryViewModel entry } } })
+            // 等選單關閉、焦點還回清單後，再移到備註欄。
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => WriteNote(entry));
+    }
+
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseDown(e);
+        if (Model is not { } model || e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2)) return;
+        var command = e.ChangedButton == MouseButton.XButton1 ? model.GoBackCommand : model.GoForwardCommand;
+        RunThenReturn(command, EntryList.IsKeyboardFocusWithin || Details.IsEditing);
+        e.Handled = true;
+    }
 
     private void RebindClick(object sender, RoutedEventArgs e)
     {

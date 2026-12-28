@@ -18,5 +18,6 @@ public interface INoteRepository
     Task<IReadOnlyList<TagCount>> GetAllTagsWithCountsAsync();
     Task<IReadOnlyList<NotedItem>> GetAllNotedItemsAsync();
     Task<IReadOnlyList<NotedItem>> GetMissingNotedItemsAsync(Func<string, bool> pathExists);
+    Task<int> RelocatePathPrefixAsync(string oldRawPath, string newRawPath, bool includeChildren);
     Task<RebindResult> RebindItemPathAsync(long itemId, string newRawPath, AtlasItemType newItemType);
 }

@@ -9,6 +9,7 @@ public interface IPlatformShellService
     void OpenUninstallSettings() => throw new NotSupportedException();
     void CopyText(string text) => throw new NotSupportedException();
     void OpenFolder(string path) => OpenInExplorer(path);
+    void OpenFile(string path) => throw new NotSupportedException();
     void OpenInExplorer(string path, bool selectFile = false);
     void OpenSource(string url);
 }

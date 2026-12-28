@@ -11,7 +11,8 @@ public enum BrowseZone { PersonalClutter, SystemSoftware }
 public sealed record AtlasItemSnapshot(string NormalizedPath, string DisplayName, AtlasItemType ItemType,
     BrowseZone Zone, FileMetadata? Metadata, MatchEvaluation Evaluation, ProbeHit? ProbeHit,
     NotedItem? Note, bool IsMissing, AiRecord? AiRecord = null,
-    DateTimeOffset? LastModifiedUtc = null, long? FileSizeBytes = null)
+    DateTimeOffset? LastModifiedUtc = null, long? FileSizeBytes = null,
+    ShortcutInfo? Shortcut = null)
 {
     public bool IsHidden => Metadata?.IsHidden == true;
     public bool IsReparsePoint => Metadata?.IsReparsePoint == true;
@@ -166,7 +167,9 @@ public sealed class FolderBrowserService
             : metadata.Value.IsReparsePoint ? new(path, SafetyLight.White, "REPARSE_SKIPPED", SkippedReason: "reparse_point")
             : matcher.Evaluate(path);
         var probe = evaluation.ReasonCode == "NO_RULE" ? _probe.Lookup(path) : null;
+        var shortcut = type == AtlasItemType.File && !missing && metadata is { } fileMeta
+            ? ShortcutInspector.TryInspect(path, fileMeta) : null;
         return new(path, DisplayName(path), type, ClassifyZone(path), metadata, evaluation, probe, note, missing,
-            record, modifiedUtc, fileSizeBytes);
+            record, modifiedUtc, fileSizeBytes, shortcut);
     }
 }

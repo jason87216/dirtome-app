@@ -28,6 +28,18 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAi
     public DateTimeOffset? LastModifiedUtc => Snapshot.LastModifiedUtc;
     public long? FileSizeBytes => Snapshot.FileSizeBytes;
     public string FileExtension => IsFolder ? "" : System.IO.Path.GetExtension(DisplayName);
+    private readonly FileTypeInfo? _fileType = snapshot.ItemType == AtlasItemType.Folder
+        ? null : FileTypeClassifier.Classify(snapshot.NormalizedPath);
+    public FileCategory FileCategory => _fileType?.Category ?? FileCategory.Unknown;
+    public string? FileTypeLabel => FileCategory == FileCategory.Unknown ? null : _fileType?.Label;
+    public bool CanOpenFile => !IsFolder && !IsMissing && !IsReparsePoint && !IsCloudPlaceholder
+        && Shortcut?.IsTargetMissing != true && _fileType?.IsSafeToDirectOpen == true;
+    public string? OpenFileBlockReason => IsFolder ? null
+        : IsMissing ? "找不到這個檔案。"
+        : IsCloudPlaceholder ? "為避免自動下載，無法直接開啟雲端檔案。"
+        : IsReparsePoint ? "無法直接開啟指向其他位置的連結。"
+        : Shortcut?.IsTargetMissing == true ? "這個捷徑指向的目標已經不存在，無法開啟。"
+        : _fileType?.BlockOpenReason;
     public string NoteText { get; private set; } = snapshot.Note?.NoteText ?? "";
     public IReadOnlyList<string> Tags { get; private set; } = snapshot.Note?.Tags ?? [];
     public bool HasNote => !string.IsNullOrWhiteSpace(NoteText) || Tags.Count > 0;
@@ -105,6 +117,8 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAi
     public string? RuleName => Snapshot.Evaluation.PrimaryRule?.Text.Name;
     public string? Purpose => Snapshot.Evaluation.PrimaryRule?.Text.Purpose;
     public ProbeHit? ProbeHit => Snapshot.ProbeHit;
+    public ShortcutInfo? Shortcut => Snapshot.Shortcut;
+    public bool HasShortcut => Shortcut != null;
     public string? ParentHint => Snapshot.Evaluation.ParentHint;
     internal long Revision { get; private set; }
 

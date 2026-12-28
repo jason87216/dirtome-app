@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
 using DirTome.App.ViewModels;
+using DirTome.Core.Services;
 using DirTome.Core.Win32;
 
 namespace DirTome.App.Presentation;
@@ -105,7 +106,7 @@ public sealed class TextLookupConverter : OneWayConverter
         value is null ? null : Texts.Find($"{parameter}{value}") ?? Texts.Find($"{parameter}Unknown");
 }
 
-/// <summary>清單第二行：用途說明，或本機比對到的歸屬線索。</summary>
+/// <summary>清單第二行：用途說明、本機比對到的歸屬線索，或檔案類型。</summary>
 public sealed class EntrySummaryConverter : OneWayConverter
 {
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -115,8 +116,26 @@ public sealed class EntrySummaryConverter : OneWayConverter
         if (!string.IsNullOrEmpty(entry.RuleName))
             return parameter is "Name" || string.IsNullOrEmpty(entry.Purpose) ? entry.RuleName : entry.Purpose;
         if (!string.IsNullOrEmpty(entry.AiSummaryLine)) return null;
-        return entry.ProbeHit is { } hit ? Texts.Format("Entry.Probe", hit.DisplayName) : null;
+        if (entry.ProbeHit is { } hit) return Texts.Format("Entry.Probe", hit.DisplayName);
+        if (entry.Shortcut is { Summary.Length: > 0 } shortcut) return shortcut.Summary;
+        return entry.FileTypeLabel is { Length: > 0 } label ? label : null;
     }
+}
+
+/// <summary>[是否資料夾, 檔案類型]：對應的 Segoe Fluent Icons 字元。還沒選取項目時顯示一般檔案。</summary>
+public sealed class EntryIconGlyphConverter : OneWayMultiConverter
+{
+    public override object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) => values switch
+    {
+        [true, ..] => "\uE8B7",
+        [_, FileCategory.Video] => "\uE714",
+        [_, FileCategory.Image] => "\uEB9F",
+        [_, FileCategory.Audio] => "\uE8D6",
+        [_, FileCategory.Archive] => "\uF012",
+        [_, FileCategory.Shortcut] => "\uE71B",
+        [_, FileCategory.Program or FileCategory.Script] => "\uE756",
+        _ => "\uE8A5"
+    };
 }
 
 /// <summary>把核心層附規則編號與英文燈號的上層提示，換成一般人看得懂的句子。</summary>

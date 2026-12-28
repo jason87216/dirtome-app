@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DirTome.Core.Services;
 using DirTome.Core.Win32;
 using Microsoft.Win32;
 
@@ -35,6 +36,18 @@ public sealed class PlatformShellService : IPlatformShellService
 
     public void OpenUninstallSettings() =>
         Process.Start(new ProcessStartInfo("ms-settings:appsfeatures") { UseShellExecute = true });
+
+    public void OpenFile(string path)
+    {
+        var nativePath = path.Replace('/', '\\');
+        if (path.Contains('"') || path.Any(char.IsControl)
+            || nativePath is not [_, ':', '\\', ..] || nativePath.AsSpan(2).Contains(':')
+            || !FileTypeClassifier.Classify(path).IsSafeToDirectOpen
+            || Win32FileMetadata.Read(path) is not { IsDirectory: false, IsReparsePoint: false, IsCloudPlaceholder: false })
+            throw new InvalidOperationException("無法直接開啟這個檔案，請重新整理後再試。");
+
+        Process.Start(new ProcessStartInfo(nativePath) { UseShellExecute = true });
+    }
 
     public void OpenInExplorer(string path, bool selectFile = false)
     {

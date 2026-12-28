@@ -119,11 +119,83 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    private readonly FileOrganizationService _organization;
+    private readonly List<string> _back = [], _forward = [];
+    private string _folderFilter = "";
+    public bool CanGoBack => !IsBusy && _back.Count > 0;
+    public bool CanGoForward => !IsBusy && _forward.Count > 0;
+    public AsyncRelayCommand GoBackCommand { get; }
+    public AsyncRelayCommand GoForwardCommand { get; }
+    public RelayCommand ClearFolderFilterCommand { get; }
+    public RelayCommand CopyPathCommand { get; }
+    public RelayCommand RequestCreateFolderCommand { get; }
+    public RelayCommand RequestRenameCommand { get; }
+    public event EventHandler? CreateFolderRequested;
+    public event EventHandler<AtlasEntryViewModel>? RenameRequested;
+    public bool CanCopySelectedPath => SelectedEntry != null || CurrentView == AtlasView.Folder && CurrentPath != null;
+    public bool CanCreateFolder => !IsBusy && CurrentView == AtlasView.Folder && CurrentPath != null
+        && Zone == BrowseZone.PersonalClutter && !_organization.IsProtected(CurrentPath);
+    public bool CanRenameSelected => !IsBusy && SelectedEntry is { IsMissing: false, IsReparsePoint: false,
+        IsCloudPlaceholder: false, Zone: BrowseZone.PersonalClutter } entry && !_organization.IsRenameProtected(entry.Path);
+    public bool HasFolderFilter => !string.IsNullOrWhiteSpace(_folderFilter);
+    public string FolderFilterText
+    {
+        get => _folderFilter;
+        set
+        {
+            if (!Set(ref _folderFilter, value)) return;
+            Changed(nameof(HasFolderFilter));
+            ApplyEntriesView();
+        }
+    }
+
+    public Task<bool> CreateFolderAsync(string folderName) => OrganizeAsync(folderName, false);
+    public Task<bool> RenameSelectedAsync(string newName) => OrganizeAsync(newName, true);
+
+    private async Task<bool> OrganizeAsync(string name, bool rename)
+    {
+        if (rename ? !CanRenameSelected : !CanCreateFolder)
+        {
+            ErrorMessage = "目前無法執行這個操作。";
+            return false;
+        }
+        var entry = SelectedEntry;
+        var parent = CurrentPath;
+        IsBusy = true;
+        Inspector.Lock(true);
+        RefreshCommands();
+        try
+        {
+            if (!await Inspector.FlushAsync())
+            {
+                ErrorMessage = "備註尚未存好，請稍後再試。";
+                return false;
+            }
+            var path = rename ? await _organization.RenameItemAsync(entry!.Snapshot, name)
+                : await _organization.CreateFolderAsync(parent!, name);
+            FolderFilterText = "";
+            await LoadAsync(AtlasView.Folder, ParentOf(path), clear: true, selectPath: path);
+            return ErrorMessage == null && SelectedEntry?.Path == path;
+        }
+        catch (Exception ex) { Report(ex); return false; }
+        finally
+        {
+            if (_load == null)
+            {
+                IsBusy = false;
+                Inspector.Lock(false);
+                RefreshCommands();
+            }
+        }
+    }
+
     public AsyncRelayCommand NavigateInputCommand { get; }
     public AsyncRelayCommand PickFolderCommand { get; }
     public AsyncRelayCommand ShowAllNotesCommand { get; }
     public AsyncRelayCommand ShowMissingNotesCommand { get; }
     public AsyncRelayCommand EnterCommand { get; }
+    public RelayCommand OpenFileCommand { get; }
+    public bool CanOpenSelectedFile => !IsBusy && SelectedEntry is { CanOpenFile: true };
     public AsyncRelayCommand UpCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
     public AsyncRelayCommand ClearFiltersCommand { get; }
@@ -246,6 +318,17 @@ public sealed class MainViewModel : ObservableObject
         _recycle = recycleService ?? (notes is IOperationLogRepository logs ? new SafeRecycleService(logs, folders) : null);
         _settings = initialSettings ?? _settingsStore.Load();
         if (ruleBundle != null) browser.ReloadRules(ruleBundle);
+        _organization = new(notes, folders, (notes as SqliteNoteRepository)?.DataDirectory);
+        GoBackCommand = new(_ => LoadAsync(AtlasView.Folder, _back[^1], clear: true, history: _back), Report, () => CanGoBack);
+        GoForwardCommand = new(_ => LoadAsync(AtlasView.Folder, _forward[^1], clear: true, history: _forward), Report, () => CanGoForward);
+        ClearFolderFilterCommand = new(_ => FolderFilterText = "");
+        CopyPathCommand = new(_ =>
+        {
+            try { _shell.CopyText((SelectedEntry?.Path ?? CurrentPath!).Replace('/', '\\')); }
+            catch (Exception ex) { Report(ex); }
+        }, () => CanCopySelectedPath);
+        RequestCreateFolderCommand = new(_ => CreateFolderRequested?.Invoke(this, EventArgs.Empty), () => CanCreateFolder);
+        RequestRenameCommand = new(_ => RenameRequested?.Invoke(this, SelectedEntry!), () => CanRenameSelected);
         OpenSettingsCommand = new(_ => SettingsRequested?.Invoke(this, EventArgs.Empty));
         OpenBatchAiCommand = new(OpenBatchAi, () => CanOpenBatchAi || CanOpenBatchAiForSelectedFolder);
         RequestRecycleCommand = new(_ => RequestRecycleAsync(), Report, () => CanRequestRecycle);
@@ -255,11 +338,13 @@ public sealed class MainViewModel : ObservableObject
         PickFolderCommand = new(_ => shell.PickFolder() is { } path ? NavigateAsync(path) : Task.CompletedTask, Report);
         ShowAllNotesCommand = new(_ => LoadAsync(AtlasView.AllNotes, CurrentPath, clear: true), Report);
         ShowMissingNotesCommand = new(_ => LoadAsync(AtlasView.MissingNotes, CurrentPath, clear: true), Report);
+        OpenFileCommand = new(_ => OpenFile(SelectedEntry!), () => CanOpenSelectedFile);
         EnterCommand = new(p =>
         {
             var entry = p as AtlasEntryViewModel ?? SelectedEntry;
+            if (entry is { IsFolder: false }) OpenFile(entry);
             return entry is { CanEnter: true } ? NavigateAsync(entry.Path) : Task.CompletedTask;
-        }, Report, () => SelectedEntry?.CanEnter == true && !IsBusy);
+        }, Report, () => !IsBusy && SelectedEntry is { CanEnter: true } or { IsFolder: false });
         UpCommand = new(_ => NavigateAsync(ParentOf(CurrentPath!)!), Report,
             () => !IsBusy && CurrentView == AtlasView.Folder && CurrentPath != null && ParentOf(CurrentPath) != null);
         RefreshCommand = new(_ => LoadAsync(_baseView, CurrentPath), Report);
@@ -329,7 +414,9 @@ public sealed class MainViewModel : ObservableObject
                 }
             }
         }
-        _startPath = hotspots.FirstOrDefault()?.Path;
+        _startPath = hotspots.FirstOrDefault(h => h.Key == "LocalAppData")?.Path
+            ?? hotspots.FirstOrDefault(h => h.Key == "RoamingAppData")?.Path
+            ?? hotspots.FirstOrDefault()?.Path;
         hotspots.Add(new("選擇資料夾", null, PickFolderCommand));
         Hotspots = hotspots;
         SoftwareHotspots = hotspots.Where(h => h.Key is "LocalAppData" or "RoamingAppData").ToArray();
@@ -339,16 +426,40 @@ public sealed class MainViewModel : ObservableObject
         BuildPinnedHotspots();
     }
 
+    private void OpenFile(AtlasEntryViewModel entry)
+    {
+        if (!entry.CanOpenFile)
+        {
+            ErrorMessage = entry.OpenFileBlockReason;
+            return;
+        }
+        ErrorMessage = null;
+        try { _shell.OpenFile(entry.Path); }
+        catch (Exception ex) { Report(ex); }
+    }
+
     private void Report(Exception error) => ErrorMessage = UserErrorFormatter.Format(error);
 
     private void RefreshCommands()
     {
+        Changed(nameof(CanGoBack));
+        Changed(nameof(CanGoForward));
+        Changed(nameof(CanCopySelectedPath));
+        Changed(nameof(CanCreateFolder));
+        Changed(nameof(CanRenameSelected));
+        GoBackCommand.Refresh();
+        GoForwardCommand.Refresh();
+        CopyPathCommand.Refresh();
+        RequestCreateFolderCommand.Refresh();
+        RequestRenameCommand.Refresh();
         Changed(nameof(CanOpenBatchAi));
         Changed(nameof(CanOpenBatchAiForSelectedFolder));
         Changed(nameof(CanRequestRecycle));
         OpenBatchAiCommand.Refresh();
         RequestRecycleCommand.Refresh();
         EnterCommand.Refresh();
+        Changed(nameof(CanOpenSelectedFile));
+        OpenFileCommand.Refresh();
         UpCommand.Refresh();
         OpenInExplorerCommand.Refresh();
         RebindCommand.Refresh();
@@ -415,7 +526,7 @@ public sealed class MainViewModel : ObservableObject
             && string.Equals(CurrentPath, parent, StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task LoadAsync(AtlasView view, string? path, bool clear = false, bool debounce = false, string? selectPath = null)
+    private async Task LoadAsync(AtlasView view, string? path, bool clear = false, bool debounce = false, string? selectPath = null, List<string>? history = null)
     {
         _load?.Cancel();
         using var request = new CancellationTokenSource();
@@ -447,6 +558,17 @@ public sealed class MainViewModel : ObservableObject
             token.ThrowIfCancellationRequested();
             var selection = selectPath ?? SelectedEntry?.Path;
             var pathChanged = target == AtlasView.Folder && !string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase);
+            if (pathChanged)
+            {
+                if (history != null) history.RemoveAt(history.Count - 1);
+                else _forward.Clear();
+                var destination = history == _back ? _forward : _back;
+                if (CurrentPath != null) destination.Add(CurrentPath);
+                if (destination.Count > 100) destination.RemoveAt(0);
+                _folderFilter = "";
+                Changed(nameof(FolderFilterText));
+                Changed(nameof(HasFolderFilter));
+            }
             _baseView = view;
             CurrentView = target;
             CurrentPath = path;
@@ -528,6 +650,14 @@ public sealed class MainViewModel : ObservableObject
         IEnumerable<AtlasEntryViewModel> filtered = CurrentView == AtlasView.Folder && !ShowHiddenFiles
             ? _loadedEntries.Where(e => !e.IsHidden)
             : _loadedEntries;
+
+        if (CurrentView == AtlasView.Folder && HasFolderFilter)
+        {
+            var term = _folderFilter.Trim();
+            bool Matches(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+            filtered = filtered.Where(e => Matches(e.DisplayName) || Matches(e.RuleName) || Matches(e.Purpose)
+                || Matches(e.NotePreview) || Matches(e.FileTypeLabel) || Matches(e.Shortcut?.Summary));
+        }
 
         var sorted = CurrentView == AtlasView.Folder
             ? SortEntries(filtered)

@@ -334,6 +334,36 @@ public sealed class SqliteNoteRepository : INoteRepository, IAiRecordRepository,
         return notes.Where(note => !pathExists(note.NormalizedPath)).ToArray();
     }
 
+    public Task<int> RelocatePathPrefixAsync(string oldRawPath, string newRawPath, bool includeChildren) => Run(cmd =>
+    {
+        var from = PathKey(Normalize(oldRawPath));
+        var path = Normalize(newRawPath);
+        var to = PathKey(path);
+        cmd.Parameters.AddWithValue("$from", from);
+        cmd.Parameters.AddWithValue("$to", to);
+        cmd.Parameters.AddWithValue("$children", includeChildren);
+        // Compare literal prefixes so that % and _ in names never act as wildcards.
+        if (from != to)
+        {
+            cmd.CommandText = """
+                SELECT EXISTS(SELECT 1 FROM items WHERE path_key = $to
+                    OR ($children AND instr(path_key, $to || '/') = 1))
+                """;
+            if ((long)cmd.ExecuteScalar()! != 0)
+                throw new InvalidOperationException("新位置已有備註或 AI 紀錄，請換個名稱。");
+        }
+
+        cmd.Parameters.AddWithValue("$path", path);
+        cmd.Parameters.AddWithValue("$name", DisplayName(path));
+        cmd.CommandText = """
+            UPDATE items SET normalized_path = $path || substr(normalized_path, length($from) + 1),
+                path_key = $to || substr(path_key, length($from) + 1),
+                display_name = CASE WHEN path_key = $from THEN $name ELSE display_name END
+            WHERE path_key = $from OR ($children AND instr(path_key, $from || '/') = 1)
+            """;
+        return cmd.ExecuteNonQuery();
+    }, write: true);
+
     public async Task<RebindResult> RebindItemPathAsync(long itemId, string newRawPath, AtlasItemType newItemType)
     {
         var path = Normalize(newRawPath);

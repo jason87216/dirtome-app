@@ -8,7 +8,7 @@
 #define MyAppExeName "DirTome.exe"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.4"
+  #define MyAppVersion "0.2.5"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish\DirTome-win-x64"

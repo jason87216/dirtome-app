@@ -125,6 +125,8 @@
     <sys:String x:Key="Inspector.Folder">資料夾</sys:String>
     <sys:String x:Key="Inspector.File">檔案</sys:String>
     <sys:String x:Key="Inspector.ShowInExplorer">在檔案總管顯示</sys:String>
+    <sys:String x:Key="Inspector.OpenFile">開啟檔案</sys:String>
+    <sys:String x:Key="Inspector.OpenFile.Tip">以 Windows 預設程式開啟這個檔案</sys:String>
     <sys:String x:Key="Inspector.Missing">原本的位置找不到這個項目了。你的備註還在，指定新位置就能接回來。</sys:String>
 
     <!-- 右側：我的備註 -->
@@ -150,6 +152,11 @@
     <sys:String x:Key="Purpose.Source.Probe">來自本機比對</sys:String>
     <sys:String x:Key="Purpose.Source.Ai">來自 AI 說明</sys:String>
     <sys:String x:Key="Purpose.Source.Both">說明資料庫＋AI 補充</sys:String>
+    <sys:String x:Key="Purpose.Source.Shortcut">捷徑資訊</sys:String>
+    <sys:String x:Key="Shortcut.TargetMissing">目標已不存在</sys:String>
+    <sys:String x:Key="Shortcut.Target">指向</sys:String>
+    <sys:String x:Key="Shortcut.Publisher">發行者</sys:String>
+    <sys:String x:Key="Shortcut.Description">附註說明</sys:String>
     <sys:String x:Key="Purpose.Inherited">以下是上層資料夾的說明</sys:String>
     <sys:String x:Key="Purpose.Details">詳細說明</sys:String>
     <sys:String x:Key="Purpose.IfDeleted">如果刪掉會怎樣</sys:String>
@@ -447,4 +454,25 @@
     <sys:String x:Key="Recycle.Confirm">移至資源回收筒</sys:String>
     <sys:String x:Key="Recycle.Cancel">取消</sys:String>
     <sys:String x:Key="Recycle.Busy">正在移至資源回收筒，請稍候…</sys:String>
+
+    <!-- 檔案總管常用操作 -->
+    <sys:String x:Key="Path.Back">上一頁（Alt+←）</sys:String>
+    <sys:String x:Key="Path.Forward">下一頁（Alt+→）</sys:String>
+    <sys:String x:Key="Filter.Placeholder">篩選此資料夾…</sys:String>
+    <sys:String x:Key="Filter.Tip">只看名稱符合的項目（Ctrl+F）</sys:String>
+    <sys:String x:Key="Filter.Clear">清除篩選</sys:String>
+    <sys:String x:Key="Folder.New">新增資料夾</sys:String>
+    <sys:String x:Key="Folder.New.Tip">新增資料夾（Ctrl+Shift+N）</sys:String>
+    <sys:String x:Key="Folder.New.DefaultName">新資料夾</sys:String>
+    <sys:String x:Key="Menu.Open">開啟</sys:String>
+    <sys:String x:Key="Menu.ShowInExplorer">在檔案總管顯示</sys:String>
+    <sys:String x:Key="Menu.WriteNote">寫備註（F2）</sys:String>
+    <sys:String x:Key="Menu.Rename">重新命名</sys:String>
+    <sys:String x:Key="Menu.CopyPath">複製路徑（Ctrl+Shift+C）</sys:String>
+    <sys:String x:Key="Menu.Recycle">移至資源回收筒（Delete）</sys:String>
+    <sys:String x:Key="NamePrompt.Label">名稱</sys:String>
+    <sys:String x:Key="NamePrompt.Confirm">確定</sys:String>
+    <sys:String x:Key="NamePrompt.Cancel">取消</sys:String>
+    <sys:String x:Key="Empty.Filter.Title">沒有符合的項目</sys:String>
+    <sys:String x:Key="Empty.Filter.Description">換個字試試，或清除篩選看全部項目。</sys:String>
 </ResourceDictionary>
