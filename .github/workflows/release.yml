@@ -154,18 +154,12 @@ jobs:
           }
 
           $iscc = Find-Iscc
-          $islOk = $false
-          if ($iscc) {
-            $islOk = Test-Path (Join-Path (Split-Path $iscc -Parent) "Languages\ChineseTraditional.isl")
-          }
-          if (-not $iscc -or -not $islOk) {
-            choco upgrade innosetup -y --no-progress
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $iscc = Find-Iscc
           }
           if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup." }
-          $islPath = Join-Path (Split-Path $iscc -Parent) "Languages\ChineseTraditional.isl"
-          if (-not (Test-Path $islPath)) { throw "ChineseTraditional.isl not found at $islPath" }
 
           & $iscc "/DMyAppVersion=${{ steps.version.outputs.app_version }}" `
                   "/DSourceDir=..\publish\DirTome-win-x64" `
