@@ -189,7 +189,8 @@ public sealed class StartupAndShortcutTests : IDisposable
     [InlineData(false)]
     public void RealWindowsShortcut(bool folder)
     {
-        var target = Path.Combine(_root, folder ? "資料夾" : "報表.txt");
+        // WScript.Shell uses the system ANSI codepage for TargetPath, so keep this real COM test ASCII for en-US CI runners.
+        var target = Path.Combine(_root, folder ? "RealFolder" : "RealReport.txt");
         if (folder) Directory.CreateDirectory(target);
         else File.WriteAllText(target, "");
         var path = Path.Combine(_root, "real.lnk");
@@ -201,6 +202,19 @@ public sealed class StartupAndShortcutTests : IDisposable
         var result = ShortcutInspector.TryInspect(path, Win32FileMetadata.Read(path)!.Value);
         Assert.Equal(folder ? ShortcutKind.Folder : ShortcutKind.File, result?.Kind);
         Assert.Equal(target, result!.TargetDisplay, ignoreCase: true);
+    }
+
+    [Fact]
+    public void UnicodeLnkSupportsNonAsciiPathsOnAnyWindowsLocale()
+    {
+        var target = Path.Combine(_root, "中文報表.txt");
+        File.WriteAllText(target, "");
+        var path = Path.Combine(_root, "unicode.lnk");
+        File.WriteAllBytes(path, BuildSyntheticLnk(target, description: "中文說明"));
+        var result = ShortcutInspector.TryInspect(path, Win32FileMetadata.Read(path)!.Value);
+        Assert.Equal(ShortcutKind.File, result?.Kind);
+        Assert.Equal(target, result!.TargetDisplay, ignoreCase: true);
+        Assert.Equal("中文說明", result.Description);
     }
 
     [Theory]
