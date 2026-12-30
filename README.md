@@ -1,85 +1,56 @@
-# DirTome-Desktop（檔案與資料夾備註工具）
+# DirTome-App（跨平台檔案與資料夾備註工具）
 
-[![CI](https://github.com/jason87216/dirtome-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/jason87216/dirtome-desktop/actions/workflows/ci.yml)
+[![CI (Windows)](https://github.com/jason87216/dirtome-app/actions/workflows/ci.yml/badge.svg)](https://github.com/jason87216/dirtome-app/actions/workflows/ci.yml)
 
-> **專屬資料夾集中管理的檔案與資料夾備註軟體**：幫你在 Windows（未來延伸 Android）上整理亂七八糟的資料夾與檔案——寫下完全獨立的個人備註、下標籤、快速搜尋；同時載入獨立知識庫自動翻譯常見軟體資料夾，看不懂的檔案或資料夾按需交給 AI 補全，並附帶安全回收筒整理。
+> **專屬空間集中管理的跨平台檔案與資料夾備註軟體**：幫你在 Windows、Android 與 Linux 上整理亂七八糟的資料夾與檔案——寫下完全獨立的個人備註、下標籤、快速搜尋；同時離線載入獨立開放知識庫 [DirTome](https://github.com/jason87216/dirtome) 自動翻譯常見軟體與系統資料夾，看不懂的項目按需交給 AI 補全。
 
-## 下載與安裝（Windows 10 / 11，64 位元）
+## 平台客戶端總覽
 
-- **一般使用者（推薦）**：[**下載最新版 Windows 安裝檔（DirTome-Setup-win-x64.exe）**](https://github.com/jason87216/dirtome-desktop/releases/latest/download/DirTome-Setup-win-x64.exe)
-  - 點兩下照步驟安裝，不需系統管理員權限，會自動建立桌面與「開始」功能表圖示；解除安裝時會保留你的個人備註資料。
-- **免安裝版／歷史版本**：前往 [Releases 下載頁](https://github.com/jason87216/dirtome-desktop/releases/latest) 下載 `DirTome-Portable-win-x64.zip`，解壓後執行 `DirTome.exe`。
-- **提醒**：
-  - 請使用上方連結下載執行檔，**不要**點頁面右上角的綠色 `Code → Download ZIP`（那是開發用原始碼，裡面沒有 `.exe`）。
-  - 本專案為個人開源軟體、尚未購買商業數位簽署憑證；第一次下載或開啟時，若瀏覽器或 Windows 跳出「未經認證／Windows 已保護您的電腦」提示，點「**保留 → 仍要保留**」或「**其他資訊 → 仍要執行**」即可。
+| 平台 | 目錄 | 技術棧 | 目前狀態 | 專屬文件 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows** | `windows/` | C# / .NET 8 (LTS) + WPF + CLI + SQLite | **v0.2.7**（已發佈安裝檔、免安裝版與 CLI） | [README](windows/README.md) · [PLAN](windows/PLAN.md) |
+| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | 規劃與專案骨架初始化 | [README](android/README.md) · [PLAN](android/PLAN.md) |
+| **Linux** | `linux/` | 待定（於 `PLAN.md` 拍板） | 規劃與專案骨架初始化 | [README](linux/README.md) · [PLAN](linux/PLAN.md) |
 
-## 雙專案分工與聯動（各自獨立 Git 版本庫）
+## 下載與安裝
 
-- **檔案備註軟體（本專案，`dirtome-desktop`）**：主角是**檔案與資料夾備註、標籤、搜尋與瀏覽體驗**，採 **C# / .NET 8 (LTS) + WPF + SQLite**，授權 **MIT**。
-- **獨立資料夾知識庫（[DirTome](https://github.com/jason87216/dirtome)）**：獨立開放的常見資料夾百科資料庫（**CC BY 4.0**）＋ 驗證／打包工具（**MIT**），編譯成 `.json.gz` 供本軟體或其他相容工具讀取。
+- 前往 [**GitHub Releases 頁面**](https://github.com/jason87216/dirtome-app/releases) 依作業系統挑選對應版本下載（各平台採獨立發佈與檔案前綴，請不要點右上角綠色 `Code → Download ZIP`）。
+- **Windows 10 / 11（64 位元）**：
+  - 一般使用者（推薦）：下載最新 Windows Release 內的 `DirTome-Setup-win-x64.exe`（免系統管理員權限，解除安裝保留個人備註）。
+  - 免安裝版：下載 `DirTome-Portable-win-x64.zip`，解壓後執行 `DirTome.exe`。
+  - 完整使用、CLI 指令與安全說明見 [windows/README.md](windows/README.md)。
+- **Android / Linux**：開發規劃中，尚無發佈檔。
+
+## 與獨立資料夾知識庫的分工（雙倉架構）
+
+- **本倉庫（`dirtome-app`，MIT 授權）**：三端客戶端 Monorepo，各平台程式碼、依賴、CI 與發佈流程於各自子目錄完全隔離。
+- **獨立資料夾知識庫（[DirTome](https://github.com/jason87216/dirtome)，規則 CC BY 4.0 / 工具 MIT）**：不綁定單一軟體的開放資料夾百科資料庫，編譯成 `.json.gz` 規則包與中文顯示別名包供本軟體或其他第三方工具讀取。
   - 唯一跨專案介面契約：[CONTRACT.md](https://github.com/jason87216/dirtome/blob/main/CONTRACT.md)
-  - 跨語言共用測試案例集：[windows-v1-cases.json](https://github.com/jason87216/dirtome/blob/main/tests/fixtures/windows-v1-cases.json)
-  - **跨倉 CI 聯動**：每次 push／PR 會自動同步檢出 `dirtome` 編譯最新規則包，並在 Windows 上執行全部跨語言契約測試；發佈 Release 時自動將最新規則包打包至輸出目錄 `rules/`。
+  - 跨語言共用測試案例集：`tests/fixtures/windows-v1-cases.json`、`tests/fixtures/android-v1-cases.json`（Linux 案例集待補）
 
-## 目前階段
+## 本機開發（相鄰目錄結構）
 
-目前版本為 **v0.2.6**（整體定位與防膨脹邊界詳見 [PLAN.md](PLAN.md)）：
-
-- **備註與瀏覽**：個人備註、標籤、跨目錄搜尋、失聯備註重綁；檔案總管常用操作（上一頁／下一頁、篩選、右鍵選單、安全的重新命名與新增資料夾）、捷徑與影音檔辨識。
-- **多語介面**：繁體中文、简体中文、English 即時切換；中文介面可選用中文別名顯示（趣味模式），支援獨立的中文別名包。
-- **AI 說明（選用）**：三個解釋層級與批次整理；可免金鑰複製貼回、使用 OpenAI 相容的自備金鑰或本機 Ollama。AI 說明與個人備註分開保存。
-- **安全整理**：刪除只會移到資源回收筒，無法回收就中止，系統根目錄一律封鎖。
-- **設定與顯示**：四分頁設定視窗、高 DPI 清晰圖示。
-- **底層**：C# 規則引擎（依跨語言契約測試驗證）、SQLite 本機資料庫、Windows Credential Manager 保存金鑰。
-
-## 本機開發與測試
-
-將 [dirtome](https://github.com/jason87216/dirtome) 置於相鄰目錄（`../dirtome`）並先編譯規則包，即可執行完整建置、測試與啟動：
+將 [dirtome](https://github.com/jason87216/dirtome) 與本倉庫並排置於同一層目錄（`../dirtome` 與 `dirtome-app/`）：
 
 ```powershell
+# Windows 客戶端建置與完整測試
+cd windows
 dotnet build DirTome.sln -c Release
 dotnet test DirTome.sln -c Release --no-build
 dotnet run --project src/DirTome.App/DirTome.App.csproj
 ```
 
-## 命令列工具與 AI Agent 整合（`DirTome.Cli`）
-
-`dirtome` 讓腳本與 AI Agent 查詢資料夾用途、個人備註與標籤，並存回 AI 說明。它與桌面版共用同一份資料庫與安全機制，沒有刪除或搬移檔案的指令。
-
-```powershell
-dotnet build src/DirTome.Cli -c Release
-Set-Alias dirtome "$PWD\src\DirTome.Cli\bin\Release\net8.0\dirtome.exe"
-
-dirtome hotspots --pretty                       # 常用資料夾、規則包狀態、標籤統計
-dirtome inspect "$HOME\Downloads" --limit 20    # 資料夾本身與第一層；--self 只看本身
-dirtome search "報價" --tag 工作                # 搜尋備註與標籤；--missing 列出失聯備註
-dirtome note set "D:\demo" --text "測試專案" --tags "工作,暫存"
-dirtome ai-record save "D:\demo" --text "這是……" --provider "Codex"
-dirtome prompt "D:\demo" | ollama run qwen2.5:7b   # 去識別化提問
-```
-
-- 預設輸出單行 UTF-8 JSON，沒有值的欄位會省略；加 `--pretty` 可縮排。完整說明見 `dirtome --help`。
-- 個人備註（`note`）與 AI 說明（`ai-record`）分開存放，互不覆蓋。
-- `--db`、`--rules` 可指定其他資料庫與規則包。Release 版不會自動尋找相鄰的 `dirtome`，請用 `--rules`，或把規則包放到 `%LOCALAPPDATA%\DirTome\rules\`。
-- .NET 若裝在使用者目錄，請先設定 `DOTNET_ROOT`，或改用 `dotnet <路徑>\dirtome.dll`。
-- PowerShell 5.1 用管線傳中文前，先執行 `$OutputEncoding = [Text.UTF8Encoding]::new($false)`。
-
-AI Agent 可直接載入 [skills/dirtome/SKILL.md](skills/dirtome/SKILL.md)，例如把整個資料夾複製到 Claude Code 的 `~/.claude/skills/`。
-
-## 目錄結構
+## 倉庫結構
 
 ```text
-dirtome-desktop/
-├── PLAN.md                      # 完整產品定位、備註核心規格、安全紅線與防膨脹邊界
-├── AGENTS.md                    # 本專案開發與安全規則
-├── CLAUDE.md                    # 引用 AGENTS.md
-├── DirTome.sln              # .NET 8 解決方案
-├── .github/workflows/           # 跨倉契約 CI 與 Windows 打包發佈工作流程
-├── skills/dirtome/SKILL.md  # 給 AI Agent 載入的 CLI 使用技能
-├── src/
-│   ├── DirTome.Core/        # 規則引擎、SQLite 備註與 AI 紀錄、設定與憑證管理
-│   ├── DirTome.Cli/         # 命令列工具（dirtome），供腳本與 AI Agent 使用
-│   └── DirTome.App/         # WPF 桌面介面、ViewModels 與白話繁中文案資源
-└── tests/
-    └── DirTome.Core.Tests/  # 跨語言契約測試、SQLite 隔離、AI 隱私與 CLI 測試
+dirtome-app/
+├── AGENTS.md                # 全平台共用開發、安全與多代理協作規則
+├── CLAUDE.md                # 引用 AGENTS.md
+├── LICENSE                  # MIT 授權
+├── README.md                # 跨平台入口與下載說明
+├── .github/workflows/       # 各平台隔離的 CI 與 Release 工作流程
+├── log/                     # 倉庫每週技術日誌
+├── windows/                 # Windows 桌面端（WPF + CLI + Inno Setup + 測試）
+├── android/                 # Android 客戶端（Kotlin + Jetpack Compose）
+└── linux/                   # Linux 客戶端（技術棧待定）
 ```

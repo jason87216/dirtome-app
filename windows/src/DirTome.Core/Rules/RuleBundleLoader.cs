@@ -50,7 +50,9 @@ public static class RuleBundleLoader
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             if (!File.Exists(Path.Combine(dir.FullName, "DirTome.sln"))) continue;
+            folders.Add(Path.Combine(dir.FullName, "..", "..", "dirtome", "dist"));
             folders.Add(Path.Combine(dir.FullName, "..", "dirtome", "dist"));
+            folders.Add(Path.Combine(dir.FullName, "..", "..", "folderatlas-rules", "dist"));
             folders.Add(Path.Combine(dir.FullName, "..", "folderatlas-rules", "dist"));
             break;
         }

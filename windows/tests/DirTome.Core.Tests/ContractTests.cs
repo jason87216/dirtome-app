@@ -9,12 +9,16 @@ public class ContractTests
 
     private static string ResolveRulesRoot()
     {
-        foreach (var sibling in new[] { "dirtome", "folderatlas-rules" })
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            var candidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../", sibling));
-            if (Directory.Exists(candidate)) return candidate;
+            foreach (var sibling in new[] { "dirtome", "folderatlas-rules" })
+            {
+                var candidate = Path.Combine(dir.FullName, sibling);
+                if (File.Exists(Path.Combine(candidate, "tests", "fixtures", "windows-v1-cases.json")))
+                    return candidate;
+            }
         }
-        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../dirtome"));
+        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../../dirtome"));
     }
     private static readonly JsonElement Fixture = JsonSerializer.Deserialize<JsonElement>(
         File.ReadAllText(Path.Combine(RulesRoot, "tests/fixtures/windows-v1-cases.json")));

@@ -1,15 +1,46 @@
-# .NET / WPF Desktop App
+# .NET / WPF (windows/)
 bin/
 obj/
 .vs/
 *.user
 *.suo
 TestResults/
+publish/
 
-# Local User Data & Credentials (NEVER commit)
+# Gradle & Android Studio (android/)
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+.externalNativeBuild/
+.kotlin/
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# Linux / Generic Tooling (linux/)
+dist/
+target/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.vscode/
+
+# Local User Data, Handoff & Credentials (NEVER commit)
 *.db
 *.db-wal
 *.db-shm
 *.sqlite
 .env
 *.local.json
+HANDOFF.md
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

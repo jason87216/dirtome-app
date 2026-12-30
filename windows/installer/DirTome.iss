@@ -4,7 +4,7 @@
 
 #define MyAppName "DirTome"
 #define MyAppPublisher "DirTome"
-#define MyAppURL "https://github.com/jason87216/dirtome-desktop"
+#define MyAppURL "https://github.com/jason87216/dirtome-app"
 #define MyAppExeName "DirTome.exe"
 
 #ifndef MyAppVersion
@@ -38,7 +38,7 @@ OutputBaseFilename=DirTome-Setup-win-x64
 SetupIconFile=..\src\DirTome.App\Assets\DirTome.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
-LicenseFile=..\LICENSE
+LicenseFile=..\..\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

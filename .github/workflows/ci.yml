@@ -1,10 +1,16 @@
-name: CI
+name: CI (Windows)
 
 on:
   push:
     branches: [main]
+    paths:
+      - "windows/**"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "windows/**"
+      - ".github/workflows/ci.yml"
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -18,10 +24,10 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout dirtome-desktop
+      - name: Checkout dirtome-app
         uses: actions/checkout@v4
         with:
-          path: dirtome-desktop
+          path: dirtome-app
 
       - name: Checkout dirtome (knowledge base)
         uses: actions/checkout@v4
@@ -49,13 +55,13 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Build DirTome-Desktop (Release)
-        working-directory: dirtome-desktop
+      - name: Build DirTome Windows (Release)
+        working-directory: dirtome-app/windows
         shell: pwsh
         run: dotnet build DirTome.sln -c Release --no-incremental
 
       - name: Run all unit and contract tests
-        working-directory: dirtome-desktop
+        working-directory: dirtome-app/windows
         shell: pwsh
         run: |
           dotnet test DirTome.sln -c Release --no-build --verbosity normal
