@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Markup;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.Views;
 
@@ -8,6 +10,7 @@ public partial class NamePromptDialog : Window
     /// <param name="selectionLength">開啟時從開頭選取的字數；省略時全選。</param>
     public NamePromptDialog(string title, string initialName, int? selectionLength = null)
     {
+        Language = XmlLanguage.GetLanguage(AppLocale.Current);
         InitializeComponent();
         Title = title;
         NameBox.Text = initialName;

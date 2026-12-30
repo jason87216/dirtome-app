@@ -100,6 +100,20 @@ public sealed class RoomForConverter : OneWayConverter
 }
 
 /// <summary>以「參數＋值」為鍵查文案，例如 Reason. ＋ NO_RULE。查不到時用「參數＋Unknown」。</summary>
+/// <summary>[值, 格式字串]：代替 Binding.StringFormat，讓格式字串能隨語言即時更換。</summary>
+public sealed class FormatTextConverter : OneWayMultiConverter
+{
+    public override object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [var value, string format] ? string.Format(culture, format, value) : "";
+}
+
+/// <summary>[值, 備用文字]：代替 Binding.TargetNullValue，讓備用文字能隨語言即時更換。</summary>
+public sealed class TextOrFallbackConverter : OneWayMultiConverter
+{
+    public override object? Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values[0] is null || values[0] == DependencyProperty.UnsetValue ? values[1] as string : values[0]!.ToString();
+}
+
 public sealed class TextLookupConverter : OneWayConverter
 {
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
@@ -113,6 +127,9 @@ public sealed class EntrySummaryConverter : OneWayConverter
     {
         if (value is not AtlasEntryViewModel entry) return null;
         if (entry.Snapshot.Evaluation.InheritedFrom != null) return Texts.Format("Entry.Inherited", entry.RuleName ?? "");
+        // 第一行已經是規則中文名時，第二行改放用途，避免兩行一樣。
+        if (!string.IsNullOrEmpty(entry.RuleName) && entry.ShownName.Equals(entry.RuleName, StringComparison.Ordinal))
+            return string.IsNullOrEmpty(entry.Purpose) ? null : entry.Purpose;
         if (!string.IsNullOrEmpty(entry.RuleName))
             return parameter is "Name" || string.IsNullOrEmpty(entry.Purpose) ? entry.RuleName : entry.Purpose;
         if (!string.IsNullOrEmpty(entry.AiSummaryLine)) return null;
@@ -141,10 +158,11 @@ public sealed class EntryIconGlyphConverter : OneWayMultiConverter
 /// <summary>把核心層附規則編號與英文燈號的上層提示，換成一般人看得懂的句子。</summary>
 public sealed partial class ParentHintConverter : OneWayConverter
 {
-    [GeneratedRegex(@"^請整包處理上層：(?<name>.+)（[^（）]+）$")]
+    // 對應 RuleMatcher 產生的繁中、簡中、英文三種格式。
+    [GeneratedRegex(@"^(?:(?:請整包處理上層|请整体处理上层)：(?<name>.+)（[^（）]+）|Handle the parent folder as a whole: (?<name>.+) \([^()]+\))$")]
     private static partial Regex WholeParent();
 
-    [GeneratedRegex(@"^位於 (?<name>.+)（(red|white|yellow|green)）內，本層無直接規則$")]
+    [GeneratedRegex(@"^(?:位於 (?<name>.+)（(?:red|white|yellow|green)）內，本層無直接規則|位于 (?<name>.+)（(?:red|white|yellow|green)）内，本层没有直接规则|Inside (?<name>.+) \((?:red|white|yellow|green)\); no rule for this level)$")]
     private static partial Regex InsideParent();
 
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

@@ -2,6 +2,7 @@ using DirTome.Core.Ai;
 using DirTome.Core.Rules;
 using DirTome.Core.Settings;
 using DirTome.Core.Storage;
+using DirTome.Core.Localization;
 using SourceMode = DirTome.Core.Storage.AiSourceMode;
 
 namespace DirTome.App.ViewModels;
@@ -64,9 +65,9 @@ public sealed partial class InspectorViewModel
     }
     public string? FilePreviewRestrictionNotice => !IsFileSelection || CanIncludeFilePreview ? null : Entry switch
     {
-        { IsMissing: true } => "找不到這個檔案。",
-        { IsReparsePoint: true } or { IsCloudPlaceholder: true } => "連結或僅限雲端的檔案不讀取內容。",
-        _ => "目前設定為不讀取檔案內容。若想查看純文字開頭幾行，請到「程式設定」切換為第 3 層。"
+        { IsMissing: true } => AppLocale.Pick("找不到這個檔案。", "找不到这个文件。", "This file was not found."),
+        { IsReparsePoint: true } or { IsCloudPlaceholder: true } => AppLocale.Pick("連結或僅限雲端的檔案不讀取內容。", "链接或仅限云端的文件不读取内容。", "The content of links and online-only files is not read."),
+        _ => AppLocale.Pick("目前設定為不讀取檔案內容。若想查看純文字開頭幾行，請到「程式設定」切換為第 3 層。", "当前设置为不读取文件内容。若想查看纯文本开头几行，请到“程序设置”切换为第 3 层。", "File content is not read with the current setting. To preview the first lines of text files, switch to level 3 in Settings.")
     };
     public bool CanAskAiDirect => CanAskAi && IsDirectAiMode && !IsAiBusy && !string.IsNullOrWhiteSpace(AiPromptDraft);
     public bool IsAiBusy => _aiRequest != null || _previewRequest != null;
@@ -134,7 +135,7 @@ public sealed partial class InspectorViewModel
         catch (Exception)
         {
             ResetFilePreview();
-            AiErrorMessage = "無法安全讀取這個檔案，請確認檔案和金鑰設定。";
+            AiErrorMessage = AppLocale.Pick("無法安全讀取這個檔案，請確認檔案和金鑰設定。", "无法安全读取这个文件，请确认文件和密钥设置。", "This file cannot be read safely. Check the file and your key settings.");
         }
         finally
         {
@@ -206,7 +207,9 @@ public sealed partial class InspectorViewModel
     {
         _aiRequest?.Cancel();
         ResetFilePreview();
+        var languageChanged = _settings.Language != settings.Language;
         _settings = settings;
+        if (languageChanged) Changed(string.Empty);
         Changed(nameof(CurrentAiMode));
         Changed(nameof(IsDirectAiMode));
         Changed(nameof(CurrentExplanationLevel));
@@ -237,7 +240,7 @@ public sealed partial class InspectorViewModel
     }
 
     private void AiFailed(Exception ex) => AiErrorMessage = ex is AiExplanationException
-        ? ex.Message : "無法完成 AI 操作，請確認設定或稍後再試。";
+        ? ex.Message : AppLocale.Pick("無法完成 AI 操作，請確認設定或稍後再試。", "无法完成 AI 操作，请确认设置或稍后再试。", "The AI action failed. Check your settings or try again later.");
 
     private async Task RunAiAsync(Func<AtlasEntryViewModel, CancellationToken, Task> work)
     {
@@ -290,11 +293,11 @@ public sealed partial class InspectorViewModel
 
     private Task UpdateAiAsync(AiAction action) => RunAiAsync(async (entry, token) =>
     {
-        if (_aiRecords == null) throw new AiExplanationException("無法使用 AI 紀錄。");
+        if (_aiRecords == null) throw new AiExplanationException(AppLocale.Pick("無法使用 AI 紀錄。", "无法使用 AI 记录。", "AI records are not available."));
         var prompt = AiPromptDraft;
         var answer = AiPasteDraft;
         var source = SourceMode.ManualPaste;
-        var provider = "手動貼上";
+        var provider = AppLocale.Pick("手動貼上", "手动粘贴", "Pasted by hand");
         var model = "";
         if (action == AiAction.Ask)
         {
@@ -310,17 +313,17 @@ public sealed partial class InspectorViewModel
             var openAi = settings.AiMode == AiConnectionMode.OpenAiCompatible;
             (source, provider, model) = settings.AiMode switch
             {
-                AiConnectionMode.OpenAiCompatible => (SourceMode.OpenAiCompatible, "OpenAI 相容服務", settings.OpenAiModel),
+                AiConnectionMode.OpenAiCompatible => (SourceMode.OpenAiCompatible, AppLocale.Pick("OpenAI 相容服務", "OpenAI 兼容服务", "OpenAI-compatible service"), settings.OpenAiModel),
                 AiConnectionMode.Ollama => (SourceMode.Ollama, "Ollama", settings.OllamaModel),
-                AiConnectionMode.LocalAgent => (SourceMode.LocalAgent, "本機 AI 助理", LocalAgentAiClient.DisplayNameOf(settings.LocalAgent)),
-                _ => (SourceMode.ManualPaste, "手動貼上", "")
+                AiConnectionMode.LocalAgent => (SourceMode.LocalAgent, AppLocale.Pick("本機 AI 助理", "本机 AI 助手", "Local AI assistant"), LocalAgentAiClient.DisplayNameOf(settings.LocalAgent)),
+                _ => (SourceMode.ManualPaste, AppLocale.Pick("手動貼上", "手动粘贴", "Pasted by hand"), "")
             };
             var key = openAi || withPreview ? _secrets.GetSecret(ISecretStore.OpenAiApiKey) : null;
             if (!string.IsNullOrEmpty(key) && (outbound.Contains(key) || prompt.Contains(key)))
-                throw new AiExplanationException("提問包含金鑰，已停止傳送。");
+                throw new AiExplanationException(AppLocale.Pick("提問包含金鑰，已停止傳送。", "提问包含密钥，已停止发送。", "The question contains your key, so it was not sent."));
             answer = await _client.AskAsync(settings, openAi ? key : null, outbound, token);
             if (!string.IsNullOrEmpty(key) && answer.Contains(key))
-                throw new AiExplanationException("內容包含金鑰，已停止儲存。");
+                throw new AiExplanationException(AppLocale.Pick("內容包含金鑰，已停止儲存。", "内容包含密钥，已停止保存。", "The content contains your key, so it was not saved."));
         }
         else if (action == AiAction.Paste)
         {
@@ -334,7 +337,7 @@ public sealed partial class InspectorViewModel
             try { savedKey = _secrets.GetSecret(ISecretStore.OpenAiApiKey)?.Trim(); }
             catch (Exception) { }
             if (!string.IsNullOrEmpty(savedKey) && (rawDraft.Contains(savedKey) || prompt.Contains(savedKey) || answer.Contains(savedKey)))
-                throw new AiExplanationException("內容包含金鑰，已停止儲存。");
+                throw new AiExplanationException(AppLocale.Pick("內容包含金鑰，已停止儲存。", "内容包含密钥，已停止保存。", "The content contains your key, so it was not saved."));
         }
 
         // FlushAsync also takes this lock before a refresh, rebind or shutdown.
@@ -361,7 +364,7 @@ public sealed partial class InspectorViewModel
             if (Entry != entry) return;
             NotifyAiRecordProperties();
             if (action == AiAction.Paste && AiPasteDraft == answer) AiPasteDraft = "";
-            AiStatusMessage = record == null ? "已移除 AI 說明。" : "已儲存 AI 說明。";
+            AiStatusMessage = record == null ? AppLocale.Pick("已移除 AI 說明。", "已移除 AI 说明。", "AI explanation removed.") : AppLocale.Pick("已儲存 AI 說明。", "已保存 AI 说明。", "AI explanation saved.");
         }
         finally { _writer.Release(); }
     });

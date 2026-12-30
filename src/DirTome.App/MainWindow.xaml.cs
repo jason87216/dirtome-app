@@ -5,11 +5,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DirTome.App.Services;
 using DirTome.App.ViewModels;
 using DirTome.App.Views;
+using DirTome.Core.Localization;
 using DirTome.Core.Probe;
 using DirTome.Core.Rules;
 using DirTome.Core.Services;
@@ -39,6 +41,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        Language = XmlLanguage.GetLanguage(AppLocale.Current);
         InitializeComponent();
         // 小螢幕或高縮放比例時，不讓視窗超出工作區。
         var area = SystemParameters.WorkArea;
@@ -53,6 +56,7 @@ public partial class MainWindow : Window
             if (Model is not { } model) return;
             model.CreateFolderRequested -= ShowCreateFolder;
             model.RenameRequested -= ShowRename;
+            model.LanguageChanged -= SwitchLanguage;
         };
     }
 
@@ -67,7 +71,7 @@ public partial class MainWindow : Window
                 var roots = new KnownFoldersResolver().Resolve();
                 var repository = new SqliteNoteRepository();
                 var options = store.Load();
-                var rules = RuleBundleLoader.LoadDefaultWithInfo(options.CustomRulesFilePath);
+                var rules = RuleBundleLoader.LoadDefaultWithInfo(options.CustomRulesFilePath, AppLocale.PreferredRuleLocale);
                 var service = new FolderBrowserService(repository, roots, rules.Rules,
                     LocalProbeService.FromWindowsRegistry(roots), repository);
                 return (roots, repository, service, options, rules);
@@ -95,14 +99,15 @@ public partial class MainWindow : Window
             old.RecycleRequested -= ShowRecycleConfirm;
             old.CreateFolderRequested -= ShowCreateFolder;
             old.RenameRequested -= ShowRename;
+            old.LanguageChanged -= SwitchLanguage;
         }
         if (e.NewValue is not MainViewModel model) return;
         model.BatchAiRequested += ShowBatchAi;
         model.RecycleRequested += ShowRecycleConfirm;
         model.CreateFolderRequested += ShowCreateFolder;
         model.RenameRequested += ShowRename;
-        model.SettingsRequested += (_, _) =>
-            new SettingsWindow { Owner = this, DataContext = model.CreateSettingsViewModel() }.ShowDialog();
+        model.LanguageChanged += SwitchLanguage;
+        model.SettingsRequested += (_, _) => ShowSettings(model);
         model.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(MainViewModel.SelectedEntry))
@@ -113,6 +118,19 @@ public partial class MainWindow : Window
                 Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusList);
             }
         };
+    }
+
+    private void ShowSettings(MainViewModel model)
+    {
+        new SettingsWindow { Owner = this, DataContext = model.CreateSettingsViewModel() }.ShowDialog();
+    }
+
+    private void SwitchLanguage(object? sender, AppLanguage language)
+    {
+        ((App)Application.Current).ApplyLanguage(language);
+        // 轉換器組出來的清單文字不會自己重算。
+        EntryList.Items.Refresh();
+        Model?.Inspector.RefreshTexts();
     }
 
     private void ShowBatchAi(object? sender, BatchAiViewModel vm) =>
@@ -374,6 +392,15 @@ public partial class MainWindow : Window
     {
         if (Model is { } model && sender is ListBoxItem { DataContext: AtlasEntryViewModel entry })
             model.SelectedEntry = entry;
+    }
+
+    private void FolderMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        // 項目列的事件也會冒泡到清單，項目用自己的選單。
+        if (e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(EntryList, source) != null) return;
+        if (Model is not { CurrentView: AtlasView.Folder } model) { e.Handled = true; return; }
+        // 清除選取，避免「在檔案總管開啟」「複製路徑」作用到原本選取的項目。
+        model.SelectedEntry = null;
     }
 
     private void MenuWriteNoteClick(object sender, RoutedEventArgs e)

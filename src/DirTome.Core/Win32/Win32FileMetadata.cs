@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Win32;
 
@@ -71,7 +72,7 @@ public static class Win32FileMetadata
         if (!OperatingSystem.IsWindows()) return;
         var norm = WindowsPathHelper.NormalizePath(Path.GetFullPath(rawPath));
         if (norm is not [_, ':', '/', ..] || !char.IsAsciiLetter(norm[0]) || norm.Contains('\0'))
-            throw new IOException("不支援這個本機檔案位置。");
+            throw new IOException(AppLocale.Pick("不支援這個本機檔案位置。", "不支持这个本机文件位置。", "This local file location is not supported."));
         var native = norm.Replace('/', '\\');
         var end = 3;
         while (true)
@@ -85,7 +86,7 @@ public static class Win32FileMetadata
             }
             var meta = new FileMetadata(attrs);
             if (meta.IsReparsePoint || meta.IsCloudPlaceholder)
-                throw new IOException("不支援透過連結或僅限線上的位置讀寫檔案。");
+                throw new IOException(AppLocale.Pick("不支援透過連結或僅限線上的位置讀寫檔案。", "不支持通过链接或仅限在线的位置读写文件。", "Files cannot be read or written through links or online-only locations."));
             if (end == native.Length) return;
             var next = native.IndexOf('\\', end + 1);
             end = next < 0 ? native.Length : next;

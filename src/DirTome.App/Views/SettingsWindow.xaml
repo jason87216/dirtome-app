@@ -4,10 +4,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:DirTome.Core.Settings;assembly=DirTome.Core"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
-        xml:lang="zh-TW" Title="{StaticResource Settings.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
-        Width="680" Height="640" MinWidth="580" MinHeight="520" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Title="{DynamicResource Settings.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
+        Width="680" Height="720" MinWidth="580" MinHeight="520" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
-        FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">
+        FontFamily="{DynamicResource Font.Text}" FontSize="14" UseLayoutRounding="True">
     <Window.InputBindings>
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
     </Window.InputBindings>
@@ -48,6 +48,52 @@
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="MinHeight" Value="30" />
         </Style>
+        <!-- 分頁：頂端標籤列，選中的用底線標示 -->
+        <Style x:Key="SettingsTabs" TargetType="TabControl">
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <DockPanel KeyboardNavigation.TabNavigation="Local">
+                            <Border DockPanel.Dock="Top" Background="{StaticResource Card.Background}" BorderBrush="{StaticResource Border.Subtle}"
+                                    BorderThickness="0,0,0,1" Padding="12,0">
+                                <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                            </Border>
+                            <ContentPresenter ContentSource="SelectedContent" KeyboardNavigation.TabIndex="2" />
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsTab" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Header, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Frame" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent" Padding="14,10,14,8">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{StaticResource Item.Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TabScroll" TargetType="ScrollViewer">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
     </Window.Resources>
 
     <DockPanel>
@@ -57,9 +103,9 @@
             <Grid MinHeight="34">
                 <DockPanel x:Name="ActionBar">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Click="CloseClick" Content="{StaticResource Settings.Close}" ToolTip="{StaticResource Settings.Close.Tip}" />
+                            Click="CloseClick" Content="{DynamicResource Settings.Close}" ToolTip="{DynamicResource Settings.Close.Tip}" />
                     <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" Margin="12,0,0,0" VerticalAlignment="Center"
-                            Command="{Binding SaveCommand}" Content="{StaticResource Settings.Save}" ToolTip="{StaticResource Settings.Save.Tip}" />
+                            Command="{Binding SaveCommand}" Content="{DynamicResource Settings.Save}" ToolTip="{DynamicResource Settings.Save.Tip}" />
                     <TextBlock x:Name="StatusText" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
@@ -70,7 +116,7 @@
                                             <Condition Binding="{Binding StatusMessage}" Value="{x:Null}" />
                                             <Condition Binding="{Binding HasUnsavedChanges}" Value="True" />
                                         </MultiDataTrigger.Conditions>
-                                        <Setter Property="Text" Value="{StaticResource Settings.Unsaved}" />
+                                        <Setter Property="Text" Value="{DynamicResource Settings.Unsaved}" />
                                     </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -80,188 +126,358 @@
                 <!-- 有變更就關閉時，換成這一列詢問 -->
                 <DockPanel x:Name="ConfirmBar" Visibility="Collapsed">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Click="StayClick" Content="{StaticResource Settings.Confirm.Stay}" />
+                            Click="StayClick" Content="{DynamicResource Settings.Confirm.Stay}" />
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Click="DiscardClick" Content="{StaticResource Settings.Confirm.Discard}" />
+                            Click="DiscardClick" Content="{DynamicResource Settings.Confirm.Discard}" />
                     <Button x:Name="SaveAndCloseButton" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" Margin="12,0,0,0" VerticalAlignment="Center"
-                            Click="SaveAndCloseClick" IsEnabled="{Binding CanEdit}" Content="{StaticResource Settings.Confirm.Save}" />
-                    <TextBlock Style="{StaticResource Text.Body}" VerticalAlignment="Center" Text="{StaticResource Settings.Confirm}"
+                            Click="SaveAndCloseClick" IsEnabled="{Binding CanEdit}" Content="{DynamicResource Settings.Confirm.Save}" />
+                    <TextBlock Style="{StaticResource Text.Body}" VerticalAlignment="Center" Text="{DynamicResource Settings.Confirm}"
                                AutomationProperties.LiveSetting="Assertive" />
                 </DockPanel>
             </Grid>
         </Border>
 
-        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel Margin="18,16,18,4">
+        <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsTabs}">
+            <TabItem Style="{StaticResource SettingsTab}" Header="{DynamicResource Settings.Tab.General}">
+                <ScrollViewer x:Name="Scroller" Style="{StaticResource TabScroll}">
+                    <StackPanel Margin="18,16,18,4">
 
-                <!-- 瀏覽與顯示 -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Browse.Heading}" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Browse.Description}" />
-                        <StackPanel IsEnabled="{Binding CanEdit}">
-                            <CheckBox x:Name="ShowHiddenCheck" Style="{StaticResource Check}" HorizontalAlignment="Left"
-                                      IsChecked="{Binding ShowHiddenFiles}" Content="{StaticResource Settings.Browse.ShowHidden}" />
-                            <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0" Text="{StaticResource Settings.Browse.ShowHidden.Hint}" />
-                            <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Browse.Sort}" />
-                            <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
-                                <StackPanel x:Name="SortChoices" Orientation="Horizontal">
-                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Name}"
-                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Name}}" />
-                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Modified}"
-                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Modified}}" />
-                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Size}"
-                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Size}}" />
-                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Type}"
-                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Type}}" />
+                    <!-- 介面語言 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Language.Title}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{DynamicResource Settings.Language.Hint}" />
+                            <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" IsEnabled="{Binding CanEdit}">
+                                <WrapPanel x:Name="LanguageChoices">
+                                        <RadioButton GroupName="Language" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Language.Auto}"
+                                                     IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AppLanguage.Auto}}" />
+                                        <RadioButton GroupName="Language" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Language.ZhTw}"
+                                                     IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AppLanguage.ZhTw}}" />
+                                        <RadioButton GroupName="Language" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Language.ZhCn}"
+                                                     IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AppLanguage.ZhCn}}" />
+                                        <RadioButton GroupName="Language" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Language.En}"
+                                                     IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AppLanguage.En}}" />
+                                </WrapPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 瀏覽與顯示 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Browse.Heading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{DynamicResource Settings.Browse.Description}" />
+                            <StackPanel IsEnabled="{Binding CanEdit}">
+                                <CheckBox x:Name="ShowHiddenCheck" Style="{StaticResource Check}" HorizontalAlignment="Left"
+                                          IsChecked="{Binding ShowHiddenFiles}" Content="{DynamicResource Settings.Browse.ShowHidden}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0" Text="{DynamicResource Settings.Browse.ShowHidden.Hint}" />
+                                <CheckBox x:Name="ListDescriptionsCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                          IsChecked="{Binding ShowListDescriptions, Mode=TwoWay}" Content="{DynamicResource Settings.Browse.ListDescriptions}" />
+                                <CheckBox x:Name="ListNotesCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                          IsChecked="{Binding ShowListNotes, Mode=TwoWay}" Content="{DynamicResource Settings.Browse.ListNotes}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0" Text="{DynamicResource Settings.Browse.ListNotes.Hint}" />
+                                <StackPanel Margin="0,10,0,0">
+                                    <CheckBox x:Name="ChineseNamesCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" IsEnabled="{Binding CanEnableChineseDisplayNames}"
+                                              IsChecked="{Binding ShowChineseDisplayNames, Mode=TwoWay}" Content="{DynamicResource Settings.Browse.ChineseNames}" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0" Text="{DynamicResource Settings.Browse.ChineseNames.Hint}" />
+                                    <TextBlock Margin="22,2,0,0" Text="{DynamicResource Settings.Browse.ChineseNames.NeedsRules}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CanEnableChineseDisplayNames}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Browse.Sort}" />
+                                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                                    <StackPanel x:Name="SortChoices" Orientation="Horizontal">
+                                        <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{DynamicResource Sort.Name}"
+                                                     IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Name}}" />
+                                        <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{DynamicResource Sort.Modified}"
+                                                     IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Modified}}" />
+                                        <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{DynamicResource Sort.Size}"
+                                                     IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Size}}" />
+                                        <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{DynamicResource Sort.Type}"
+                                                     IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Type}}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Browse.Sort.Hint}" />
+                                <CheckBox x:Name="DescendingCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                          IsChecked="{Binding DefaultSortDescending}" Content="{DynamicResource Settings.Browse.Descending}" />
+                                <CheckBox x:Name="DownloadsCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                          IsChecked="{Binding SortDownloadsByModifiedDesc}" Content="{DynamicResource Settings.Browse.Downloads}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Style="{StaticResource SettingsTab}" Header="{DynamicResource Settings.Tab.Ai}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel Margin="18,16,18,4">
+
+                    <!-- AI 說明接入 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Ai.Heading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{DynamicResource Settings.Ai.Description}" />
+                            <StackPanel IsEnabled="{Binding CanEdit}">
+                                <RadioButton x:Name="ManualMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.Manual}"
+                                             Tag="{DynamicResource Settings.Ai.Manual.Description}"
+                                             IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.ManualPrompt}}" />
+                                <RadioButton x:Name="LocalAgentMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.LocalAgent}"
+                                             Tag="{DynamicResource Settings.Ai.LocalAgent.Description}"
+                                             IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.LocalAgent}}" />
+                                <RadioButton x:Name="OpenAiMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.OpenAi}"
+                                             Tag="{DynamicResource Settings.Ai.OpenAi.Description}"
+                                             IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.OpenAiCompatible}}" />
+                                <RadioButton x:Name="OllamaMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.Ollama}"
+                                             Tag="{DynamicResource Settings.Ai.Ollama.Description}"
+                                             IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.Ollama}}" />
+
+                                <!-- 本機 AI 助理（Antigravity / Claude Code / Codex / Gemini CLI） -->
+                                <StackPanel x:Name="LocalAgentFields">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AiMode}" Value="LocalAgent"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{DynamicResource Settings.Ai.LocalAgent.Choice}" />
+                                    <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                                        <WrapPanel>
+                                            <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Ai.LocalAgent.Auto}"
+                                                         IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Auto}}" />
+                                            <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Ai.LocalAgent.Antigravity}"
+                                                         IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Antigravity}}" />
+                                            <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Ai.LocalAgent.Claude}"
+                                                         IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Claude}}" />
+                                            <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Ai.LocalAgent.Codex}"
+                                                         IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Codex}}" />
+                                            <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{DynamicResource Settings.Ai.LocalAgent.Gemini}"
+                                                         IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Gemini}}" />
+                                        </WrapPanel>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.LocalAgent.Hint}" />
+                                    <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Ai.LocalAgent.CustomPath}" />
+                                    <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding LocalAgentExecutablePath, UpdateSourceTrigger=PropertyChanged}"
+                                             Tag="{DynamicResource Settings.Ai.LocalAgent.CustomPath.Placeholder}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Ai.LocalAgent.CustomPath}" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding PickLocalAgentCommand}"
+                                                Content="{DynamicResource Settings.Ai.LocalAgent.Pick}" />
+                                        <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding ClearLocalAgentPathCommand}"
+                                                Content="{DynamicResource Settings.Ai.LocalAgent.Clear}" />
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.LocalAgent.CustomPath.Hint}" />
+                                </StackPanel>
+
+                                <!-- OpenAI 相容 -->
+                                <StackPanel x:Name="OpenAiFields">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AiMode}" Value="OpenAiCompatible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{DynamicResource Settings.Ai.BaseUrl}" />
+                                    <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OpenAiBaseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Ai.BaseUrl}" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.OpenAi.BaseUrl.Hint}" />
+                                    <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Ai.Model}" />
+                                    <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OpenAiModel, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Ai.Model}" />
+                                    <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Ai.Key}" />
+                                    <PasswordBox x:Name="KeyBox" Style="{StaticResource Input.Secret}" PasswordChanged="KeyChanged"
+                                                 AutomationProperties.Name="{DynamicResource Settings.Ai.Key}" />
+                                    <DockPanel x:Name="SavedKey" Margin="0,8,0,0" Visibility="{Binding HasSavedApiKey, Converter={StaticResource ShowWhen}}">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                Command="{Binding ClearApiKeyCommand}" Content="{DynamicResource Settings.Ai.Key.Clear}"
+                                                ToolTip="{DynamicResource Settings.Ai.Key.Clear.Tip}" />
+                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE72E;" FontSize="14" Margin="0,0,8,0"
+                                                   Foreground="{StaticResource Purpose.Heading}" />
+                                        <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Foreground="{StaticResource Purpose.Heading}"
+                                                   Text="{DynamicResource Settings.Ai.Key.Saved}" />
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.Key.Notice}" />
+                                </StackPanel>
+
+                                <!-- 本機 Ollama -->
+                                <StackPanel x:Name="OllamaFields">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AiMode}" Value="Ollama"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{DynamicResource Settings.Ai.BaseUrl}" />
+                                    <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OllamaBaseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Ai.BaseUrl}" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.Ollama.BaseUrl.Hint}" />
+                                    <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Ai.Model}" />
+                                    <ComboBox x:Name="ModelBox" Style="{StaticResource Input.Picker}" ItemsSource="{Binding AvailableOllamaModels}"
+                                              Text="{Binding OllamaModel, UpdateSourceTrigger=PropertyChanged}"
+                                              AutomationProperties.Name="{DynamicResource Settings.Ai.Model}" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Ai.Ollama.Model.Hint}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- 測試連線：兩種直連模式共用 -->
+                            <StackPanel x:Name="TestArea" Margin="0,14,0,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AiMode}" Value="ManualPrompt"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Left" Style="{StaticResource Button.Secondary}" Command="{Binding TestConnectionCommand}"
+                                            Content="{DynamicResource Settings.Ai.Test}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                               Text="{DynamicResource Settings.Ai.Testing}" AutomationProperties.LiveSetting="Polite"
+                                               Visibility="{Binding IsTestingConnection, Converter={StaticResource ShowWhen}}" />
+                                </DockPanel>
+                                <Border x:Name="TestResult" BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,8,0,0"
+                                        Visibility="{Binding ConnectionTestMessage, Converter={StaticResource ShowWhen}}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource Light.Red.Background}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource Light.Red.Border}" />
+                                            <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Red.Text}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ConnectionTestSucceeded}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource Light.Green.Background}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource Light.Green.Border}" />
+                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Green.Text}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding ConnectionTestMessage}" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </Border>
+                            </StackPanel>
+
+                            <!-- AI 解釋範圍 -->
+                            <StackPanel x:Name="ExplanationLevelArea" Margin="0,16,0,0" IsEnabled="{Binding CanEdit}">
+                                <TextBlock Style="{StaticResource Field}" Margin="0,0,0,8" Text="{DynamicResource Settings.Ai.Level}" />
+                                <RadioButton x:Name="Level1" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.Level.FoldersOnly}"
+                                             Tag="{DynamicResource Settings.Ai.Level.FoldersOnly.Description}"
+                                             IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.FoldersOnly}}" />
+                                <RadioButton x:Name="Level2" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.Level.IncludeFileNames}"
+                                             Tag="{DynamicResource Settings.Ai.Level.IncludeFileNames.Description}"
+                                             IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.IncludeFileNames}}" />
+                                <RadioButton x:Name="Level3" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{DynamicResource Settings.Ai.Level.ReadFilePreview}"
+                                             Tag="{DynamicResource Settings.Ai.Level.ReadFilePreview.Description}"
+                                             IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.ReadFilePreview}}" />
+                                <StackPanel x:Name="PreviewLinesArea">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AiExplanationLevel}" Value="ReadFilePreview"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{DynamicResource Settings.Ai.Lines}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Name="PreviewLinesInput" Style="{StaticResource Input.Dimmable}" Width="96"
+                                                 Text="{Binding FilePreviewLineCountText, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{DynamicResource Settings.Ai.Lines}" />
+                                        <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                   Text="{DynamicResource Settings.Ai.Lines.Hint}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Style="{StaticResource SettingsTab}" Header="{DynamicResource Settings.Tab.Rules}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel Margin="18,16,18,4">
+
+                    <!-- 用途說明資料庫 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Rules.Heading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{DynamicResource Settings.Rules.Description}" />
+                            <!-- 目前版本一眼可見 -->
+                            <Border x:Name="RulesVersionBanner" Background="{StaticResource Purpose.Background}" BorderBrush="{StaticResource Purpose.Border}"
+                                    BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Rules.Revision}" />
+                                    <TextBlock x:Name="RulesVersion" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Purpose.Heading}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{Binding RulesRevision, Mode=OneWay, StringFormat=v1-rev{0}}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding RulesRevision}" Value="{x:Null}"><Setter Property="Text" Value="{DynamicResource Settings.Rules.None}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </StackPanel>
                             </Border>
-                            <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Browse.Sort.Hint}" />
-                            <CheckBox x:Name="DescendingCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                      IsChecked="{Binding DefaultSortDescending}" Content="{StaticResource Settings.Browse.Descending}" />
-                            <CheckBox x:Name="DownloadsCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                      IsChecked="{Binding SortDownloadsByModifiedDesc}" Content="{StaticResource Settings.Browse.Downloads}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.State}" />
+                                <TextBlock x:Name="RulesState" Grid.Column="1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Text" Value="{DynamicResource Settings.Rules.NotLoaded}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RulesLoaded}" Value="True"><Setter Property="Text" Value="{DynamicResource Settings.Rules.Loaded}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.Count}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RulesCount}" />
+                                <TextBlock Grid.Row="2" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.Source}" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Path}" Margin="0,0,0,6"
+                                         Tag="{DynamicResource Settings.Rules.None}"
+                                         AutomationProperties.Name="{DynamicResource Settings.Rules.Source}">
+                                    <TextBox.Text><MultiBinding Mode="OneWay" Converter="{StaticResource TextOrFallback}"><Binding Path="RulesSourcePath" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding></TextBox.Text>
+                                </TextBox>
+                            </Grid>
+                            <Border x:Name="RulesMessage" Background="{StaticResource Light.Yellow.Background}" BorderBrush="{StaticResource Light.Yellow.Border}"
+                                    BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,4,0,0"
+                                    Visibility="{Binding RulesErrorMessage, Converter={StaticResource ShowWhen}}">
+                                <TextBlock Style="{StaticResource Text.Caption}" Foreground="{StaticResource Light.Yellow.Text}" Text="{Binding RulesErrorMessage}"
+                                           AutomationProperties.LiveSetting="Polite" />
+                            </Border>
 
-                <!-- AI 說明接入 -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Ai.Heading}" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Ai.Description}" />
-                        <StackPanel IsEnabled="{Binding CanEdit}">
-                            <RadioButton x:Name="ManualMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Manual}"
-                                         Tag="{StaticResource Settings.Ai.Manual.Description}"
-                                         IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.ManualPrompt}}" />
-                            <RadioButton x:Name="LocalAgentMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.LocalAgent}"
-                                         Tag="{StaticResource Settings.Ai.LocalAgent.Description}"
-                                         IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.LocalAgent}}" />
-                            <RadioButton x:Name="OpenAiMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.OpenAi}"
-                                         Tag="{StaticResource Settings.Ai.OpenAi.Description}"
-                                         IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.OpenAiCompatible}}" />
-                            <RadioButton x:Name="OllamaMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Ollama}"
-                                         Tag="{StaticResource Settings.Ai.Ollama.Description}"
-                                         IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.Ollama}}" />
-
-                            <!-- 本機 AI 助理（Antigravity / Claude Code / Codex / Gemini CLI） -->
-                            <StackPanel x:Name="LocalAgentFields">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AiMode}" Value="LocalAgent"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.LocalAgent.Choice}" />
-                                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
-                                    <WrapPanel>
-                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Auto}"
-                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Auto}}" />
-                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Antigravity}"
-                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Antigravity}}" />
-                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Claude}"
-                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Claude}}" />
-                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Codex}"
-                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Codex}}" />
-                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Gemini}"
-                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Gemini}}" />
-                                    </WrapPanel>
-                                </Border>
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.LocalAgent.Hint}" />
-                                <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Ai.LocalAgent.CustomPath}" />
-                                <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding LocalAgentExecutablePath, UpdateSourceTrigger=PropertyChanged}"
-                                         Tag="{StaticResource Settings.Ai.LocalAgent.CustomPath.Placeholder}"
-                                         AutomationProperties.Name="{StaticResource Settings.Ai.LocalAgent.CustomPath}" />
-                                <WrapPanel Margin="0,8,0,0">
-                                    <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding PickLocalAgentCommand}"
-                                            Content="{StaticResource Settings.Ai.LocalAgent.Pick}" />
-                                    <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding ClearLocalAgentPathCommand}"
-                                            Content="{StaticResource Settings.Ai.LocalAgent.Clear}" />
-                                </WrapPanel>
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.LocalAgent.CustomPath.Hint}" />
-                            </StackPanel>
-
-                            <!-- OpenAI 相容 -->
-                            <StackPanel x:Name="OpenAiFields">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AiMode}" Value="OpenAiCompatible"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.BaseUrl}" />
-                                <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OpenAiBaseUrl, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="{StaticResource Settings.Ai.BaseUrl}" />
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.OpenAi.BaseUrl.Hint}" />
-                                <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Ai.Model}" />
-                                <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OpenAiModel, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="{StaticResource Settings.Ai.Model}" />
-                                <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Ai.Key}" />
-                                <PasswordBox x:Name="KeyBox" Style="{StaticResource Input.Secret}" PasswordChanged="KeyChanged"
-                                             AutomationProperties.Name="{StaticResource Settings.Ai.Key}" />
-                                <DockPanel x:Name="SavedKey" Margin="0,8,0,0" Visibility="{Binding HasSavedApiKey, Converter={StaticResource ShowWhen}}">
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                            Command="{Binding ClearApiKeyCommand}" Content="{StaticResource Settings.Ai.Key.Clear}"
-                                            ToolTip="{StaticResource Settings.Ai.Key.Clear.Tip}" />
-                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE72E;" FontSize="14" Margin="0,0,8,0"
-                                               Foreground="{StaticResource Purpose.Heading}" />
-                                    <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Foreground="{StaticResource Purpose.Heading}"
-                                               Text="{StaticResource Settings.Ai.Key.Saved}" />
-                                </DockPanel>
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.Key.Notice}" />
-                            </StackPanel>
-
-                            <!-- 本機 Ollama -->
-                            <StackPanel x:Name="OllamaFields">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AiMode}" Value="Ollama"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.BaseUrl}" />
-                                <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding OllamaBaseUrl, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="{StaticResource Settings.Ai.BaseUrl}" />
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.Ollama.BaseUrl.Hint}" />
-                                <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Ai.Model}" />
-                                <ComboBox x:Name="ModelBox" Style="{StaticResource Input.Picker}" ItemsSource="{Binding AvailableOllamaModels}"
-                                          Text="{Binding OllamaModel, UpdateSourceTrigger=PropertyChanged}"
-                                          AutomationProperties.Name="{StaticResource Settings.Ai.Model}" />
-                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.Ollama.Model.Hint}" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- 測試連線：兩種直連模式共用 -->
-                        <StackPanel x:Name="TestArea" Margin="0,14,0,0">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding AiMode}" Value="ManualPrompt"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Left" Style="{StaticResource Button.Secondary}" Command="{Binding TestConnectionCommand}"
-                                        Content="{StaticResource Settings.Ai.Test}" />
-                                <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                           Text="{StaticResource Settings.Ai.Testing}" AutomationProperties.LiveSetting="Polite"
-                                           Visibility="{Binding IsTestingConnection, Converter={StaticResource ShowWhen}}" />
+                            <!-- 線上更新規則包 -->
+                            <DockPanel Margin="0,10,0,0">
+                                <Button x:Name="UpdateRulesButton" DockPanel.Dock="Left" Style="{StaticResource Button.Secondary}"
+                                        Command="{Binding CheckRuleUpdateCommand}" Content="{DynamicResource Settings.Rules.Update}" />
+                                <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Text="{DynamicResource Settings.Rules.Updating}" AutomationProperties.LiveSetting="Polite"
+                                           Visibility="{Binding IsUpdatingRules, Converter={StaticResource ShowWhen}}" />
                             </DockPanel>
-                            <Border x:Name="TestResult" BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,8,0,0"
-                                    Visibility="{Binding ConnectionTestMessage, Converter={StaticResource ShowWhen}}">
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Rules.Update.Hint}" />
+                            <Border x:Name="RuleUpdateResult" BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,8,0,0"
+                                    Visibility="{Binding RuleUpdateMessage, Converter={StaticResource ShowWhen}}">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{StaticResource Light.Red.Background}" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource Light.Red.Border}" />
-                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Red.Text}" />
+                                        <Setter Property="Background" Value="{StaticResource Light.Yellow.Background}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource Light.Yellow.Border}" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Yellow.Text}" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ConnectionTestSucceeded}" Value="True">
+                                            <DataTrigger Binding="{Binding RuleUpdateSucceeded}" Value="True">
                                                 <Setter Property="Background" Value="{StaticResource Light.Green.Background}" />
                                                 <Setter Property="BorderBrush" Value="{StaticResource Light.Green.Border}" />
                                                 <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Green.Text}" />
@@ -269,226 +485,137 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="{Binding ConnectionTestMessage}" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding RuleUpdateMessage}" FontSize="13" LineHeight="20" TextWrapping="Wrap"
                                            AutomationProperties.LiveSetting="Polite" />
                             </Border>
-                        </StackPanel>
 
-                        <!-- AI 解釋範圍 -->
-                        <StackPanel x:Name="ExplanationLevelArea" Margin="0,16,0,0" IsEnabled="{Binding CanEdit}">
-                            <TextBlock Style="{StaticResource Field}" Margin="0,0,0,8" Text="{StaticResource Settings.Ai.Level}" />
-                            <RadioButton x:Name="Level1" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.FoldersOnly}"
-                                         Tag="{StaticResource Settings.Ai.Level.FoldersOnly.Description}"
-                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.FoldersOnly}}" />
-                            <RadioButton x:Name="Level2" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.IncludeFileNames}"
-                                         Tag="{StaticResource Settings.Ai.Level.IncludeFileNames.Description}"
-                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.IncludeFileNames}}" />
-                            <RadioButton x:Name="Level3" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.ReadFilePreview}"
-                                         Tag="{StaticResource Settings.Ai.Level.ReadFilePreview.Description}"
-                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.ReadFilePreview}}" />
-                            <StackPanel x:Name="PreviewLinesArea">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AiExplanationLevel}" Value="ReadFilePreview"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.Lines}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBox x:Name="PreviewLinesInput" Style="{StaticResource Input.Dimmable}" Width="96"
-                                             Text="{Binding FilePreviewLineCountText, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="{StaticResource Settings.Ai.Lines}" />
-                                    <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
-                                               Text="{StaticResource Settings.Ai.Lines.Hint}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Rules.Custom}" />
+                            <TextBox Style="{StaticResource Input.Dimmable}" IsEnabled="{Binding CanEdit}"
+                                     Text="{Binding CustomRulesFilePath, UpdateSourceTrigger=PropertyChanged}"
+                                     Tag="{DynamicResource Settings.Rules.Custom.Placeholder}" AutomationProperties.Name="{DynamicResource Settings.Rules.Custom}" />
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding PickCustomRulesCommand}"
+                                        Content="{DynamicResource Settings.Rules.Pick}" />
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding ResetCustomRulesCommand}"
+                                        Content="{DynamicResource Settings.Rules.Reset}" />
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding ReloadRulesCommand}"
+                                        Content="{DynamicResource Settings.Rules.Reload}" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Rules.Hint}" />
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Style="{StaticResource SettingsTab}" Header="{DynamicResource Settings.Tab.Advanced}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel Margin="18,16,18,4">
+
+                    <!-- AI Agent 與命令列 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Agent.Heading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{DynamicResource Settings.Agent.Description}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Name}" Text="{DynamicResource Settings.Agent.Cli}" />
+                                <StackPanel Grid.Column="1" Margin="0,0,0,8">
+                                    <TextBlock x:Name="CliState">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                                <Setter Property="Margin" Value="0,0,0,2" />
+                                                <Setter Property="FontWeight" Value="Bold" />
+                                                <Setter Property="Text" Value="{DynamicResource Settings.Agent.NotFound}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCliDetected}" Value="True"><Setter Property="Text" Value="{DynamicResource Settings.Agent.Found}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBox Style="{StaticResource Path}"
+                                             Tag="{DynamicResource Settings.Agent.NoPath}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Agent.Cli.Path}">
+                                        <TextBox.Text><MultiBinding Mode="OneWay" Converter="{StaticResource TextOrFallback}"><Binding Path="CliExecutablePath" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding></TextBox.Text>
+                                    </TextBox>
                                 </StackPanel>
-                            </StackPanel>
+                                <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{DynamicResource Settings.Agent.Skill}" />
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
+                                    <TextBlock x:Name="SkillState">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                                <Setter Property="Margin" Value="0,0,0,2" />
+                                                <Setter Property="FontWeight" Value="Bold" />
+                                                <Setter Property="Text" Value="{DynamicResource Settings.Agent.NotFound}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSkillDetected}" Value="True"><Setter Property="Text" Value="{DynamicResource Settings.Agent.Found}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBox Style="{StaticResource Path}"
+                                             Tag="{DynamicResource Settings.Agent.NoPath}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Agent.Skill.Path}">
+                                        <TextBox.Text><MultiBinding Mode="OneWay" Converter="{StaticResource TextOrFallback}"><Binding Path="SkillFilePath" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding></TextBox.Text>
+                                    </TextBox>
+                                </StackPanel>
+                            </Grid>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding CopyAgentPromptCommand}"
+                                        Content="{DynamicResource Settings.Agent.Copy}" ToolTip="{DynamicResource Settings.Agent.Copy.Tip}" />
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding OpenCliFolderCommand}"
+                                        Content="{DynamicResource Settings.Agent.OpenCli}" />
+                                <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding OpenSkillFolderCommand}"
+                                        Content="{DynamicResource Settings.Agent.OpenSkill}" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Settings.Agent.Notice}" />
+                            <Expander Style="{StaticResource Fold}" Header="{DynamicResource Settings.Agent.Prompt}" Margin="0,8,0,0"
+                                      AutomationProperties.Name="{DynamicResource Settings.Agent.Prompt}">
+                                <Border Background="{StaticResource Purpose.Background}" BorderBrush="{StaticResource Purpose.Border}"
+                                        BorderThickness="1" CornerRadius="6" Padding="12,10">
+                                    <TextBox Style="{StaticResource Path}" MaxHeight="180" VerticalScrollBarVisibility="Auto"
+                                             Text="{Binding AgentSetupPrompt, Mode=OneWay}"
+                                             AutomationProperties.Name="{DynamicResource Settings.Agent.Prompt.Text}" />
+                                </Border>
+                            </Expander>
                         </StackPanel>
+                    </Border>
+
+                    <!-- 本機資料位置 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Data.Heading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{DynamicResource Settings.Data.Description}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Data.Folder}" />
+                            <TextBox Style="{StaticResource Path}" Text="{Binding DataDirectoryPath, Mode=OneWay}"
+                                     AutomationProperties.Name="{DynamicResource Settings.Data.Folder}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Data.Database}" />
+                            <TextBox Style="{StaticResource Path}" Text="{Binding DatabasePath, Mode=OneWay}"
+                                     AutomationProperties.Name="{DynamicResource Settings.Data.Database}" />
+                            <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                    Command="{Binding OpenDataFolderCommand}" Content="{DynamicResource Settings.Data.Open}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 隱私、安全與注意事項：主介面的提醒統一收在這裡 -->
+                    <Border x:Name="NoticeCard" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource Settings.Notice.Heading}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Notice.Folders}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Notice.Folders.Text}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Notice.Notes}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Notice.Notes.Text}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Notice.Ai}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Notice.Ai.Text}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Notice.Privacy}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Notice.Privacy.Text}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{DynamicResource Settings.Notice.Safety}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Settings.Notice.Safety.Text}" />
+                        </StackPanel>
+                    </Border>
                     </StackPanel>
-                </Border>
-
-                <!-- 用途說明資料庫 -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Rules.Heading}" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Rules.Description}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Name}" Text="{StaticResource Settings.Rules.State}" />
-                            <TextBlock x:Name="RulesState" Grid.Column="1">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
-                                        <Setter Property="FontWeight" Value="Bold" />
-                                        <Setter Property="Text" Value="{StaticResource Settings.Rules.NotLoaded}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding RulesLoaded}" Value="True"><Setter Property="Text" Value="{StaticResource Settings.Rules.Loaded}" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{StaticResource Settings.Rules.Count}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RulesCount}" />
-                            <TextBlock Grid.Row="2" Style="{StaticResource Name}" Text="{StaticResource Settings.Rules.Revision}" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"
-                                       Text="{Binding RulesRevision, TargetNullValue={StaticResource Settings.Rules.None}}" />
-                            <TextBlock Grid.Row="3" Style="{StaticResource Name}" Text="{StaticResource Settings.Rules.Source}" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Path}" Margin="0,0,0,6"
-                                     Text="{Binding RulesSourcePath, Mode=OneWay, TargetNullValue={StaticResource Settings.Rules.None}}"
-                                     AutomationProperties.Name="{StaticResource Settings.Rules.Source}" />
-                        </Grid>
-                        <Border x:Name="RulesMessage" Background="{StaticResource Light.Yellow.Background}" BorderBrush="{StaticResource Light.Yellow.Border}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,4,0,0"
-                                Visibility="{Binding RulesErrorMessage, Converter={StaticResource ShowWhen}}">
-                            <TextBlock Style="{StaticResource Text.Caption}" Foreground="{StaticResource Light.Yellow.Text}" Text="{Binding RulesErrorMessage}"
-                                       AutomationProperties.LiveSetting="Polite" />
-                        </Border>
-
-                        <!-- 線上更新規則包 -->
-                        <DockPanel Margin="0,10,0,0">
-                            <Button x:Name="UpdateRulesButton" DockPanel.Dock="Left" Style="{StaticResource Button.Secondary}"
-                                    Command="{Binding CheckRuleUpdateCommand}" Content="{StaticResource Settings.Rules.Update}" />
-                            <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
-                                       Text="{StaticResource Settings.Rules.Updating}" AutomationProperties.LiveSetting="Polite"
-                                       Visibility="{Binding IsUpdatingRules, Converter={StaticResource ShowWhen}}" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Rules.Update.Hint}" />
-                        <Border x:Name="RuleUpdateResult" BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,8,0,0"
-                                Visibility="{Binding RuleUpdateMessage, Converter={StaticResource ShowWhen}}">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{StaticResource Light.Yellow.Background}" />
-                                    <Setter Property="BorderBrush" Value="{StaticResource Light.Yellow.Border}" />
-                                    <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Yellow.Text}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding RuleUpdateSucceeded}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource Light.Green.Background}" />
-                                            <Setter Property="BorderBrush" Value="{StaticResource Light.Green.Border}" />
-                                            <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Green.Text}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <TextBlock Text="{Binding RuleUpdateMessage}" FontSize="13" LineHeight="20" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Polite" />
-                        </Border>
-
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Rules.Custom}" />
-                        <TextBox Style="{StaticResource Input.Dimmable}" IsEnabled="{Binding CanEdit}"
-                                 Text="{Binding CustomRulesFilePath, UpdateSourceTrigger=PropertyChanged}"
-                                 Tag="{StaticResource Settings.Rules.Custom.Placeholder}" AutomationProperties.Name="{StaticResource Settings.Rules.Custom}" />
-                        <WrapPanel Margin="0,8,0,0">
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding PickCustomRulesCommand}"
-                                    Content="{StaticResource Settings.Rules.Pick}" />
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding ResetCustomRulesCommand}"
-                                    Content="{StaticResource Settings.Rules.Reset}" />
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding ReloadRulesCommand}"
-                                    Content="{StaticResource Settings.Rules.Reload}" />
-                        </WrapPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Rules.Hint}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- AI Agent 與命令列 -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Agent.Heading}" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Agent.Description}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Name}" Text="{StaticResource Settings.Agent.Cli}" />
-                            <StackPanel Grid.Column="1" Margin="0,0,0,8">
-                                <TextBlock x:Name="CliState">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
-                                            <Setter Property="Margin" Value="0,0,0,2" />
-                                            <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Text" Value="{StaticResource Settings.Agent.NotFound}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsCliDetected}" Value="True"><Setter Property="Text" Value="{StaticResource Settings.Agent.Found}" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBox Style="{StaticResource Path}"
-                                         Text="{Binding CliExecutablePath, Mode=OneWay, TargetNullValue={StaticResource Settings.Agent.NoPath}}"
-                                         AutomationProperties.Name="{StaticResource Settings.Agent.Cli.Path}" />
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{StaticResource Settings.Agent.Skill}" />
-                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
-                                <TextBlock x:Name="SkillState">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
-                                            <Setter Property="Margin" Value="0,0,0,2" />
-                                            <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Text" Value="{StaticResource Settings.Agent.NotFound}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSkillDetected}" Value="True"><Setter Property="Text" Value="{StaticResource Settings.Agent.Found}" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBox Style="{StaticResource Path}"
-                                         Text="{Binding SkillFilePath, Mode=OneWay, TargetNullValue={StaticResource Settings.Agent.NoPath}}"
-                                         AutomationProperties.Name="{StaticResource Settings.Agent.Skill.Path}" />
-                            </StackPanel>
-                        </Grid>
-                        <WrapPanel Margin="0,4,0,0">
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding CopyAgentPromptCommand}"
-                                    Content="{StaticResource Settings.Agent.Copy}" ToolTip="{StaticResource Settings.Agent.Copy.Tip}" />
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding OpenCliFolderCommand}"
-                                    Content="{StaticResource Settings.Agent.OpenCli}" />
-                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding OpenSkillFolderCommand}"
-                                    Content="{StaticResource Settings.Agent.OpenSkill}" />
-                        </WrapPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Agent.Notice}" />
-                        <Expander Style="{StaticResource Fold}" Header="{StaticResource Settings.Agent.Prompt}" Margin="0,8,0,0"
-                                  AutomationProperties.Name="{StaticResource Settings.Agent.Prompt}">
-                            <Border Background="{StaticResource Purpose.Background}" BorderBrush="{StaticResource Purpose.Border}"
-                                    BorderThickness="1" CornerRadius="6" Padding="12,10">
-                                <TextBox Style="{StaticResource Path}" MaxHeight="180" VerticalScrollBarVisibility="Auto"
-                                         Text="{Binding AgentSetupPrompt, Mode=OneWay}"
-                                         AutomationProperties.Name="{StaticResource Settings.Agent.Prompt.Text}" />
-                            </Border>
-                        </Expander>
-                    </StackPanel>
-                </Border>
-
-                <!-- 本機資料位置 -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Data.Heading}" />
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{StaticResource Settings.Data.Description}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Data.Folder}" />
-                        <TextBox Style="{StaticResource Path}" Text="{Binding DataDirectoryPath, Mode=OneWay}"
-                                 AutomationProperties.Name="{StaticResource Settings.Data.Folder}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Data.Database}" />
-                        <TextBox Style="{StaticResource Path}" Text="{Binding DatabasePath, Mode=OneWay}"
-                                 AutomationProperties.Name="{StaticResource Settings.Data.Database}" />
-                        <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Margin="0,12,0,0"
-                                Command="{Binding OpenDataFolderCommand}" Content="{StaticResource Settings.Data.Open}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- 隱私、安全與注意事項：主介面的提醒統一收在這裡 -->
-                <Border x:Name="NoticeCard" Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Notice.Heading}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Folders}" />
-                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Folders.Text}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Notes}" />
-                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Notes.Text}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Ai}" />
-                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Ai.Text}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Privacy}" />
-                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Privacy.Text}" />
-                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Safety}" />
-                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Safety.Text}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

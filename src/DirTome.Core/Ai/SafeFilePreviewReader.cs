@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using DirTome.Core.Win32;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Ai;
 
@@ -10,10 +11,14 @@ public sealed record FilePreviewReadResult(bool Succeeded, string? PreviewText, 
 public static class SafeFilePreviewReader
 {
     private const int ByteLimit = 16 * 1024, CharacterLimit = 4000;
-    private const string NotText = "這不是純文字檔，無法讀取開頭內容。";
-    private const string SensitiveFile = "這是可能含帳號或金鑰的敏感檔案，已自動略過不讀取內容。";
-    private const string SavedKeyFound = "檔案開頭包含已儲存的金鑰，已停止讀取。";
-    private const string Unavailable = "無法安全讀取這個檔案，請確認位置和存取權限。";
+    private static string NotText => AppLocale.Pick("這不是純文字檔，無法讀取開頭內容。",
+        "这不是纯文本文件，无法读取开头内容。", "This is not a text file, so its beginning cannot be read.");
+    private static string SensitiveFile => AppLocale.Pick("這是可能含帳號或金鑰的敏感檔案，已自動略過不讀取內容。",
+        "这是可能含账号或密钥的敏感文件，已自动跳过不读取内容。", "This file may contain accounts or keys, so its content was not read.");
+    private static string SavedKeyFound => AppLocale.Pick("檔案開頭包含已儲存的金鑰，已停止讀取。",
+        "文件开头包含已保存的密钥，已停止读取。", "The beginning of the file contains your saved key, so reading stopped.");
+    private static string Unavailable => AppLocale.Pick("無法安全讀取這個檔案，請確認位置和存取權限。",
+        "无法安全读取这个文件，请确认位置和访问权限。", "This file cannot be read safely. Check its location and permissions.");
     private static readonly HashSet<string> SensitiveExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".key", ".pem", ".p12", ".pfx", ".jks", ".kdbx", ".crt", ".cer", ".der",
@@ -57,10 +62,10 @@ public static class SafeFilePreviewReader
                 || path is not [_, ':', '/', ..] || path.AsSpan(2).Contains(':')) return Fail(Unavailable);
             if (IsSensitiveFileName(WindowsPathHelper.DisplayName(path))) return Fail(SensitiveFile);
             if (Win32FileMetadata.Read(path, out var missing) is not { } info)
-                return Fail(missing ? "找不到這個檔案。" : Unavailable);
-            if (info.IsDirectory) return Fail("只有單一檔案可以預覽開頭內容。");
-            if (info.IsCloudPlaceholder) return Fail("這個檔案目前只在雲端，不開檔以免觸發下載。");
-            if (info.IsReparsePoint) return Fail("這是連結檔案，基於安全不讀取內容。");
+                return Fail(missing ? AppLocale.Pick("找不到這個檔案。", "找不到这个文件。", "This file was not found.") : Unavailable);
+            if (info.IsDirectory) return Fail(AppLocale.Pick("只有單一檔案可以預覽開頭內容。", "只有单个文件可以预览开头内容。", "Only a single file can be previewed."));
+            if (info.IsCloudPlaceholder) return Fail(AppLocale.Pick("這個檔案目前只在雲端，不開檔以免觸發下載。", "这个文件目前只在云端，不打开以免触发下载。", "This file is online-only, so it was not opened to avoid downloading it."));
+            if (info.IsReparsePoint) return Fail(AppLocale.Pick("這是連結檔案，基於安全不讀取內容。", "这是链接文件，出于安全考虑不读取内容。", "This is a link, so its content is not read for safety."));
 
             // Confirm the opened handle still names the same local file before reading any bytes.
             if (Win32FileMetadata.TryGetItemIdentity(path) is not { } id) return Fail(Unavailable);

@@ -5,6 +5,7 @@ using DirTome.Core.Ai;
 using DirTome.Core.Rules;
 using DirTome.Core.Services;
 using DirTome.Core.Settings;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -14,8 +15,8 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly ISecretStore _secrets;
     private readonly IAiExplanationClient _client;
     private readonly Action<AppSettings?, RuleBundleLoadResult?> _apply;
-    private readonly AgentIntegrationInfo _agentIntegration;
-    private readonly IRuleBundleUpdater _ruleUpdater;
+    private AgentIntegrationInfo _agentIntegration;
+    private readonly IRuleBundleUpdater? _ruleUpdater;
     private bool _updatingRules, _ruleUpdateSucceeded;
     private CancellationTokenSource? _updateCts;
     private bool _disposed;
@@ -37,9 +38,9 @@ public sealed class SettingsViewModel : ObservableObject
         _activeRulesPath = settings.CustomRulesFilePath;
         (DataDirectoryPath, DatabasePath) = (dataDirectory, databasePath);
         _agentIntegration = agentIntegration ?? AgentIntegrationLocator.Detect();
-        _ruleUpdater = ruleUpdater ?? new RuleBundleUpdater(new RuleUpdateOptions { CurrentAppVersion = ResolveAppVersion() });
+        _ruleUpdater = ruleUpdater;
         try { _hasKey = secrets.HasSecret(ISecretStore.OpenAiApiKey); }
-        catch (Exception) { StatusMessage = "無法讀取 Windows 認證管理員。"; }
+        catch (Exception) { StatusMessage = AppLocale.Pick("無法讀取 Windows 認證管理員。", "无法读取 Windows 凭据管理器。", "Could not read Windows Credential Manager."); }
         TestConnectionCommand = new(_ => TestAsync(), Report, () => CanEdit && AiMode != AiConnectionMode.ManualPrompt);
         ClearApiKeyCommand = new(_ => TryRun(() =>
         {
@@ -47,36 +48,37 @@ public sealed class SettingsViewModel : ObservableObject
             HasSavedApiKey = false;
             ApiKeyInput = "";
             ResetTest();
-            StatusMessage = "已清除儲存的金鑰。";
+            StatusMessage = AppLocale.Pick("已清除儲存的金鑰。", "已清除保存的密钥。", "Saved key removed.");
         }), () => CanEdit && HasSavedApiKey);
         PickCustomRulesCommand = new(_ => TryRun(() =>
         {
-            if (shell.PickFile("規則包 (*.json.gz)|*.json.gz") is { } path) CustomRulesFilePath = path;
+            if (shell.PickFile(AppLocale.Pick("規則包 (*.json.gz)|*.json.gz", "规则包 (*.json.gz)|*.json.gz", "Rule packs (*.json.gz)|*.json.gz")) is { } path) CustomRulesFilePath = path;
         }), () => CanEdit);
         PickLocalAgentCommand = new(_ => TryRun(() =>
         {
-            if (shell.PickFile("執行檔 (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有檔案 (*.*)|*.*") is { } path)
+            if (shell.PickFile(AppLocale.Pick("執行檔 (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有檔案 (*.*)|*.*", "可执行文件 (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有文件 (*.*)|*.*", "Programs (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|All files (*.*)|*.*")) is { } path)
                 LocalAgentExecutablePath = path;
         }), () => CanEdit);
         ClearLocalAgentPathCommand = new(_ => LocalAgentExecutablePath = null, () => CanEdit && !string.IsNullOrWhiteSpace(LocalAgentExecutablePath));
         ResetCustomRulesCommand = new(_ => CustomRulesFilePath = null, () => CanEdit);
         ReloadRulesCommand = new(_ => ApplyAsync(save: false), Report, () => CanEdit);
         CheckRuleUpdateCommand = new(_ => CheckRuleUpdateAsync(), _ =>
-            RuleUpdateMessage = "無法完成規則更新，請稍後再試。", () => CanEdit);
+            RuleUpdateMessage = AppLocale.Pick("無法完成規則更新，請稍後再試。", "无法完成规则更新，请稍后再试。", "The rule update failed. Try again later."), () => CanEdit);
         OpenDataFolderCommand = new(_ => TryRun(() => shell.OpenFolder(DataDirectoryPath)),
             () => !string.IsNullOrEmpty(DataDirectoryPath));
         CopyAgentPromptCommand = new(_ => TryRun(() =>
         {
             shell.CopyText(AgentSetupPrompt);
-            StatusMessage = "已複製給 AI Agent 的接入提示。";
-        }, "無法複製提示，請稍後再試。"));
-        OpenCliFolderCommand = new(_ => TryRun(() => shell.OpenFolder(CliDirectoryPath!), "無法開啟命令列工具所在的資料夾。"),
+            StatusMessage = AppLocale.Pick("已複製給 AI Agent 的接入提示。", "已复制给 AI Agent 的接入提示。", "Setup prompt for your AI agent copied.");
+        }, AppLocale.Pick("無法複製提示，請稍後再試。", "无法复制提示，请稍后再试。", "Could not copy the prompt. Try again later.")));
+        OpenCliFolderCommand = new(_ => TryRun(() => shell.OpenFolder(CliDirectoryPath!), AppLocale.Pick("無法開啟命令列工具所在的資料夾。", "无法打开命令行工具所在的文件夹。", "Could not open the command-line tool folder.")),
             () => !string.IsNullOrWhiteSpace(CliDirectoryPath));
-        OpenSkillFolderCommand = new(_ => TryRun(() => shell.OpenFolder(SkillDirectoryPath!), "無法開啟 Skill 所在的資料夾。"),
+        OpenSkillFolderCommand = new(_ => TryRun(() => shell.OpenFolder(SkillDirectoryPath!), AppLocale.Pick("無法開啟 Skill 所在的資料夾。", "无法打开 Skill 所在的文件夹。", "Could not open the Skill folder.")),
             () => !string.IsNullOrWhiteSpace(SkillDirectoryPath));
         SaveCommand = new(_ => ApplyAsync(save: true), Report, () => CanEdit && HasUnsavedChanges);
     }
 
+    public AppLanguage Language { get => _draft.Language; set => Edit(_draft with { Language = value }); }
     public AiConnectionMode AiMode { get => _draft.AiMode; set => Edit(_draft with { AiMode = value }); }
     public AiExplanationLevel AiExplanationLevel
     {
@@ -122,6 +124,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => Edit(_draft with { CustomRulesFilePath = string.IsNullOrWhiteSpace(value) ? null : value });
     }
     public bool ShowHiddenFiles { get => _draft.ShowHiddenFiles; set => Edit(_draft with { ShowHiddenFiles = value }); }
+    public bool IsChineseDisplayNamesAvailable => !AppLocale.IsEnglish;
+    public bool HasChineseRulesBundle => _rules.HasChineseRules;
+    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && HasChineseRulesBundle;
+    public bool ShowChineseDisplayNames { get => _draft.ShowChineseDisplayNames; set => Edit(_draft with { ShowChineseDisplayNames = value }); }
+    public bool ShowListDescriptions { get => _draft.ShowListDescriptions; set => Edit(_draft with { ShowListDescriptions = value }); }
+    public bool ShowListNotes { get => _draft.ShowListNotes; set => Edit(_draft with { ShowListNotes = value }); }
     public EntrySortField DefaultSortField { get => _draft.DefaultSortField; set => Edit(_draft with { DefaultSortField = value }); }
     public bool DefaultSortDescending { get => _draft.DefaultSortDescending; set => Edit(_draft with { DefaultSortDescending = value }); }
     public bool SortDownloadsByModifiedDesc
@@ -227,13 +235,13 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     private void Report(Exception ex) => StatusMessage = ex is AiExplanationException
-        ? ex.Message : "操作失敗，請確認存取權限或 Windows 認證管理員。";
+        ? ex.Message : AppLocale.Pick("操作失敗，請確認存取權限或 Windows 認證管理員。", "操作失败，请确认访问权限或 Windows 凭据管理器。", "The action failed. Check your permissions or Windows Credential Manager.");
 
     private void CheckKeyDestination()
     {
         if (_saved.OpenAiBaseUrl.TrimEnd('/') != OpenAiBaseUrl.TrimEnd('/')
             && string.IsNullOrWhiteSpace(ApiKeyInput) && _secrets.HasSecret(ISecretStore.OpenAiApiKey))
-            throw new AiExplanationException("服務網址已變更，請重新輸入金鑰或先清除舊金鑰。");
+            throw new AiExplanationException(AppLocale.Pick("服務網址已變更，請重新輸入金鑰或先清除舊金鑰。", "服务网址已更改，请重新输入密钥或先清除旧密钥。", "The service address changed. Enter the key again or remove the old one first."));
     }
 
     private async Task TestAsync()
@@ -256,7 +264,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ConnectionTestMessage = ex is AiExplanationException ? ex.Message : "無法測試連線，請確認設定和金鑰。";
+            ConnectionTestMessage = ex is AiExplanationException ? ex.Message : AppLocale.Pick("無法測試連線，請確認設定和金鑰。", "无法测试连接，请确认设置和密钥。", "Could not test the connection. Check your settings and key.");
         }
         finally { IsTestingConnection = false; Refresh(); }
     }
@@ -279,7 +287,13 @@ public sealed class SettingsViewModel : ObservableObject
         Refresh();
         try
         {
-            var result = await _ruleUpdater.UpdateAsync(RulesRevision, update.Token);
+            var locale = AppLocale.PreferredRuleLocale;
+            var updater = _ruleUpdater ?? new RuleBundleUpdater(
+                new RuleUpdateOptions { CurrentAppVersion = ResolveAppVersion(), TargetLocale = locale });
+            // A fallback bundle in another language does not mean this language is already installed.
+            var fallback = _activeRulesPath == null && RulesSourcePath is { } source
+                && System.IO.Path.GetFileName(source) != RuleBundleLoader.FileNameForLocale(locale);
+            var result = await updater.UpdateAsync(fallback ? null : RulesRevision, update.Token);
             if (_disposed) return;
             if (!result.InstalledNewBundle)
             {
@@ -293,7 +307,7 @@ public sealed class SettingsViewModel : ObservableObject
             if (_disposed) return;
             if (!bundle.IsLoaded)
             {
-                RuleUpdateMessage = "規則已下載，但無法重新載入。已保留原有規則，請檢查規則檔位置。";
+                RuleUpdateMessage = AppLocale.Pick("規則已下載，但無法重新載入。已保留原有規則，請檢查規則檔位置。", "规则已下载，但无法重新加载。已保留原有规则，请检查规则文件位置。", "Rules were downloaded but could not be reloaded. Your current rules were kept; check the rules file location.");
                 return;
             }
             SetRules(customPath, bundle);
@@ -301,7 +315,7 @@ public sealed class SettingsViewModel : ObservableObject
             _apply(null, bundle);
             RuleUpdateSucceeded = true;
             RuleUpdateMessage = !string.IsNullOrWhiteSpace(customPath)
-                ? "新規則已下載到預設位置，載入時仍會優先使用自訂規則檔。"
+                ? AppLocale.Pick("新規則已下載到預設位置，載入時仍會優先使用自訂規則檔。", "新规则已下载到默认位置，加载时仍会优先使用自定义规则文件。", "New rules were saved to the default location. Your custom rules file still takes priority.")
                 : result.Message;
         }
         catch (OperationCanceledException) when (update.IsCancellationRequested) { }
@@ -328,6 +342,8 @@ public sealed class SettingsViewModel : ObservableObject
         Changed(nameof(RulesRevision));
         Changed(nameof(RulesSourcePath));
         Changed(nameof(RulesErrorMessage));
+        Changed(nameof(HasChineseRulesBundle));
+        Changed(nameof(CanEnableChineseDisplayNames));
     }
 
     private async Task ApplyAsync(bool save)
@@ -337,6 +353,7 @@ public sealed class SettingsViewModel : ObservableObject
         try
         {
             var draft = _draft;
+            var languageChanged = save && draft.Language != _saved.Language;
             if (save)
             {
                 HttpAiExplanationClient.ValidateBaseUrl(draft.OpenAiBaseUrl, AiConnectionMode.OpenAiCompatible);
@@ -344,9 +361,12 @@ public sealed class SettingsViewModel : ObservableObject
                 CheckKeyDestination();
             }
             RuleBundleLoadResult? bundle = null;
-            if (!save || draft.CustomRulesFilePath != _activeRulesPath || draft.CustomRulesFilePath != _saved.CustomRulesFilePath)
+            if (!save || draft.CustomRulesFilePath != _activeRulesPath || draft.CustomRulesFilePath != _saved.CustomRulesFilePath
+                || languageChanged && string.IsNullOrWhiteSpace(draft.CustomRulesFilePath))
             {
-                bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(draft.CustomRulesFilePath));
+                var locale = languageChanged
+                    ? AppLocale.RuleLocaleFor(AppLocale.Resolve(draft.Language)) : AppLocale.PreferredRuleLocale;
+                bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(draft.CustomRulesFilePath, locale));
                 if (_disposed) return;
             }
             if (save)
@@ -363,7 +383,7 @@ public sealed class SettingsViewModel : ObservableObject
                 var plainFields = new[] { draft.OpenAiBaseUrl, draft.OpenAiModel, draft.OllamaBaseUrl,
                     draft.OllamaModel, draft.LocalAgentExecutablePath, draft.CustomRulesFilePath }.Concat(draft.PinnedFolders);
                 if (secretValues.Any(secret => plainFields.Any(field => field?.Contains(secret!) == true)))
-                    throw new AiExplanationException("其他設定欄位包含金鑰，請移除後再儲存。");
+                    throw new AiExplanationException(AppLocale.Pick("其他設定欄位包含金鑰，請移除後再儲存。", "其他设置字段包含密钥，请移除后再保存。", "Another setting contains your key. Remove it before saving."));
                 _store.Save(draft);
                 if (key.Length > 0)
                 {
@@ -374,9 +394,27 @@ public sealed class SettingsViewModel : ObservableObject
                 ApiKeyInput = "";
                 _saved = draft;
             }
+            if (languageChanged)
+            {
+                AppLocale.SetLanguage(draft.Language);
+                _agentIntegration = _agentIntegration with
+                {
+                    AgentSetupPrompt = AgentIntegrationLocator.BuildSetupPrompt(CliExecutablePath, SkillFilePath)
+                };
+                // Every computed text may differ now.
+                Changed(string.Empty);
+            }
             if (bundle != null) SetRules(draft.CustomRulesFilePath, bundle);
             if (!_disposed) _apply(save ? _saved : null, bundle);
-            StatusMessage = save ? "設定已儲存。" : RulesLoaded ? "規則已重新載入。" : "無法載入規則。";
+            // 主程式此時已換好文字資源，再通知一次讓設定頁就地更新。
+            if (languageChanged)
+            {
+                Changed(nameof(IsChineseDisplayNamesAvailable));
+                Changed(nameof(HasChineseRulesBundle));
+                Changed(nameof(CanEnableChineseDisplayNames));
+                Changed(string.Empty);
+            }
+            StatusMessage = save ? AppLocale.Pick("設定已儲存。", "设置已保存。", "Settings saved.") : RulesLoaded ? AppLocale.Pick("規則已重新載入。", "规则已重新加载。", "Rules reloaded.") : AppLocale.Pick("無法載入規則。", "无法加载规则。", "Could not load the rules.");
         }
         finally { _loading = false; Refresh(); }
     }

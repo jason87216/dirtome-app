@@ -13,6 +13,8 @@
     <p:FileSizeConverter x:Key="FileSize" />
     <p:RoomForConverter x:Key="RoomFor" />
     <p:TextLookupConverter x:Key="TextLookup" />
+    <p:FormatTextConverter x:Key="FormatText" />
+    <p:TextOrFallbackConverter x:Key="TextOrFallback" />
     <p:EntrySummaryConverter x:Key="EntrySummary" />
     <p:ParentHintConverter x:Key="ParentHintText" />
     <p:DisplayPathConverter x:Key="DisplayPath" />
@@ -604,23 +606,23 @@
     <!-- DataContext 為 AtlasEntryViewModel -->
     <DataTemplate x:Key="StateBadges">
         <StackPanel Orientation="Horizontal">
-            <Border Style="{StaticResource Badge}" Margin="0,0,6,0" ToolTip="{StaticResource Badge.Reparse.Tip}"
+            <Border Style="{StaticResource Badge}" Margin="0,0,6,0" ToolTip="{DynamicResource Badge.Reparse.Tip}"
                     Visibility="{Binding IsReparsePoint, Converter={StaticResource ShowWhen}}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;" FontSize="12" Margin="0,0,5,0" />
-                    <TextBlock Text="{StaticResource Badge.Reparse}" />
+                    <TextBlock Text="{DynamicResource Badge.Reparse}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource BadgeStyle.Cloud}" Margin="0,0,6,0" ToolTip="{StaticResource Badge.Cloud.Tip}"
+            <Border Style="{StaticResource BadgeStyle.Cloud}" Margin="0,0,6,0" ToolTip="{DynamicResource Badge.Cloud.Tip}"
                     Visibility="{Binding IsCloudPlaceholder, Converter={StaticResource ShowWhen}}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE753;" FontSize="12" Margin="0,0,5,0" />
-                    <TextBlock Text="{StaticResource Badge.Cloud}" />
+                    <TextBlock Text="{DynamicResource Badge.Cloud}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource BadgeStyle.Missing}" Margin="0,0,6,0"
                     Visibility="{Binding IsMissing, Converter={StaticResource ShowWhen}}">
-                <TextBlock Text="{StaticResource Badge.Missing}" />
+                <TextBlock Text="{DynamicResource Badge.Missing}" />
             </Border>
         </StackPanel>
     </DataTemplate>
@@ -631,14 +633,14 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Margin" Value="7,0,0,0" />
         <Setter Property="Foreground" Value="{StaticResource Text.Tertiary}" />
-        <Setter Property="ToolTip" Value="{StaticResource Entry.Hidden}" />
-        <Setter Property="AutomationProperties.Name" Value="{StaticResource Entry.Hidden}" />
+        <Setter Property="ToolTip" Value="{DynamicResource Entry.Hidden}" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource Entry.Hidden}" />
         <Setter Property="Visibility" Value="{Binding IsHidden, Converter={StaticResource ShowWhen}}" />
     </Style>
 
     <!-- 修改時間與單一檔案大小。沒有時間（例如失聯項目）就整行收起 -->
     <DataTemplate x:Key="EntryFacts">
-        <DockPanel HorizontalAlignment="Left" Background="Transparent" ToolTip="{StaticResource Entry.Facts.Tip}"
+        <DockPanel HorizontalAlignment="Left" Background="Transparent" ToolTip="{DynamicResource Entry.Facts.Tip}"
                    Visibility="{Binding LastModifiedUtc, Converter={StaticResource ShowWhen}}">
             <TextBlock x:Name="ModifiedText" Style="{StaticResource Text.Line}" Foreground="{StaticResource Text.Tertiary}"
                        Text="{Binding LastModifiedUtc, Converter={StaticResource ModifiedTime}}" />
@@ -828,7 +830,7 @@
         <Setter Property="Background" Value="{StaticResource Card.Background}" />
         <Setter Property="BorderBrush" Value="{StaticResource Border.Subtle}" />
         <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-        <Setter Property="FontFamily" Value="{StaticResource Font.Text}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Text}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="MaxWidth" Value="360" />

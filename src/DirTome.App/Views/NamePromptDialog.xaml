@@ -2,19 +2,19 @@
 <Window x:Class="DirTome.App.Views.NamePromptDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xml:lang="zh-TW" Icon="pack://application:,,,/Assets/DirTome.ico"
+        Icon="pack://application:,,,/Assets/DirTome.ico"
         Width="440" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
-        FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">
+        FontFamily="{DynamicResource Font.Text}" FontSize="14" UseLayoutRounding="True">
     <StackPanel Margin="18,16">
-        <TextBlock Style="{StaticResource Text.Label}" Margin="0,0,0,6" Text="{StaticResource NamePrompt.Label}" />
+        <TextBlock Style="{StaticResource Text.Label}" Margin="0,0,0,6" Text="{DynamicResource NamePrompt.Label}" />
         <TextBox x:Name="NameBox" Style="{StaticResource Input}" MinHeight="36" TextChanged="NameChanged"
-                 AutomationProperties.Name="{StaticResource NamePrompt.Label}" />
+                 AutomationProperties.Name="{DynamicResource NamePrompt.Label}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="ConfirmButton" Style="{StaticResource Button.Primary}" MinWidth="80" IsDefault="True" IsEnabled="False"
-                    Click="ConfirmClick" Content="{StaticResource NamePrompt.Confirm}" />
+                    Click="ConfirmClick" Content="{DynamicResource NamePrompt.Confirm}" />
             <Button Style="{StaticResource Button.Secondary}" MinWidth="80" Margin="8,0,0,0" IsCancel="True"
-                    Content="{StaticResource NamePrompt.Cancel}" />
+                    Content="{DynamicResource NamePrompt.Cancel}" />
         </StackPanel>
     </StackPanel>
 </Window>

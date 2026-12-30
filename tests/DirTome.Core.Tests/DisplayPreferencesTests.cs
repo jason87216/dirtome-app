@@ -96,6 +96,68 @@ public sealed class DisplayPreferencesTests : IDisposable
     }
 
     [Fact]
+    public void ListVisibilitySettingsDefaultOnPersistAndSurviveOldFiles()
+    {
+        Assert.True(new AppSettings().ShowListDescriptions);
+        Assert.True(new AppSettings().ShowListNotes);
+        Assert.NotEqual(new AppSettings(), new AppSettings { ShowListDescriptions = false });
+        Assert.NotEqual(new AppSettings(), new AppSettings { ShowListNotes = false });
+
+        var store = new JsonSettingsStore(_settingsPath);
+        var off = new AppSettings { ShowListDescriptions = false, ShowListNotes = false };
+        store.Save(off);
+        Assert.Equal(off, store.Load());
+        Assert.Equal(off.GetHashCode(), store.Load().GetHashCode());
+
+        File.WriteAllText(_settingsPath, "{ \"ShowHiddenFiles\": true }");
+        var old = store.Load();
+        Assert.True(old.ShowHiddenFiles);
+        Assert.True(old.ShowListDescriptions);
+        Assert.True(old.ShowListNotes);
+    }
+
+    [Fact]
+    public async Task NoteColumnHidesOnlyWhileBrowsingFolders()
+    {
+        var dir = Path.Combine(_root, "Work");
+        Directory.CreateDirectory(dir);
+        var folders = new Dictionary<string, string>();
+        var repo = new SqliteNoteRepository(_dbPath);
+        var store = new JsonSettingsStore(_settingsPath);
+        var browser = new FolderBrowserService(repo, folders, [], new LocalProbeService([], folders));
+        var vm = new MainViewModel(browser, repo, new FakeShell(dir), folders, store, new InMemorySecretStore(), repo, new FakeAiClient());
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        var settings = vm.CreateSettingsViewModel();
+        Assert.True(settings.ShowListDescriptions);
+        Assert.True(settings.ShowListNotes);
+        settings.ShowListDescriptions = false;
+        Assert.True(settings.HasUnsavedChanges);
+        settings.ShowListDescriptions = true;
+        settings.ShowListNotes = false;
+        Assert.True(settings.HasUnsavedChanges);
+
+        await vm.NavigateAsync(WindowsPathHelper.NormalizePath(dir)!);
+        Assert.True(vm.ShowNotesColumnInList);
+
+        changed.Clear();
+        vm.ApplyUpdatedSettings(new AppSettings { ShowListDescriptions = false, ShowListNotes = false }, null);
+        Assert.False(vm.ShowListDescriptions);
+        Assert.False(vm.ShowListNotes);
+        Assert.False(vm.ShowNotesColumnInList);
+        Assert.Contains("ShowListDescriptions", changed);
+        Assert.Contains("ShowListNotes", changed);
+        Assert.Contains("ShowNotesColumnInList", changed);
+
+        changed.Clear();
+        await vm.ShowAllNotesCommand.ExecuteAsync();
+        Assert.Equal(AtlasView.AllNotes, vm.CurrentView);
+        Assert.True(vm.ShowNotesColumnInList);
+        Assert.Contains("ShowNotesColumnInList", changed);
+    }
+
+    [Fact]
     public async Task MainViewModelSupportsSortingHiddenToggleAndPinnedFolders()
     {
         var downloads = Path.Combine(_root, "Downloads");

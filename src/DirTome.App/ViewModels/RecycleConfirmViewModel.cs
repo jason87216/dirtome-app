@@ -3,6 +3,7 @@ using DirTome.Core.Rules;
 using DirTome.Core.Services;
 using DirTome.Core.Storage;
 using DirTome.Core.Win32;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -22,7 +23,7 @@ public sealed class RecycleConfirmViewModel : ObservableObject
         {
             ErrorMessage = null;
             try { shell.OpenUninstallSettings(); }
-            catch (Exception) { ErrorMessage = "無法開啟 Windows 設定，請從「設定」的「應用程式」解除安裝。"; }
+            catch (Exception) { ErrorMessage = AppLocale.Pick("無法開啟 Windows 設定，請從「設定」的「應用程式」解除安裝。", "无法打开 Windows 设置，请从“设置”的“应用”中卸载。", "Could not open Windows Settings. Uninstall it from Settings > Apps."); }
         }, () => !IsBusy && !Succeeded);
         ConfirmRecycleCommand = new(async _ =>
         {
@@ -34,10 +35,10 @@ public sealed class RecycleConfirmViewModel : ObservableObject
                 Result = await recycleService.MoveToRecycleBinAsync(snapshot, preflight);
                 if (Succeeded) onRecycled();
                 else ErrorMessage = string.IsNullOrWhiteSpace(Result.Message)
-                    ? "無法移至資源回收筒，已停止操作。" : Result.Message;
+                    ? AppLocale.Pick("無法移至資源回收筒，已停止操作。", "无法移到回收站，已停止操作。", "Could not move to the Recycle Bin, so nothing was done.") : Result.Message;
             }
             finally { IsBusy = false; }
-        }, _ => ErrorMessage = Succeeded ? "已移至資源回收筒，請手動重新整理清單。" : "無法移至資源回收筒，請確認項目位置與權限。",
+        }, _ => ErrorMessage = Succeeded ? AppLocale.Pick("已移至資源回收筒，請手動重新整理清單。", "已移到回收站，请手动刷新列表。", "Moved to the Recycle Bin. Refresh the list manually.") : AppLocale.Pick("無法移至資源回收筒，請確認項目位置與權限。", "无法移到回收站，请确认项目位置和权限。", "Could not move to the Recycle Bin. Check the location and permissions."),
             () => !IsBusy && !Succeeded && preflight.CanRecycle &&
                 Result?.Status != RecycleExecutionStatus.RecycleOutcomeUncertain &&
                 Result?.ErrorCode is not ("RECYCLE_ITEM_NOT_CONFIRMED" or "IDENTITY_MISMATCH"));

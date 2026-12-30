@@ -39,7 +39,6 @@
     <sys:String x:Key="Path.Up">回上一層（Alt+↑）</sys:String>
     <sys:String x:Key="Path.Refresh">重新整理（F5）</sys:String>
     <sys:String x:Key="Path.OpenExplorer">在檔案總管開啟</sys:String>
-    <sys:String x:Key="Path.OpenExplorer.Tip">在檔案總管開啟選取的項目，沒有選取時開啟目前資料夾（Ctrl+E）</sys:String>
     <sys:String x:Key="Path.Field.Tip">點空白處就能輸入或貼上路徑</sys:String>
     <sys:String x:Key="Path.Edit">編輯路徑</sys:String>
     <sys:String x:Key="Path.Edit.Tip">編輯路徑，也可以直接貼上（Ctrl+L）</sys:String>
@@ -124,9 +123,6 @@
     <sys:String x:Key="Inspector.Empty.Description">在這裡寫下它是什麼、為什麼留著。常見的資料夾也會附上用途說明。</sys:String>
     <sys:String x:Key="Inspector.Folder">資料夾</sys:String>
     <sys:String x:Key="Inspector.File">檔案</sys:String>
-    <sys:String x:Key="Inspector.ShowInExplorer">在檔案總管顯示</sys:String>
-    <sys:String x:Key="Inspector.OpenFile">開啟檔案</sys:String>
-    <sys:String x:Key="Inspector.OpenFile.Tip">以 Windows 預設程式開啟這個檔案</sys:String>
     <sys:String x:Key="Inspector.Missing">原本的位置找不到這個項目了。你的備註還在，指定新位置就能接回來。</sys:String>
 
     <!-- 右側：我的備註 -->
@@ -267,6 +263,10 @@
 
     <!-- 程式設定 -->
     <sys:String x:Key="Settings.Title">程式設定</sys:String>
+    <sys:String x:Key="Settings.Tab.General">一般與顯示</sys:String>
+    <sys:String x:Key="Settings.Tab.Ai">AI 說明</sys:String>
+    <sys:String x:Key="Settings.Tab.Rules">知識庫與更新</sys:String>
+    <sys:String x:Key="Settings.Tab.Advanced">進階與關於</sys:String>
     <sys:String x:Key="Settings.Save">儲存設定</sys:String>
     <sys:String x:Key="Settings.Save.Tip">儲存設定（Ctrl+S）</sys:String>
     <sys:String x:Key="Settings.Close">關閉</sys:String>
@@ -276,6 +276,13 @@
     <sys:String x:Key="Settings.Confirm.Save">儲存並關閉</sys:String>
     <sys:String x:Key="Settings.Confirm.Discard">不儲存</sys:String>
     <sys:String x:Key="Settings.Confirm.Stay">繼續編輯</sys:String>
+
+    <sys:String x:Key="Settings.Language.Title">介面語言</sys:String>
+    <sys:String x:Key="Settings.Language.Hint">切換顯示語言與對應的內建說明資料庫，儲存後立即生效。</sys:String>
+    <sys:String x:Key="Settings.Language.Auto">跟隨 Windows 系統語言（自動）</sys:String>
+    <sys:String x:Key="Settings.Language.ZhTw">繁體中文</sys:String>
+    <sys:String x:Key="Settings.Language.ZhCn">简体中文</sys:String>
+    <sys:String x:Key="Settings.Language.En">English</sys:String>
 
     <sys:String x:Key="Settings.Browse.Heading">瀏覽與顯示</sys:String>
     <sys:String x:Key="Settings.Browse.Description">打開資料夾時，要看到哪些項目、怎麼排。</sys:String>
@@ -440,8 +447,6 @@
 
     <!-- 移至資源回收筒 -->
     <sys:String x:Key="Recycle.Title">移至資源回收筒</sys:String>
-    <sys:String x:Key="Recycle.Open">移至資源回收筒</sys:String>
-    <sys:String x:Key="Recycle.Open.Tip">先讓你確認備註和影響，不會馬上移走</sys:String>
     <sys:String x:Key="Recycle.Note.Heading">你為這個項目寫過備註，請先確認是否還要留著</sys:String>
     <sys:String x:Key="Recycle.Cloud">這個位置在雲端同步資料夾裡，移至資源回收筒後，其他裝置上的檔案也可能會一起不見。</sys:String>
     <sys:String x:Key="Recycle.Program">這看起來是已安裝軟體的程式檔案，直接移除可能讓軟體異常，建議改用 Windows 解除安裝。</sys:String>
@@ -475,4 +480,14 @@
     <sys:String x:Key="NamePrompt.Cancel">取消</sys:String>
     <sys:String x:Key="Empty.Filter.Title">沒有符合的項目</sys:String>
     <sys:String x:Key="Empty.Filter.Description">換個字試試，或清除篩選看全部項目。</sys:String>
+    <sys:String x:Key="Shell.OpenFile.Failed">無法直接開啟這個檔案，請重新整理後再試。</sys:String>
+    <sys:String x:Key="Shell.OpenLocation.Failed">無法開啟這個位置。</sys:String>
+    <sys:String x:Key="Shell.OpenSource.HttpsOnly">僅支援 HTTPS 來源連結。</sys:String>
+    <sys:String x:Key="Inspector.OriginalName">原名：{0}</sys:String>
+    <sys:String x:Key="Settings.Browse.ListDescriptions">顯示清單中的用途介紹</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes">顯示清單中的個人備註</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes.Hint">「所有備註」、「失聯備註」和搜尋結果仍會顯示備註。</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">需切換為中文介面並載入中文說明規則包後才能開啟趣味模式。</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames">純中文資料夾／常見檔案顯示（趣味模式）</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.Hint">常見資料夾與檔案在畫面上改用中文別名，原名和說明照樣保留；只改畫面顯示，絕不會動到硬碟上的真實檔名。</sys:String>
 </ResourceDictionary>

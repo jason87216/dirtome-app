@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DirTome.App.Presentation;
 using DirTome.Core.Services;
 using DirTome.Core.Win32;
 using Microsoft.Win32;
@@ -44,7 +45,7 @@ public sealed class PlatformShellService : IPlatformShellService
             || nativePath is not [_, ':', '\\', ..] || nativePath.AsSpan(2).Contains(':')
             || !FileTypeClassifier.Classify(path).IsSafeToDirectOpen
             || Win32FileMetadata.Read(path) is not { IsDirectory: false, IsReparsePoint: false, IsCloudPlaceholder: false })
-            throw new InvalidOperationException("無法直接開啟這個檔案，請重新整理後再試。");
+            throw new InvalidOperationException(Texts.Find("Shell.OpenFile.Failed"));
 
         Process.Start(new ProcessStartInfo(nativePath) { UseShellExecute = true });
     }
@@ -53,7 +54,7 @@ public sealed class PlatformShellService : IPlatformShellService
     {
         if (Win32FileMetadata.Read(path) is not { IsReparsePoint: false, IsCloudPlaceholder: false } info
             || !info.IsDirectory && !selectFile || path.Contains('"'))
-            throw new InvalidOperationException("無法開啟這個位置。");
+            throw new InvalidOperationException(Texts.Find("Shell.OpenLocation.Failed"));
         var explorer = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         var native = path.Replace('/', '\\');
         Process.Start(new ProcessStartInfo(explorer, (selectFile ? "/select," : "") + $"\"{native}\""));
@@ -62,7 +63,7 @@ public sealed class PlatformShellService : IPlatformShellService
     public void OpenSource(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
-            || string.IsNullOrEmpty(uri.Host)) throw new ArgumentException("僅支援 HTTPS 來源連結。");
+            || string.IsNullOrEmpty(uri.Host)) throw new ArgumentException(Texts.Find("Shell.OpenSource.HttpsOnly"));
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }
 }

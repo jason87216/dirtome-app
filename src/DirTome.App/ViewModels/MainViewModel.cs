@@ -6,6 +6,7 @@ using DirTome.Core.Services;
 using DirTome.Core.Storage;
 using DirTome.Core.Win32;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -17,7 +18,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly INoteRepository _notes;
     private readonly IPlatformShellService _shell;
     private readonly string? _startPath;
-    private readonly string? _downloadsPath;
+    private string? _downloadsPath;
     private readonly HashSet<string> _builtInHotspotKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly ISettingsStore _settingsStore;
     private readonly ISecretStore _secrets;
@@ -46,9 +47,9 @@ public sealed class MainViewModel : ObservableObject
     }
     private IReadOnlyList<TagCount> _counts = [];
 
-    public IReadOnlyList<HotspotItemViewModel> Hotspots { get; }
-    public IReadOnlyList<HotspotItemViewModel> PersonalHotspots { get; }
-    public IReadOnlyList<HotspotItemViewModel> SoftwareHotspots { get; }
+    public IReadOnlyList<HotspotItemViewModel> Hotspots { get; private set; } = [];
+    public IReadOnlyList<HotspotItemViewModel> PersonalHotspots { get; private set; } = [];
+    public IReadOnlyList<HotspotItemViewModel> SoftwareHotspots { get; private set; } = [];
     public IReadOnlyList<HotspotItemViewModel> PinnedHotspots { get; private set; } = [];
     public IReadOnlyList<BreadcrumbItemViewModel> Breadcrumbs { get; private set; } = [];
     public IReadOnlyList<AtlasEntryViewModel> Entries { get; private set; } = [];
@@ -87,6 +88,25 @@ public sealed class MainViewModel : ObservableObject
             if (_settings.ShowHiddenFiles == value) return;
             SaveSettingsQuietly(_settings with { ShowHiddenFiles = value });
             Changed(nameof(ShowHiddenFiles));
+            ApplyEntriesView();
+        }
+    }
+    public bool IsChineseDisplayNamesAvailable => !AppLocale.IsEnglish;
+    public bool HasChineseRulesBundle => _browser.CurrentRuleBundle.HasChineseRules;
+    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && HasChineseRulesBundle;
+    public bool EffectiveShowChineseDisplayNames => ShowChineseDisplayNames && CanEnableChineseDisplayNames;
+    public bool ShowListDescriptions => _settings.ShowListDescriptions;
+    public bool ShowListNotes => _settings.ShowListNotes;
+    // The note views would be blank without their notes, so only folder browsing honors the switch.
+    public bool ShowNotesColumnInList => ShowListNotes || CurrentView != AtlasView.Folder;
+    public bool ShowChineseDisplayNames
+    {
+        get => _settings.ShowChineseDisplayNames;
+        set
+        {
+            if (_settings.ShowChineseDisplayNames == value) return;
+            SaveSettingsQuietly(_settings with { ShowChineseDisplayNames = value });
+            ApplyChineseDisplayNames();
             ApplyEntriesView();
         }
     }
@@ -156,7 +176,7 @@ public sealed class MainViewModel : ObservableObject
     {
         if (rename ? !CanRenameSelected : !CanCreateFolder)
         {
-            ErrorMessage = "目前無法執行這個操作。";
+            ErrorMessage = AppLocale.Pick("目前無法執行這個操作。", "目前无法执行这个操作。", "This action is not available right now.");
             return false;
         }
         var entry = SelectedEntry;
@@ -168,7 +188,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!await Inspector.FlushAsync())
             {
-                ErrorMessage = "備註尚未存好，請稍後再試。";
+                ErrorMessage = AppLocale.Pick("備註尚未存好，請稍後再試。", "备注尚未保存完成，请稍后再试。", "Your note is not saved yet. Try again shortly.");
                 return false;
             }
             var path = rename ? await _organization.RenameItemAsync(entry!.Snapshot, name)
@@ -206,6 +226,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SetSortFieldCommand { get; }
     public RelayCommand ToggleSortDirectionCommand { get; }
     public RelayCommand ToggleHiddenFilesCommand { get; }
+    public RelayCommand ToggleChineseDisplayNamesCommand { get; }
     public RelayCommand TogglePinCurrentFolderCommand { get; }
     public AsyncRelayCommand AddPinnedFolderCommand { get; }
     public RelayCommand UnpinFolderCommand { get; }
@@ -219,7 +240,7 @@ public sealed class MainViewModel : ObservableObject
     public event EventHandler<BatchAiViewModel>? BatchAiRequested;
 
     public BatchAiViewModel CreateBatchAiViewModel(string targetFolderPath) =>
-        new(targetFolderPath, _folders, _aiRecords ?? throw new InvalidOperationException("無法使用 AI 紀錄。"),
+        new(targetFolderPath, _folders, _aiRecords ?? throw new InvalidOperationException(AppLocale.Pick("無法使用 AI 紀錄。", "无法使用 AI 记录。", "AI records are not available.")),
             _client, _secrets, _shell, _settings,
             () => TrackPending(LoadAsync(_baseView, CurrentPath, selectPath: SelectedEntry?.Path)),
             _browser.CurrentRuleBundle.Rules);
@@ -229,7 +250,7 @@ public sealed class MainViewModel : ObservableObject
         var path = parameter is "selected" && SelectedEntry is { CanEnter: true } folder
             ? folder.Path : CanOpenBatchAi ? CurrentPath : null;
         if (path == null) return;
-        if (_aiRecords == null) { ErrorMessage = "無法使用 AI 紀錄。"; return; }
+        if (_aiRecords == null) { ErrorMessage = AppLocale.Pick("無法使用 AI 紀錄。", "无法使用 AI 记录。", "AI records are not available."); return; }
         BatchAiRequested?.Invoke(this, CreateBatchAiViewModel(path));
     }
 
@@ -263,6 +284,8 @@ public sealed class MainViewModel : ObservableObject
             () => TrackPending(LoadAsync(_baseView, CurrentPath))));
     }
 
+    public event EventHandler<AppLanguage>? LanguageChanged;
+
     public SettingsViewModel CreateSettingsViewModel()
     {
         var repository = _notes as SqliteNoteRepository;
@@ -272,10 +295,28 @@ public sealed class MainViewModel : ObservableObject
 
     public void ApplyUpdatedSettings(AppSettings? settings, RuleBundleLoadResult? reloadedRules)
     {
+        var languageChanged = false;
         if (settings != null)
         {
             var prev = _settings;
             _settings = settings;
+            languageChanged = prev.Language != settings.Language;
+            if (languageChanged)
+            {
+                AppLocale.SetLanguage(settings.Language);
+                BuildHotspots(_folders);
+                Changed(nameof(Hotspots));
+                Changed(nameof(PersonalHotspots));
+                Changed(nameof(SoftwareHotspots));
+                Changed(nameof(IsChineseDisplayNamesAvailable));
+            }
+            if (prev.ShowListDescriptions != settings.ShowListDescriptions) Changed(nameof(ShowListDescriptions));
+            if (prev.ShowListNotes != settings.ShowListNotes)
+            {
+                Changed(nameof(ShowListNotes));
+                Changed(nameof(ShowNotesColumnInList));
+            }
+            if (languageChanged || prev.ShowChineseDisplayNames != settings.ShowChineseDisplayNames) ApplyChineseDisplayNames();
             var allowAiLight = settings.AiExplanationLevel == AiExplanationLevel.ReadFilePreview;
             foreach (var entry in _loadedEntries) entry.SetAllowAiLight(allowAiLight);
             Inspector.UpdateSettings(settings);
@@ -293,11 +334,28 @@ public sealed class MainViewModel : ObservableObject
         if (reloadedRules != null)
         {
             _browser.ReloadRules(reloadedRules);
+            Changed(nameof(HasChineseRulesBundle));
+            Changed(nameof(CanEnableChineseDisplayNames));
+            ApplyChineseDisplayNames();
+            TrackPending(LoadAsync(_baseView, CurrentPath));
+        }
+        else if (languageChanged)
+        {
+            // Entry texts such as shortcut descriptions are produced while loading.
             TrackPending(LoadAsync(_baseView, CurrentPath));
         }
         else if (settings != null)
         {
             ApplyEntriesView();
+        }
+        if (languageChanged)
+        {
+            Changed(nameof(HasChineseRulesBundle));
+            Changed(nameof(CanEnableChineseDisplayNames));
+            Changed(nameof(EffectiveShowChineseDisplayNames));
+            Changed(string.Empty);
+            Inspector.RefreshTexts();
+            LanguageChanged?.Invoke(this, settings!.Language);
         }
     }
 
@@ -386,6 +444,7 @@ public sealed class MainViewModel : ObservableObject
         });
         ToggleSortDirectionCommand = new(_ => SortDescending = !SortDescending);
         ToggleHiddenFilesCommand = new(_ => ShowHiddenFiles = !ShowHiddenFiles);
+        ToggleChineseDisplayNamesCommand = new(_ => ShowChineseDisplayNames = !ShowChineseDisplayNames);
         TogglePinCurrentFolderCommand = new(_ =>
         {
             if (CurrentPath == null) return;
@@ -400,9 +459,26 @@ public sealed class MainViewModel : ObservableObject
         }, Report);
         UnpinFolderCommand = new(p => { if (p is string path) UnpinFolder(path); });
 
+        var hotspots = BuildHotspots(folders);
+        _startPath = hotspots.FirstOrDefault(h => h.Key == "LocalAppData")?.Path
+            ?? hotspots.FirstOrDefault(h => h.Key == "RoamingAppData")?.Path
+            ?? hotspots.FirstOrDefault()?.Path;
+        _sortField = _settings.DefaultSortField;
+        _sortDescending = _settings.DefaultSortDescending;
+        BuildPinnedHotspots();
+    }
+
+    // Also called again after a language change, so titles follow the current language.
+    private List<HotspotItemViewModel> BuildHotspots(IReadOnlyDictionary<string, string> folders)
+    {
         var hotspots = new List<HotspotItemViewModel>();
-        foreach (var (key, title) in new[] { ("Downloads", "下載"), ("Desktop", "桌面"), ("Documents", "文件"),
-            ("UserProfile", "使用者目錄"), ("LocalAppData", "軟體資料（Local）"), ("RoamingAppData", "軟體設定（Roaming）") })
+        foreach (var (key, title) in new[] {
+            ("Downloads", AppLocale.Pick("下載", "下载", "Downloads")),
+            ("Desktop", AppLocale.Pick("桌面", "桌面", "Desktop")),
+            ("Documents", AppLocale.Pick("文件", "文档", "Documents")),
+            ("UserProfile", AppLocale.Pick("使用者目錄", "用户目录", "User folder")),
+            ("LocalAppData", AppLocale.Pick("軟體資料（Local）", "软件数据（Local）", "App data (Local)")),
+            ("RoamingAppData", AppLocale.Pick("軟體設定（Roaming）", "软件设置（Roaming）", "App settings (Roaming)")) })
         {
             if (folders.TryGetValue(key, out var path))
             {
@@ -414,16 +490,11 @@ public sealed class MainViewModel : ObservableObject
                 }
             }
         }
-        _startPath = hotspots.FirstOrDefault(h => h.Key == "LocalAppData")?.Path
-            ?? hotspots.FirstOrDefault(h => h.Key == "RoamingAppData")?.Path
-            ?? hotspots.FirstOrDefault()?.Path;
-        hotspots.Add(new("選擇資料夾", null, PickFolderCommand));
+        hotspots.Add(new(AppLocale.Pick("選擇資料夾", "选择文件夹", "Choose folder"), null, PickFolderCommand));
         Hotspots = hotspots;
         SoftwareHotspots = hotspots.Where(h => h.Key is "LocalAppData" or "RoamingAppData").ToArray();
         PersonalHotspots = hotspots.Where(h => h.Path != null).Except(SoftwareHotspots).ToArray();
-        _sortField = _settings.DefaultSortField;
-        _sortDescending = _settings.DefaultSortDescending;
-        BuildPinnedHotspots();
+        return hotspots;
     }
 
     private void OpenFile(AtlasEntryViewModel entry)
@@ -473,7 +544,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public Task NavigateAsync(string path) => LoadAsync(AtlasView.Folder,
-        NormalizePath(path) ?? throw new ArgumentException("不支援這個位置。"), clear: true);
+        NormalizePath(path) ?? throw new ArgumentException(AppLocale.Pick("不支援這個位置。", "不支持这个位置。", "This location is not supported.")), clear: true);
 
     /// <summary>Parses a user-typed or pasted path (supports quotes, %ENV% vars, folders, and files).</summary>
     public void ClearError() => ErrorMessage = null;
@@ -483,7 +554,7 @@ public sealed class MainViewModel : ObservableObject
         var text = rawInput?.Trim();
         if (string.IsNullOrEmpty(text))
         {
-            ErrorMessage = "請輸入或貼上資料夾或檔案路徑。";
+            ErrorMessage = AppLocale.Pick("請輸入或貼上資料夾或檔案路徑。", "请输入或粘贴文件夹或文件路径。", "Type or paste a folder or file path.");
             return false;
         }
         // Strip surrounding quotes produced by Windows Explorer's "Copy as path".
@@ -492,18 +563,18 @@ public sealed class MainViewModel : ObservableObject
         var norm = NormalizePath(text);
         if (norm is null)
         {
-            ErrorMessage = "無法辨識這個路徑（目前只支援本機磁碟路徑，例如 C:\\Users）。";
+            ErrorMessage = AppLocale.Pick("無法辨識這個路徑（目前只支援本機磁碟路徑，例如 C:\\Users）。", "无法识别这个路径（目前只支持本机磁盘路径，例如 C:\\Users）。", "This path is not recognized (only local drive paths such as C:\\Users are supported).");
             return false;
         }
         var meta = Win32FileMetadata.Read(norm, out var missing);
         if (missing)
         {
-            ErrorMessage = "找不到這個資料夾或檔案，請確認路徑有沒有打錯。";
+            ErrorMessage = AppLocale.Pick("找不到這個資料夾或檔案，請確認路徑有沒有打錯。", "找不到这个文件夹或文件，请确认路径是否输错。", "This folder or file was not found. Check the path for typos.");
             return false;
         }
         if (meta is not { } info)
         {
-            ErrorMessage = "無法開啟這個位置（可能沒有權限，或路徑經過連結／僅限線上的資料夾）。";
+            ErrorMessage = AppLocale.Pick("無法開啟這個位置（可能沒有權限，或路徑經過連結／僅限線上的資料夾）。", "无法打开这个位置（可能没有权限，或路径经过链接／仅限在线的文件夹）。", "Cannot open this location (no permission, or the path goes through a link or online-only folder).");
             return false;
         }
         if (info.CanEnter)
@@ -517,8 +588,8 @@ public sealed class MainViewModel : ObservableObject
         if (parent == null || Win32FileMetadata.Read(parent) is not { CanEnter: true })
         {
             ErrorMessage = info.IsDirectory
-                ? "無法直接進入這個資料夾（可能是連結、僅限線上或權限不足）。"
-                : "無法開啟這個檔案所在的資料夾。";
+                ? AppLocale.Pick("無法直接進入這個資料夾（可能是連結、僅限線上或權限不足）。", "无法直接进入这个文件夹（可能是链接、仅限在线或权限不足）。", "Cannot enter this folder directly (it may be a link, online-only, or you lack permission).")
+                : AppLocale.Pick("無法開啟這個檔案所在的資料夾。", "无法打开这个文件所在的文件夹。", "Cannot open the folder that contains this file.");
             return false;
         }
         await LoadAsync(AtlasView.Folder, parent, clear: true, selectPath: norm);
@@ -576,7 +647,7 @@ public sealed class MainViewModel : ObservableObject
             Breadcrumbs = target == AtlasView.Folder ? BuildBreadcrumbs(path!) : [];
             if (pathChanged) ApplyDefaultSortForPath(path);
             var allowAiLight = _settings.AiExplanationLevel == AiExplanationLevel.ReadFilePreview;
-            _loadedEntries = items.Select(x => new AtlasEntryViewModel(x, allowAiLight)).ToArray();
+            _loadedEntries = items.Select(x => new AtlasEntryViewModel(x, allowAiLight, EffectiveShowChineseDisplayNames)).ToArray();
             if (selectPath != null && !ShowHiddenFiles
                 && _loadedEntries.Any(x => x.Path.Equals(selectPath, StringComparison.OrdinalIgnoreCase) && x.IsHidden))
             {
@@ -585,6 +656,7 @@ public sealed class MainViewModel : ObservableObject
             }
             ApplyEntriesView(selection, clearSelectionFirst: true);
             Changed(nameof(CurrentView));
+            Changed(nameof(ShowNotesColumnInList));
             Changed(nameof(CurrentPath));
             Changed(nameof(Zone));
             Changed(nameof(Breadcrumbs));
@@ -612,11 +684,24 @@ public sealed class MainViewModel : ObservableObject
         for (var current = path; current != null; current = ParentOf(current))
         {
             var destination = current;
-            crumbs.Add(new(DisplayName(destination), destination,
+            var title = DisplayName(destination);
+            if (EffectiveShowChineseDisplayNames) title = ChineseDisplayNameMapper.MapOrKeep(title, isFolder: true);
+            crumbs.Add(new(title, destination,
                 new AsyncRelayCommand(_ => NavigateAsync(destination), Report)));
         }
         crumbs.Reverse();
         return crumbs;
+    }
+
+    // Relabels what is already loaded; nothing is read from disk again.
+    private void ApplyChineseDisplayNames()
+    {
+        var enabled = EffectiveShowChineseDisplayNames;
+        foreach (var entry in _loadedEntries) entry.SetShowChineseDisplayNames(enabled);
+        Inspector.SetShowChineseDisplayNames(enabled);
+        Breadcrumbs = CurrentView == AtlasView.Folder && CurrentPath != null ? BuildBreadcrumbs(CurrentPath) : [];
+        Changed(nameof(Breadcrumbs));
+        Changed(nameof(ShowChineseDisplayNames));
     }
 
     private void OnSaved()
@@ -655,7 +740,7 @@ public sealed class MainViewModel : ObservableObject
         {
             var term = _folderFilter.Trim();
             bool Matches(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
-            filtered = filtered.Where(e => Matches(e.DisplayName) || Matches(e.RuleName) || Matches(e.Purpose)
+            filtered = filtered.Where(e => Matches(e.DisplayName) || Matches(e.ShownName) || Matches(e.RuleName) || Matches(e.Purpose)
                 || Matches(e.NotePreview) || Matches(e.FileTypeLabel) || Matches(e.Shortcut?.Summary));
         }
 
@@ -791,7 +876,7 @@ public sealed class MainViewModel : ObservableObject
         if (location is null) return;
         if (Win32FileMetadata.Read(location) is not { IsReparsePoint: false } info || info.IsDirectory != entry.IsFolder)
         {
-            ErrorMessage = "無法使用這個位置，請重新選擇。";
+            ErrorMessage = AppLocale.Pick("無法使用這個位置，請重新選擇。", "无法使用这个位置，请重新选择。", "This location cannot be used. Choose another one.");
             return;
         }
         Inspector.Lock(true);
@@ -800,7 +885,7 @@ public sealed class MainViewModel : ObservableObject
             if (!await Inspector.FlushAsync() || entry.ItemId is not long id) return;
             var result = await _notes.RebindItemPathAsync(id, location, entry.ItemType);
             if (result == RebindResult.Success) await LoadAsync(_baseView, CurrentPath);
-            else ErrorMessage = result == RebindResult.Conflict ? "這個位置已有備註，請選擇其他位置。" : "找不到原本的備註。";
+            else ErrorMessage = result == RebindResult.Conflict ? AppLocale.Pick("這個位置已有備註，請選擇其他位置。", "这个位置已有备注，请选择其他位置。", "That location already has a note. Choose another one.") : AppLocale.Pick("找不到原本的備註。", "找不到原来的备注。", "The original note was not found.");
         }
         finally { if (!IsBusy) Inspector.Lock(false); }
     }

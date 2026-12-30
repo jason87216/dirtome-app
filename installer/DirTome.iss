@@ -8,7 +8,7 @@
 #define MyAppExeName "DirTome.exe"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.5"
+  #define MyAppVersion "0.2.6"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish\DirTome-win-x64"
@@ -49,6 +49,7 @@ RestartApplications=no
 
 [Languages]
 Name: "chinesetraditional"; MessagesFile: "ChineseTraditional.isl"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
@@ -56,6 +57,10 @@ chinesetraditional.CreateDesktopIcon=在桌面建立 DirTome 圖示
 chinesetraditional.AdditionalIcons=額外捷徑：
 chinesetraditional.LaunchApp=安裝完成後立即開啟 DirTome
 chinesetraditional.AppComment=DirTome 檔案與資料夾備註工具
+chinesesimplified.CreateDesktopIcon=在桌面创建 DirTome 图标
+chinesesimplified.AdditionalIcons=额外快捷方式：
+chinesesimplified.LaunchApp=安装完成后立即打开 DirTome
+chinesesimplified.AppComment=DirTome 文件与文件夹备注工具
 english.CreateDesktopIcon=Create a desktop icon for DirTome
 english.AdditionalIcons=Additional shortcuts:
 english.LaunchApp=Launch DirTome now

@@ -1,9 +1,11 @@
+using System.Text.RegularExpressions;
 using System.Text;
 using System.Text.Json;
 using DirTome.Core.Rules;
 using DirTome.Core.Storage;
 using DirTome.Core.Win32;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Ai;
 
@@ -23,9 +25,10 @@ public sealed record BatchAiImportPreview(string RootNormalizedPath, IReadOnlyLi
 public sealed record BatchAiImportResult(int SavedCount, int OverwrittenCount, int SkippedCount,
     int UnmatchedCount, IReadOnlyList<string> SavedPathKeys);
 
-public sealed class BatchAiImportService
+public sealed partial class BatchAiImportService
 {
-    private const string SecretError = "內容包含已儲存的 API 金鑰，已停止匯入。請先移除金鑰。";
+    private static string SecretError => AppLocale.Pick("內容包含已儲存的 API 金鑰，已停止匯入。請先移除金鑰。",
+        "内容包含已保存的 API 密钥，已停止导入。请先移除密钥。", "The content contains your saved API key, so the import was stopped. Remove the key first.");
 
     private static bool ContainsSecret(string value, string? secret) =>
         !string.IsNullOrEmpty(secret) && value.Contains(secret, StringComparison.Ordinal);
@@ -40,7 +43,7 @@ public sealed class BatchAiImportService
 
         if (ContainsSecret(rawAiResponse, secretToBlock)) return Error(SecretError);
         if (ExtractItems(rawAiResponse) is not { } rows)
-            return Error("找不到完整的 JSON 清單。請貼上 AI 回覆的完整內容。");
+            return Error(AppLocale.Pick("找不到完整的 JSON 清單。請貼上 AI 回覆的完整內容。", "找不到完整的 JSON 清单。请粘贴 AI 回复的完整内容。", "No complete JSON list was found. Paste the whole AI reply."));
         var root = FolderTreeExporter.ValidateRoot(rootPath);
         var byId = session != null && root.Equals(session.RootNormalizedPath, StringComparison.OrdinalIgnoreCase)
             ? session.Items.ToDictionary(i => i.Id) : null;
@@ -71,7 +74,7 @@ public sealed class BatchAiImportService
                 {
                     ExistingAiSummary = record.ResponseText,
                     Status = overwriteExisting ? BatchAiImportStatus.ReadyOverwrite : BatchAiImportStatus.SkippedExisting,
-                    Reason = overwriteExisting ? null : "已經有 AI 說明，保留原本的內容。"
+                    Reason = overwriteExisting ? null : AppLocale.Pick("已經有 AI 說明，保留原本的內容。", "已经有 AI 说明，保留原来的内容。", "It already has an AI explanation, which was kept.")
                 };
             }
         }
@@ -139,17 +142,24 @@ public sealed class BatchAiImportService
         }
         catch (InvalidOperationException) // JsonDocument decodes escaped surrogate pairs on field access.
         {
-            return new(null, "", null, null, "", "", BatchAiImportStatus.InvalidItem, null, "這筆內容含有無法辨識的文字。");
+            return new(null, "", null, null, "", "", BatchAiImportStatus.InvalidItem, null, AppLocale.Pick("這筆內容含有無法辨識的文字。", "这条内容含有无法识别的文字。", "This entry contains unreadable characters."));
         }
         BatchAiImportPreviewItem Reject(BatchAiImportStatus status, string reason) =>
             new(id, raw, null, null, raw, summary, status, null, reason);
-        if (summary.Length == 0) return Reject(BatchAiImportStatus.InvalidItem, "缺少用途說明。");
+        if (summary.Length == 0) return Reject(BatchAiImportStatus.InvalidItem, AppLocale.Pick("缺少用途說明。", "缺少用途说明。", "The explanation is missing."));
         var original = id.HasValue ? byId?.GetValueOrDefault(id.Value) : null;
         if (original == null && string.IsNullOrWhiteSpace(raw))
-            return Reject(BatchAiImportStatus.InvalidItem, "找不到對應的編號或路徑。");
+            return Reject(BatchAiImportStatus.InvalidItem, AppLocale.Pick("找不到對應的編號或路徑。", "找不到对应的编号或路径。", "No matching number or path."));
 
         var trimmedRaw = raw.Trim();
         var relative = trimmedRaw.Replace('\\', '/');
+        // Models sometimes copy the kind label from the list into the path. A real item with that name wins.
+        if (byPath?.Contains(relative) != true && KindPrefixPattern().Match(relative) is { Success: true } prefix
+            && !Path.Exists(Path.Combine(root, relative)))
+        {
+            relative = relative[prefix.Length..];
+            raw = relative;
+        }
         if (relative.StartsWith("./", StringComparison.Ordinal)) relative = relative[2..];
         else if (relative.StartsWith('/') && !relative.StartsWith("//", StringComparison.Ordinal))
             relative = relative[1..];
@@ -163,26 +173,26 @@ public sealed class BatchAiImportService
         if (trimmedRaw.StartsWith('\\') || relative.StartsWith('/') || relative.Contains(':') || relative.Any(char.IsControl)
             || original == null && relative.Contains("..", StringComparison.Ordinal)
             || !isRootAlias && relative.Split('/').Any(part => part.EndsWith('.') || part.EndsWith(' ')))
-            return Reject(BatchAiImportStatus.SecurityBlocked, "路徑不符合資料夾內的相對位置。");
+            return Reject(BatchAiImportStatus.SecurityBlocked, AppLocale.Pick("路徑不符合資料夾內的相對位置。", "路径不是该文件夹内的相对位置。", "The path is not a relative location inside this folder."));
 
         if (id.HasValue && trimmedRaw.Length > 0 && (original == null ||
             !relative.Equals(original.RelativePath, StringComparison.OrdinalIgnoreCase) &&
             !relative.Equals(original.RedactedRelativePath, StringComparison.OrdinalIgnoreCase)))
-            return Reject(BatchAiImportStatus.UnmatchedPath, "編號與路徑對應不一致，為避免寫錯檔案已略過。");
+            return Reject(BatchAiImportStatus.UnmatchedPath, AppLocale.Pick("編號與路徑對應不一致，為避免寫錯檔案已略過。", "编号与路径不一致，为避免写错文件已略过。", "The number and path do not match, so it was skipped to avoid writing to the wrong file."));
         if (original == null && byPath != null)
         {
             var matches = byPath[relative].Take(2).ToArray();
             if (matches.Length > 1)
-                return Reject(BatchAiImportStatus.UnmatchedPath, "這個路徑可能對應多個項目，請提供編號。");
+                return Reject(BatchAiImportStatus.UnmatchedPath, AppLocale.Pick("這個路徑可能對應多個項目，請提供編號。", "这个路径可能对应多个项目，请提供编号。", "This path may match several items. Include the number."));
             original = matches.SingleOrDefault();
         }
 
         var candidate = original?.NormalizedPath ?? (relative == "." ? root : root.TrimEnd('/') + "/" + relative);
         var status = Resolve(root, candidate, out var path, out var type);
         if (status == BatchAiImportStatus.SecurityBlocked)
-            return Reject(status, "無法確認位置在這個資料夾內，或路徑經過連結。");
+            return Reject(status, AppLocale.Pick("無法確認位置在這個資料夾內，或路徑經過連結。", "无法确认位置在这个文件夹内，或路径经过链接。", "The location could not be confirmed inside this folder, or the path goes through a link."));
         if (status == BatchAiImportStatus.UnmatchedPath || original != null && original.ItemType != type)
-            return Reject(BatchAiImportStatus.UnmatchedPath, "找不到原本的檔案或資料夾。");
+            return Reject(BatchAiImportStatus.UnmatchedPath, AppLocale.Pick("找不到原本的檔案或資料夾。", "找不到原来的文件或文件夹。", "The original file or folder was not found."));
         var targetRel = path.Equals(root, StringComparison.OrdinalIgnoreCase)
             ? "." : path[(root.TrimEnd('/').Length + 1)..];
         var folderLight = type == AtlasItemType.Folder ? light : null;
@@ -246,8 +256,8 @@ public sealed class BatchAiImportService
                     skipped++;
                     continue;
                 }
-                var kind = type == AtlasItemType.File ? "檔案" : "資料夾";
-                var context = $"批次資料夾結構說明（第 {index + 1} 筆，{kind}）";
+                var kind = type == AtlasItemType.File ? AppLocale.Pick("檔案", "文件", "file") : AppLocale.Pick("資料夾", "文件夹", "folder");
+                var context = AppLocale.Pick($"批次資料夾結構說明（第 {index + 1} 筆，{kind}）", $"批量文件夹结构说明（第 {index + 1} 条，{kind}）", $"Batch folder structure explanation (entry {index + 1}, {kind})");
                 if (ContainsSecret(context, secretToBlock)) throw new InvalidOperationException(SecretError);
                 entries.Add(new(path, type, item.Summary, item.Status == BatchAiImportStatus.ReadyOverwrite, context, item.SuggestedLight));
             }
@@ -260,4 +270,7 @@ public sealed class BatchAiImportService
         return new BatchAiImportResult(saved.Count, saved.OverwrittenCount, skipped, preview.UnmatchedCount,
             saved.Select(record => record.PathKey).ToArray());
     }, cancellationToken);
+
+    [GeneratedRegex(@"^\[(?:資料夾|文件夹|folder|檔案|文件|file)\]\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex KindPrefixPattern();
 }

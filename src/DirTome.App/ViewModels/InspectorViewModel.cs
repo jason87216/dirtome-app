@@ -4,6 +4,7 @@ using DirTome.Core.Probe;
 using DirTome.Core.Rules;
 using DirTome.Core.Services;
 using DirTome.Core.Storage;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -23,6 +24,8 @@ public sealed partial class InspectorViewModel : ObservableObject
 
     public AtlasEntryViewModel? Entry { get; private set; }
     public bool HasSelection => Entry != null;
+    public string ShownName => Entry?.ShownName ?? "";
+    public string? OriginalNameHint => Entry?.OriginalNameHint;
     public FileCategory FileCategory => Entry?.FileCategory ?? FileCategory.Unknown;
     public string? FileTypeLabel => Entry?.FileTypeLabel;
     public bool CanOpenFile => Entry?.CanOpenFile == true;
@@ -36,7 +39,12 @@ public sealed partial class InspectorViewModel : ObservableObject
     public bool IsDetailExpanded { get => _detailExpanded; set => Set(ref _detailExpanded, value); }
     public string NewTag { get => _newTag; set => Set(ref _newTag, value); }
     public IReadOnlyList<string> Tags => Entry?.Tags ?? [];
-    public IReadOnlyList<string> CommonTags { get; } = ["重要", "待整理", "工作", "個人", "已備份"];
+    public IReadOnlyList<string> CommonTags => AppLocale.Current switch
+    {
+        AppLocale.ZhCn => ["重要", "待整理", "工作", "个人", "已备份"],
+        AppLocale.En => ["Important", "To sort", "Work", "Personal", "Backed up"],
+        _ => ["重要", "待整理", "工作", "個人", "已備份"]
+    };
     public string NoteText
     {
         get => Entry?.NoteText ?? "";
@@ -88,9 +96,9 @@ public sealed partial class InspectorViewModel : ObservableObject
             {
                 copy!(AiPromptDraft);
                 AiErrorMessage = null;
-                AiStatusMessage = "已複製提問內容。";
+                AiStatusMessage = AppLocale.Pick("已複製提問內容。", "已复制提问内容。", "Question copied.");
             }
-            catch (Exception) { AiErrorMessage = "無法複製，請稍後再試。"; }
+            catch (Exception) { AiErrorMessage = AppLocale.Pick("無法複製，請稍後再試。", "无法复制，请稍后再试。", "Could not copy. Try again later."); }
         }, () => copy != null && CanAskAi && !IsAiBusy && !string.IsNullOrWhiteSpace(AiPromptDraft));
         SaveManualAiResponseCommand = new(_ => UpdateAiAsync(AiAction.Paste), AiFailed,
             () => CanAskAi && !IsAiBusy && !string.IsNullOrWhiteSpace(AiPasteDraft));
@@ -153,6 +161,17 @@ public sealed partial class InspectorViewModel : ObservableObject
         RefreshCommands();
     }
 
+    /// <summary>語言切換後讓畫面重讀所有文字。</summary>
+    public void RefreshTexts() => Changed(string.Empty);
+
+    internal void SetShowChineseDisplayNames(bool enabled)
+    {
+        Entry?.SetShowChineseDisplayNames(enabled);
+        Changed(nameof(Entry));
+        Changed(nameof(ShownName));
+        Changed(nameof(OriginalNameHint));
+    }
+
     internal void Lock(bool locked)
     {
         _locked = locked;
@@ -195,7 +214,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         Changed(nameof(Tags));
         SaveCommand.Refresh();
         ClearNoteCommand.Refresh();
-        SaveStatus = "尚未儲存";
+        SaveStatus = AppLocale.Pick("尚未儲存", "尚未保存", "Not saved yet");
         HasSaveError = false;
         _delay?.Cancel();
         _delay = new();
@@ -224,7 +243,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         try
         {
             if (!HasPendingChanges) return true;
-            SaveStatus = "儲存中…";
+            SaveStatus = AppLocale.Pick("儲存中…", "保存中…", "Saving…");
             HasSaveError = false;
             while (_dirty.Count > 0)
             {
@@ -235,7 +254,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 // Edits made while SQLite was writing still need their own commit.
                 if (revision == entry.Revision) _dirty.Remove(entry);
             }
-            SaveStatus = "已儲存";
+            SaveStatus = AppLocale.Pick("已儲存", "已保存", "Saved");
             Changed(nameof(HasPendingChanges));
             Changed(nameof(HasCurrentNote));
             SaveCommand.Refresh();
@@ -245,7 +264,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SaveStatus = $"儲存失敗：{DirTome.Core.Services.UserErrorFormatter.Format(ex)}";
+            SaveStatus = AppLocale.Pick($"儲存失敗：{DirTome.Core.Services.UserErrorFormatter.Format(ex)}", $"保存失败：{DirTome.Core.Services.UserErrorFormatter.Format(ex)}", $"Save failed: {DirTome.Core.Services.UserErrorFormatter.Format(ex)}");
             HasSaveError = true;
             return false;
         }

@@ -3,6 +3,7 @@ using DirTome.Core.Probe;
 using DirTome.Core.Rules;
 using DirTome.Core.Services;
 using DirTome.Core.Storage;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -10,13 +11,24 @@ public sealed record HotspotItemViewModel(string Title, string? Path, ICommand C
 public sealed record BreadcrumbItemViewModel(string Title, string Path, ICommand Command);
 public sealed record TagFilterItemViewModel(string Tag, int Count, bool IsSelected, ICommand Command);
 
-public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAiLight = false) : ObservableObject
+public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAiLight = false,
+    bool showChineseDisplayNames = false) : ObservableObject
 {
+    private bool _showChineseDisplayNames = showChineseDisplayNames;
     private bool _allowAiLight = allowAiLight;
     public AtlasItemSnapshot Snapshot { get; private set; } = snapshot;
     public long? ItemId => Snapshot.Note?.ItemId;
     public string Path => Snapshot.NormalizedPath;
     public string DisplayName => Snapshot.DisplayName;
+    // Display-only alias; every file operation keeps using DisplayName and Path.
+    // A rule inherited from a parent names the parent, so it must not rename this item.
+    public string ShownName => _showChineseDisplayNames
+        ? ChineseDisplayNameMapper.MapOrKeep(DisplayName, IsFolder,
+            Snapshot.Evaluation.InheritedFrom == null ? RuleName : null)
+        : DisplayName;
+    /// <summary>給整筆項目的轉換器用：名稱顯示方式改變時可以通知它重算。</summary>
+    public AtlasEntryViewModel Self => this;
+    public string? OriginalNameHint => !ShownName.Equals(DisplayName, StringComparison.Ordinal) ? DisplayName : null;
     public AtlasItemType ItemType => Snapshot.ItemType;
     public BrowseZone Zone => Snapshot.Zone;
     public bool IsFolder => ItemType == AtlasItemType.Folder;
@@ -35,10 +47,10 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAi
     public bool CanOpenFile => !IsFolder && !IsMissing && !IsReparsePoint && !IsCloudPlaceholder
         && Shortcut?.IsTargetMissing != true && _fileType?.IsSafeToDirectOpen == true;
     public string? OpenFileBlockReason => IsFolder ? null
-        : IsMissing ? "找不到這個檔案。"
-        : IsCloudPlaceholder ? "為避免自動下載，無法直接開啟雲端檔案。"
-        : IsReparsePoint ? "無法直接開啟指向其他位置的連結。"
-        : Shortcut?.IsTargetMissing == true ? "這個捷徑指向的目標已經不存在，無法開啟。"
+        : IsMissing ? AppLocale.Pick("找不到這個檔案。", "找不到这个文件。", "This file was not found.")
+        : IsCloudPlaceholder ? AppLocale.Pick("為避免自動下載，無法直接開啟雲端檔案。", "为避免自动下载，无法直接打开云端文件。", "To avoid downloading it, an online-only file cannot be opened directly.")
+        : IsReparsePoint ? AppLocale.Pick("無法直接開啟指向其他位置的連結。", "无法直接打开指向其他位置的链接。", "A link to another location cannot be opened directly.")
+        : Shortcut?.IsTargetMissing == true ? AppLocale.Pick("這個捷徑指向的目標已經不存在，無法開啟。", "这个快捷方式指向的目标已不存在，无法打开。", "The target of this shortcut no longer exists, so it cannot be opened.")
         : _fileType?.BlockOpenReason;
     public string NoteText { get; private set; } = snapshot.Note?.NoteText ?? "";
     public IReadOnlyList<string> Tags { get; private set; } = snapshot.Note?.Tags ?? [];
@@ -55,6 +67,15 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAi
     public bool EffectiveHasLight => IsFolder && EffectiveSafetyLight != SafetyLight.White;
     public bool ShowAiSummaryInList => !string.IsNullOrEmpty(AiSummaryLine)
         && (string.IsNullOrEmpty(RuleName) || PreferAiPurpose);
+
+    internal void SetShowChineseDisplayNames(bool enabled)
+    {
+        if (_showChineseDisplayNames == enabled) return;
+        _showChineseDisplayNames = enabled;
+        Changed(nameof(ShownName));
+        Changed(nameof(OriginalNameHint));
+        Changed(nameof(Self));
+    }
 
     internal void SetAllowAiLight(bool allow)
     {

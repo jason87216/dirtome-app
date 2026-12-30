@@ -6,10 +6,10 @@
         xmlns:vm="clr-namespace:DirTome.App.ViewModels"
         xmlns:views="clr-namespace:DirTome.App.Views"
         xmlns:p="clr-namespace:DirTome.App.Presentation"
-        xml:lang="zh-TW" Title="{StaticResource App.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
+        Title="{DynamicResource App.Title}" Icon="pack://application:,,,/Assets/DirTome.ico"
         Width="1280" Height="720" MinWidth="1024" MinHeight="640" WindowStartupLocation="CenterScreen"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
-        FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">
+        FontFamily="{DynamicResource Font.Text}" FontSize="14" UseLayoutRounding="True">
     <Window.InputBindings>
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
     </Window.InputBindings>
@@ -20,6 +20,7 @@
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ShowAiSummaryInList}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.ShowListDescriptions, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="RuleLine" TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
@@ -27,6 +28,7 @@
                 <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                 <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                 <DataTrigger Binding="{Binding ShowAiSummaryInList}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.ShowListDescriptions, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -49,10 +51,10 @@
                     </TextBlock.Text>
                 </TextBlock>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <StackPanel x:Name="Main" Grid.Column="1" VerticalAlignment="Center">
                     <Grid HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"
+                        <TextBlock Text="{Binding ShownName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ShownName}"
                                    VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
                         <StackPanel x:Name="Light" Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center"
@@ -61,14 +63,14 @@
                                             ContentTemplate="{StaticResource SafetyPill}" />
                             <Border Style="{StaticResource Badge}" Margin="4,0,0,0"
                                     Visibility="{Binding IsUsingAiLight, Converter={StaticResource ShowWhen}}">
-                                <TextBlock Text="{StaticResource Light.AiTag}" />
+                                <TextBlock Text="{DynamicResource Light.AiTag}" />
                             </Border>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Style="{StaticResource RuleLine}" Text="{Binding Converter={StaticResource EntrySummary}}"
-                               ToolTip="{Binding Converter={StaticResource EntrySummary}}" />
+                    <TextBlock Style="{StaticResource RuleLine}" Text="{Binding Self, Converter={StaticResource EntrySummary}}"
+                               ToolTip="{Binding Self, Converter={StaticResource EntrySummary}}" />
                     <TextBlock Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
-                        <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
+                        <Run Text="{DynamicResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
                     </TextBlock>
                     <TextBlock x:Name="Location" Style="{StaticResource Text.Line}" Foreground="{StaticResource Text.Tertiary}"
                                ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
@@ -79,7 +81,7 @@
                                     ContentTemplate="{StaticResource StateBadges}" Visibility="Collapsed" />
                 </StackPanel>
 
-                <Grid Grid.Column="3">
+                <Grid x:Name="NoteArea" Grid.Column="3">
                     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel x:Name="Note" VerticalAlignment="Center">
                         <TextBlock x:Name="NoteLine" Style="{StaticResource Text.Line}" FontSize="13" LineHeight="20"
@@ -101,18 +103,22 @@
                     </StackPanel>
                     <Button x:Name="Write" Style="{StaticResource Button.Write}" HorizontalAlignment="Left" VerticalAlignment="Center"
                             Margin="-8,0,0,0" IsTabStop="False" Visibility="Hidden" Click="WriteNoteClick"
-                            ToolTip="{StaticResource Entry.WriteNote.Tip}">
+                            ToolTip="{DynamicResource Entry.WriteNote.Tip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="13" Margin="0,0,6,0" />
-                            <TextBlock Text="{StaticResource Entry.WriteNote}" FontSize="13" />
+                            <TextBlock Text="{DynamicResource Entry.WriteNote}" FontSize="13" />
                         </StackPanel>
                     </Button>
                     <Button Grid.Column="1" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"
-                            IsTabStop="False" FontSize="13" Padding="10,3" Click="RebindClick" Content="{StaticResource Entry.Rebind}"
+                            IsTabStop="False" FontSize="13" Padding="10,3" Click="RebindClick" Content="{DynamicResource Entry.Rebind}"
                             Visibility="{Binding IsMissing, Converter={StaticResource ShowWhen}}" />
                 </Grid>
             </Grid>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding DataContext.ShowNotesColumnInList, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False">
+                    <Setter TargetName="Main" Property="Grid.ColumnSpan" Value="3" />
+                    <Setter TargetName="NoteArea" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsHidden}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Opacity" Value="0.5" />
                 </DataTrigger>
@@ -127,7 +133,7 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsMissing}" Value="True">
                     <Setter TargetName="Badges" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="LocationPrefix" Property="Text" Value="{StaticResource Entry.MissingPath}" />
+                    <Setter TargetName="LocationPrefix" Property="Text" Value="{DynamicResource Entry.MissingPath}" />
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
@@ -153,7 +159,7 @@
                     <ColumnDefinition Width="32" />
                     <ColumnDefinition />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="TypeIcon" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="18"
                            Foreground="{StaticResource Text.Secondary}">
@@ -167,58 +173,67 @@
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                     <Grid HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                        <TextBlock Text="{Binding ShownName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ShownName}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
                     </Grid>
                     <TextBlock Style="{StaticResource RuleLine}"
-                               Text="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
-                               ToolTip="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}" />
+                               Text="{Binding Self, Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
+                               ToolTip="{Binding Self, Converter={StaticResource EntrySummary}, ConverterParameter=Name}" />
                     <TextBlock Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
-                        <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
+                        <Run Text="{DynamicResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
                     </TextBlock>
-                    <StackPanel Margin="0,2,0,0" Visibility="{Binding HasNote, Converter={StaticResource ShowWhen}}">
-                        <TextBlock Style="{StaticResource Text.Line}" Foreground="{StaticResource Accent}" ToolTip="{Binding NoteText}"
-                                   Visibility="{Binding NotePreview, Converter={StaticResource ShowWhen}}">
-                            <Run Text="{StaticResource Entry.NotePrefix}" /><Run Text="{Binding NotePreview, Mode=OneWay}" />
-                        </TextBlock>
-                        <ItemsControl ItemsSource="{Binding Tags}" Focusable="False" MaxHeight="24" ClipToBounds="True"
-                                      Visibility="{Binding Tags, Converter={StaticResource ShowWhen}}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{StaticResource Note.Background}" BorderBrush="{StaticResource Note.Border}"
-                                            BorderThickness="1" CornerRadius="10" Padding="8,1" Margin="0,2,5,0">
-                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Accent}" MaxWidth="140"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                    <StackPanel x:Name="NoteBlock">
+                        <StackPanel Margin="0,2,0,0" Visibility="{Binding HasNote, Converter={StaticResource ShowWhen}}">
+                            <TextBlock Style="{StaticResource Text.Line}" Foreground="{StaticResource Accent}" ToolTip="{Binding NoteText}"
+                                       Visibility="{Binding NotePreview, Converter={StaticResource ShowWhen}}">
+                                <Run Text="{DynamicResource Entry.NotePrefix}" /><Run Text="{Binding NotePreview, Mode=OneWay}" />
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Tags}" Focusable="False" MaxHeight="24" ClipToBounds="True"
+                                          Visibility="{Binding Tags, Converter={StaticResource ShowWhen}}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Note.Background}" BorderBrush="{StaticResource Note.Border}"
+                                                BorderThickness="1" CornerRadius="10" Padding="8,1" Margin="0,2,5,0">
+                                            <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Accent}" MaxWidth="140"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                     <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource EntryFacts}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource StateBadges}" />
-                    <StackPanel x:Name="Light" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="Light" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding EffectiveHasLight, Converter={StaticResource ShowWhen}}">
                         <ContentControl Focusable="False" Content="{Binding EffectiveSafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
                         <Border Style="{StaticResource Badge}" Margin="4,0,0,0"
                                 Visibility="{Binding IsUsingAiLight, Converter={StaticResource ShowWhen}}">
-                            <TextBlock Text="{StaticResource Light.AiTag}" />
+                            <TextBlock Text="{DynamicResource Light.AiTag}" />
                         </Border>
                     </StackPanel>
                 </StackPanel>
-                <Button x:Name="Pencil" Grid.Column="3" Style="{StaticResource Button.Icon}" HorizontalAlignment="Right" IsTabStop="False"
-                        Click="WriteNoteClick" ToolTip="{StaticResource Entry.WriteNote.Tip}"
-                        AutomationProperties.Name="{StaticResource Entry.WriteNote}">
-                    <Grid Width="24" Height="24">
-                        <TextBlock x:Name="PencilIcon" Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="14"
-                                   Foreground="{StaticResource Text.Tertiary}" />
-                        <Ellipse x:Name="NoteDot" Width="8" Height="8" Fill="{StaticResource Accent}" HorizontalAlignment="Right"
-                                 VerticalAlignment="Top" Visibility="Collapsed" />
-                    </Grid>
-                </Button>
+                <Border x:Name="PencilArea" Grid.Column="3" Width="40">
+                    <Button x:Name="Pencil" Style="{StaticResource Button.Icon}" HorizontalAlignment="Right" IsTabStop="False"
+                            Click="WriteNoteClick" ToolTip="{DynamicResource Entry.WriteNote.Tip}"
+                            AutomationProperties.Name="{DynamicResource Entry.WriteNote}">
+                        <Grid Width="24" Height="24">
+                            <TextBlock x:Name="PencilIcon" Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="14"
+                                       Foreground="{StaticResource Text.Tertiary}" />
+                            <Ellipse x:Name="NoteDot" Width="8" Height="8" Fill="{StaticResource Accent}" HorizontalAlignment="Right"
+                                     VerticalAlignment="Top" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                </Border>
             </Grid>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding DataContext.ShowNotesColumnInList, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="False">
+                    <Setter TargetName="NoteBlock" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="PencilArea" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsHidden}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Opacity" Value="0.5" />
                 </DataTrigger>
@@ -238,7 +253,7 @@
                         <Condition Binding="{Binding HasNote}" Value="True" />
                         <Condition Binding="{Binding NotePreview}" Value="" />
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="Pencil" Property="ToolTip" Value="{StaticResource Entry.TagsOnly}" />
+                    <Setter TargetName="Pencil" Property="ToolTip" Value="{DynamicResource Entry.TagsOnly}" />
                 </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -286,7 +301,7 @@
                 </Button>
                 <Button x:Name="Unpin" Style="{StaticResource Button.Icon}" Width="26" Height="26" MinHeight="26" FontSize="10" Margin="0,0,6,0"
                         HorizontalAlignment="Right" Content="&#xE711;" Command="{Binding RemoveCommand}" Visibility="Hidden"
-                        ToolTip="{StaticResource Nav.Unpin.Tip}" AutomationProperties.Name="{StaticResource Nav.Unpin}" />
+                        ToolTip="{DynamicResource Nav.Unpin.Tip}" AutomationProperties.Name="{DynamicResource Nav.Unpin}" />
             </Grid>
             <DataTemplate.Triggers>
                 <Trigger SourceName="PinnedRow" Property="IsMouseOver" Value="True"><Setter TargetName="Unpin" Property="Visibility" Value="Visible" /></Trigger>
@@ -297,17 +312,17 @@
         <!-- 清單項目右鍵選單。選單不在視窗的視覺樹裡，所以由項目的 Tag 帶入 MainViewModel。 -->
         <ContextMenu x:Key="EntryMenu" DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}"
                      Background="{StaticResource Card.Background}" Foreground="{StaticResource Text.Primary}"
-                     FontFamily="{StaticResource Font.Text}" FontSize="13">
+                     FontFamily="{DynamicResource Font.Text}" FontSize="13">
             <ContextMenu.Resources>
                 <Style TargetType="MenuItem">
                     <Setter Property="Padding" Value="4,5" />
                 </Style>
             </ContextMenu.Resources>
-            <MenuItem Header="{StaticResource Menu.Open}" Command="{Binding EnterCommand}" />
-            <MenuItem Header="{StaticResource Menu.ShowInExplorer}" Command="{Binding OpenInExplorerCommand}" />
+            <MenuItem Header="{DynamicResource Menu.Open}" Command="{Binding EnterCommand}" />
+            <MenuItem Header="{DynamicResource Menu.ShowInExplorer}" Command="{Binding OpenInExplorerCommand}" />
             <Separator />
-            <MenuItem Header="{StaticResource Menu.WriteNote}" Click="MenuWriteNoteClick" />
-            <MenuItem Header="{StaticResource Menu.Rename}" Command="{Binding RequestRenameCommand}">
+            <MenuItem Header="{DynamicResource Menu.WriteNote}" Click="MenuWriteNoteClick" />
+            <MenuItem Header="{DynamicResource Menu.Rename}" Command="{Binding RequestRenameCommand}">
                 <MenuItem.Style>
                     <Style TargetType="MenuItem">
                         <Setter Property="Padding" Value="4,5" />
@@ -317,15 +332,37 @@
                     </Style>
                 </MenuItem.Style>
             </MenuItem>
-            <MenuItem Header="{StaticResource Menu.CopyPath}" Command="{Binding CopyPathCommand}" />
+            <MenuItem Header="{DynamicResource Menu.CopyPath}" Command="{Binding CopyPathCommand}" />
+            <MenuItem Header="{DynamicResource Batch.Open.Selected}" Command="{Binding OpenBatchAiCommand}" CommandParameter="selected"
+                      ToolTip="{DynamicResource Batch.Open.Selected.Tip}"
+                      Visibility="{Binding CanOpenBatchAiForSelectedFolder, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
             <Separator />
-            <MenuItem Header="{StaticResource Menu.Recycle}" Command="{Binding RequestRecycleCommand}" />
+            <!-- 不能移走時停用，提示說明原因 -->
+            <MenuItem Header="{DynamicResource Menu.Recycle}" Command="{Binding RequestRecycleCommand}"
+                      ToolTip="{Binding SelectedRecycleBlockMessage}" ToolTipService.ShowOnDisabled="True" />
+        </ContextMenu>
+
+        <!-- 清單空白處右鍵選單：動作對象是目前資料夾（開啟前會先清除選取） -->
+        <ContextMenu x:Key="FolderMenu" DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}"
+                     Background="{StaticResource Card.Background}" Foreground="{StaticResource Text.Primary}"
+                     FontFamily="{DynamicResource Font.Text}" FontSize="13">
+            <ContextMenu.Resources>
+                <Style TargetType="MenuItem">
+                    <Setter Property="Padding" Value="4,5" />
+                </Style>
+            </ContextMenu.Resources>
+            <MenuItem Header="{DynamicResource Folder.New}" Command="{Binding RequestCreateFolderCommand}"
+                      Visibility="{Binding CanCreateFolder, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
+            <MenuItem Header="{DynamicResource Path.OpenExplorer}" Command="{Binding OpenInExplorerCommand}" />
+            <MenuItem Header="{DynamicResource Batch.Open}" Command="{Binding OpenBatchAiCommand}" ToolTip="{DynamicResource Batch.Open.Tip}"
+                      Visibility="{Binding CanOpenBatchAi, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
+            <MenuItem Header="{DynamicResource Menu.CopyPath}" Command="{Binding CopyPathCommand}" />
         </ContextMenu>
     </Window.Resources>
 
     <Grid x:Name="Shell" SizeChanged="FitColumns">
         <!-- 服務載入完成前 -->
-        <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{StaticResource App.Loading}">
+        <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{DynamicResource App.Loading}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -356,62 +393,62 @@
             <DockPanel Background="{StaticResource Nav.Background}">
                 <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border.Subtle}" BorderThickness="0,1,0,0" Padding="8,6">
                     <Button x:Name="SettingsButton" Style="{StaticResource Button.Nav}" Command="{Binding OpenSettingsCommand}"
-                            ToolTip="{StaticResource Nav.Settings.Tip}">
+                            ToolTip="{DynamicResource Nav.Settings.Tip}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,10,0" />
-                            <TextBlock Text="{StaticResource Nav.Settings}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Nav.Settings}" VerticalAlignment="Center" />
                         </DockPanel>
                     </Button>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel Margin="8,14,8,16">
-                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,0,0,4" Text="{StaticResource Nav.Personal}" />
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,0,0,4" Text="{DynamicResource Nav.Personal}" />
                         <ItemsControl ItemsSource="{Binding PersonalHotspots}" ItemTemplate="{StaticResource HotspotEntry}" Focusable="False" />
                         <ItemsControl x:Name="PinnedList" ItemsSource="{Binding PinnedHotspots}" ItemTemplate="{StaticResource PinnedEntry}" Focusable="False" />
-                        <Button Style="{StaticResource Button.Nav}" Command="{Binding AddPinnedFolderCommand}" ToolTip="{StaticResource Nav.AddPinned.Tip}">
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding AddPinnedFolderCommand}" ToolTip="{DynamicResource Nav.AddPinned.Tip}">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" Margin="0,0,10,0" />
-                                <TextBlock Text="{StaticResource Nav.AddPinned}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Nav.AddPinned}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Button>
-                        <Button Style="{StaticResource Button.Nav}" Command="{Binding PickFolderCommand}" ToolTip="{StaticResource Nav.PickFolder.Tip}">
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding PickFolderCommand}" ToolTip="{DynamicResource Nav.PickFolder.Tip}">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" Margin="0,0,10,0" />
-                                <TextBlock Text="{StaticResource Nav.PickFolder}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Nav.PickFolder}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Button>
 
-                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{StaticResource Nav.Software}" />
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{DynamicResource Nav.Software}" />
                         <ItemsControl ItemsSource="{Binding SoftwareHotspots}" ItemTemplate="{StaticResource HotspotEntry}" Focusable="False" />
 
-                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{StaticResource Nav.Notes}" />
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{DynamicResource Nav.Notes}" />
                         <Button Style="{StaticResource Button.Nav}" Command="{Binding ShowAllNotesCommand}"
                                 Tag="{Binding CurrentView, Converter={StaticResource EqualTo}, ConverterParameter={x:Static vm:AtlasView.AllNotes}}">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource Icon}" FontWeight="Normal" Text="&#xE70B;" Margin="0,0,10,0" />
-                                <TextBlock Text="{StaticResource Nav.AllNotes}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Nav.AllNotes}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Button.Nav}" Command="{Binding ShowMissingNotesCommand}"
-                                ToolTip="{StaticResource Nav.MissingNotes.Tip}"
+                                ToolTip="{DynamicResource Nav.MissingNotes.Tip}"
                                 Tag="{Binding CurrentView, Converter={StaticResource EqualTo}, ConverterParameter={x:Static vm:AtlasView.MissingNotes}}">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource Icon}" FontWeight="Normal" Text="&#xE71B;" Margin="0,0,10,0" />
-                                <TextBlock Text="{StaticResource Nav.MissingNotes}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Nav.MissingNotes}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Button>
 
                         <StackPanel Orientation="Horizontal" Margin="12,16,0,8">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE8EC;" FontSize="12" Margin="0,0,6,0"
                                        Foreground="{StaticResource Text.Secondary}" />
-                            <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Nav.Tags}" />
+                            <TextBlock Style="{StaticResource Text.Label}" Text="{DynamicResource Nav.Tags}" />
                         </StackPanel>
                         <ItemsControl x:Name="TagList" ItemsSource="{Binding TagFilters}" Focusable="False" Margin="12,0,0,0">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource Button.Chip}" Command="{Binding Command}" Tag="{Binding IsSelected}"
-                                            ToolTip="{StaticResource Nav.Tags.Tip}">
+                                            ToolTip="{DynamicResource Nav.Tags.Tip}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding Tag}" MaxWidth="120" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Count}" Margin="6,0,0,0" />
@@ -420,12 +457,12 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,8,0" Text="{StaticResource Nav.Tags.Empty}"
+                        <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,8,0" Text="{DynamicResource Nav.Tags.Empty}"
                                    Visibility="{Binding HasItems, ElementName=TagList, Converter={StaticResource HideWhen}}" />
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
-            <GridSplitter Grid.Column="1" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{StaticResource Nav.Splitter}" />
+            <GridSplitter Grid.Column="1" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{DynamicResource Nav.Splitter}" />
 
             <!-- 中間瀏覽區 -->
             <DockPanel x:Name="Center" Grid.Column="2" Margin="11,14,11,0">
@@ -436,11 +473,11 @@
                             Visibility="{Binding SelectedTag, Converter={StaticResource ShowWhen}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Margin="12,0,0,0" FontSize="12" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                <Run Text="{StaticResource Search.TagPrefix}" /><Run Text="{Binding SelectedTag, Mode=OneWay}" />
+                                <Run Text="{DynamicResource Search.TagPrefix}" /><Run Text="{Binding SelectedTag, Mode=OneWay}" />
                             </TextBlock>
                             <Button Width="24" Height="24" MinHeight="24" FontSize="9" Margin="2,0" Content="&#xE711;"
-                                    Command="{Binding ClearTagCommand}" ToolTip="{StaticResource Search.ClearTag}"
-                                    AutomationProperties.Name="{StaticResource Search.ClearTag}">
+                                    Command="{Binding ClearTagCommand}" ToolTip="{DynamicResource Search.ClearTag}"
+                                    AutomationProperties.Name="{DynamicResource Search.ClearTag}">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
                                         <Setter Property="FontFamily" Value="{StaticResource Font.Icon}" />
@@ -452,13 +489,13 @@
                     </Border>
                     <Grid>
                         <TextBox x:Name="SearchBox" Style="{StaticResource Input}" Padding="34,6,34,6" MinHeight="36"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="{StaticResource Search.Placeholder}"
-                                 AutomationProperties.Name="{StaticResource Search.Placeholder}" />
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="{DynamicResource Search.Placeholder}"
+                                 AutomationProperties.Name="{DynamicResource Search.Placeholder}" />
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="14" HorizontalAlignment="Left" Margin="13,0,0,0"
                                    IsHitTestVisible="False" Foreground="{StaticResource Text.Secondary}" />
                         <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" MinHeight="28" FontSize="11" Content="&#xE711;"
                                 HorizontalAlignment="Right" Margin="0,0,4,0" Click="ClearSearchClick"
-                                ToolTip="{StaticResource Search.Clear}" AutomationProperties.Name="{StaticResource Search.Clear}"
+                                ToolTip="{DynamicResource Search.Clear}" AutomationProperties.Name="{DynamicResource Search.Clear}"
                                 Visibility="{Binding SearchText, Converter={StaticResource ShowWhen}}" />
                     </Grid>
                 </DockPanel>
@@ -483,36 +520,17 @@
                             </Style>
                         </DockPanel.Style>
                         <Button x:Name="BackButton" Style="{StaticResource Button.Icon}" Content="&#xE72B;" Command="{Binding GoBackCommand}"
-                                VerticalAlignment="Top" Margin="0,4,0,0" ToolTip="{StaticResource Path.Back}"
-                                AutomationProperties.Name="{StaticResource Path.Back}" ToolTipService.ShowOnDisabled="True" />
+                                VerticalAlignment="Top" Margin="0,4,0,0" ToolTip="{DynamicResource Path.Back}"
+                                AutomationProperties.Name="{DynamicResource Path.Back}" ToolTipService.ShowOnDisabled="True" />
                         <Button x:Name="ForwardButton" Style="{StaticResource Button.Icon}" Content="&#xE72A;" Command="{Binding GoForwardCommand}"
-                                VerticalAlignment="Top" Margin="0,4,0,0" ToolTip="{StaticResource Path.Forward}"
-                                AutomationProperties.Name="{StaticResource Path.Forward}" ToolTipService.ShowOnDisabled="True" />
+                                VerticalAlignment="Top" Margin="0,4,0,0" ToolTip="{DynamicResource Path.Forward}"
+                                AutomationProperties.Name="{DynamicResource Path.Forward}" ToolTipService.ShowOnDisabled="True" />
                         <Button Style="{StaticResource Button.Icon}" Content="&#xE74A;" Command="{Binding UpCommand}" VerticalAlignment="Top" Margin="0,4,4,0"
-                                ToolTip="{StaticResource Path.Up}" AutomationProperties.Name="{StaticResource Path.Up}"
+                                ToolTip="{DynamicResource Path.Up}" AutomationProperties.Name="{DynamicResource Path.Up}"
                                 ToolTipService.ShowOnDisabled="True" />
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding OpenInExplorerCommand}"
-                                VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.OpenExplorer.Tip}"
-                                AutomationProperties.Name="{StaticResource Path.OpenExplorer}">
-                            <Grid>
-                                <!-- 中間欄較窄時改用圖示，把位置讓給路徑 -->
-                                <TextBlock x:Name="ExplorerText" Text="{StaticResource Path.OpenExplorer}"
-                                           Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
-                                <TextBlock Text="&#xE8A7;" FontSize="14" Margin="-4,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Visibility, ElementName=ExplorerText}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                        </Button>
                         <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
-                                VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.Refresh}"
-                                AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                                VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{DynamicResource Path.Refresh}"
+                                AutomationProperties.Name="{DynamicResource Path.Refresh}" />
                         <Button x:Name="PinButton" DockPanel.Dock="Right" Command="{Binding TogglePinCurrentFolderCommand}" VerticalAlignment="Top"
                                 Margin="4,4,0,0" Visibility="{Binding CanPinCurrentFolder, Converter={StaticResource ShowWhen}}">
                             <Button.Style>
@@ -520,13 +538,13 @@
                                     <Setter Property="MinHeight" Value="32" />
                                     <Setter Property="MinWidth" Value="32" />
                                     <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
-                                    <Setter Property="ToolTip" Value="{StaticResource Path.Pin.Tip}" />
-                                    <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pin}" />
+                                    <Setter Property="ToolTip" Value="{DynamicResource Path.Pin.Tip}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{DynamicResource Path.Pin}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True">
                                             <Setter Property="Foreground" Value="{StaticResource Accent}" />
-                                            <Setter Property="ToolTip" Value="{StaticResource Path.Pinned.Tip}" />
-                                            <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pinned}" />
+                                            <Setter Property="ToolTip" Value="{DynamicResource Path.Pinned.Tip}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{DynamicResource Path.Pinned}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -550,7 +568,7 @@
                         </Button>
                         <!-- 點空白處或鉛筆就能輸入路徑 -->
                         <Border x:Name="PathField" Margin="0,2,0,0" Padding="4,3" VerticalAlignment="Top" CornerRadius="4" BorderThickness="1"
-                                Background="{StaticResource Card.Background}" Cursor="IBeam" ToolTip="{StaticResource Path.Field.Tip}"
+                                Background="{StaticResource Card.Background}" Cursor="IBeam" ToolTip="{DynamicResource Path.Field.Tip}"
                                 MouseLeftButtonDown="PathFieldPressed" MouseLeftButtonUp="PathFieldReleased">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -563,7 +581,7 @@
                             <DockPanel>
                                 <Button x:Name="EditPathButton" DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE70F;"
                                         Width="28" Height="28" MinHeight="28" FontSize="13" Margin="4,0,0,0" VerticalAlignment="Top" Cursor="Arrow"
-                                        Click="EditPathClick" ToolTip="{StaticResource Path.Edit.Tip}" AutomationProperties.Name="{StaticResource Path.Edit}" />
+                                        Click="EditPathClick" ToolTip="{DynamicResource Path.Edit.Tip}" AutomationProperties.Name="{DynamicResource Path.Edit}" />
                                 <!-- 最多顯示兩行，較深的路徑先看到目前位置，往上捲可回到前面 -->
                                 <ScrollViewer MaxHeight="56" VerticalAlignment="Top" Focusable="False" ScrollChanged="BreadcrumbsChanged"
                                               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -602,10 +620,10 @@
                             </Style>
                         </DockPanel.Style>
                         <Button x:Name="GoPathButton" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" MinHeight="36" Margin="6,2,0,0"
-                                VerticalAlignment="Top" Click="GoPathClick" Content="{StaticResource Path.Go}"
-                                ToolTip="{StaticResource Path.Go.Tip}" AutomationProperties.Name="{StaticResource Path.Go.Tip}" />
+                                VerticalAlignment="Top" Click="GoPathClick" Content="{DynamicResource Path.Go}"
+                                ToolTip="{DynamicResource Path.Go.Tip}" AutomationProperties.Name="{DynamicResource Path.Go.Tip}" />
                         <TextBox x:Name="PathInputBox" Style="{StaticResource Input}" MinHeight="36" Margin="0,2,0,0" VerticalAlignment="Top"
-                                 Tag="{StaticResource Path.Input.Placeholder}" AutomationProperties.Name="{StaticResource Path.Input.Placeholder}" />
+                                 Tag="{DynamicResource Path.Input.Placeholder}" AutomationProperties.Name="{DynamicResource Path.Input.Placeholder}" />
                     </DockPanel>
                 </Grid>
 
@@ -619,15 +637,15 @@
                         </Style>
                     </DockPanel.Style>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
-                            VerticalAlignment="Top" ToolTip="{StaticResource Path.Refresh}" AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                            VerticalAlignment="Top" ToolTip="{DynamicResource Path.Refresh}" AutomationProperties.Name="{DynamicResource Path.Refresh}" />
                     <StackPanel>
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
-                                    <Setter Property="Text" Value="{StaticResource View.AllNotes.Title}" />
+                                    <Setter Property="Text" Value="{DynamicResource View.AllNotes.Title}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource View.Missing.Title}" /></DataTrigger>
-                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{StaticResource View.Search.Title}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{DynamicResource View.Missing.Title}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{DynamicResource View.Search.Title}" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
@@ -635,10 +653,10 @@
                         <TextBlock Margin="0,4,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
-                                    <Setter Property="Text" Value="{StaticResource View.AllNotes.Description}" />
+                                    <Setter Property="Text" Value="{DynamicResource View.AllNotes.Description}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource View.Missing.Description}" /></DataTrigger>
-                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{StaticResource View.Search.Description}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{DynamicResource View.Missing.Description}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{DynamicResource View.Search.Description}" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
@@ -666,21 +684,21 @@
                                         <Style.Triggers>
                                             <Trigger Property="Tag">
                                                 <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
-                                                <Setter Property="AutomationProperties.ItemStatus" Value="{StaticResource Sort.Current}" />
+                                                <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource Sort.Current}" />
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Resources>
-                                <Button Content="{StaticResource Sort.Name}" ToolTip="{StaticResource Sort.Name.Tip}"
+                                <Button Content="{DynamicResource Sort.Name}" ToolTip="{DynamicResource Sort.Name.Tip}"
                                         Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Name}"
                                         Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Name}}" />
-                                <Button Content="{StaticResource Sort.Modified}" ToolTip="{StaticResource Sort.Modified.Tip}"
+                                <Button Content="{DynamicResource Sort.Modified}" ToolTip="{DynamicResource Sort.Modified.Tip}"
                                         Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Modified}"
                                         Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Modified}}" />
-                                <Button Content="{StaticResource Sort.Size}" ToolTip="{StaticResource Sort.Size.Tip}"
+                                <Button Content="{DynamicResource Sort.Size}" ToolTip="{DynamicResource Sort.Size.Tip}"
                                         Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Size}"
                                         Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Size}}" />
-                                <Button Content="{StaticResource Sort.Type}" ToolTip="{StaticResource Sort.Type.Tip}"
+                                <Button Content="{DynamicResource Sort.Type}" ToolTip="{DynamicResource Sort.Type.Tip}"
                                         Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Type}"
                                         Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Type}}" />
                             </StackPanel>
@@ -689,22 +707,22 @@
                                 AutomationProperties.Name="{Binding Text, ElementName=DirectionText}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource Segment}">
-                                    <Setter Property="ToolTip" Value="{StaticResource Sort.Ascending.Tip}" />
+                                    <Setter Property="ToolTip" Value="{DynamicResource Sort.Ascending.Tip}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="ToolTip" Value="{StaticResource Sort.Descending.Tip}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="ToolTip" Value="{DynamicResource Sort.Descending.Tip}" /></DataTrigger>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding SortField}" Value="Modified" />
                                                 <Condition Binding="{Binding SortDescending}" Value="False" />
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="ToolTip" Value="{StaticResource Sort.Oldest.Tip}" />
+                                            <Setter Property="ToolTip" Value="{DynamicResource Sort.Oldest.Tip}" />
                                         </MultiDataTrigger>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding SortField}" Value="Modified" />
                                                 <Condition Binding="{Binding SortDescending}" Value="True" />
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="ToolTip" Value="{StaticResource Sort.Newest.Tip}" />
+                                            <Setter Property="ToolTip" Value="{DynamicResource Sort.Newest.Tip}" />
                                         </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -723,22 +741,22 @@
                                 <TextBlock x:Name="DirectionText">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{StaticResource Sort.Ascending}" />
+                                            <Setter Property="Text" Value="{DynamicResource Sort.Ascending}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="Text" Value="{StaticResource Sort.Descending}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="Text" Value="{DynamicResource Sort.Descending}" /></DataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding SortField}" Value="Modified" />
                                                         <Condition Binding="{Binding SortDescending}" Value="False" />
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Text" Value="{StaticResource Sort.Oldest}" />
+                                                    <Setter Property="Text" Value="{DynamicResource Sort.Oldest}" />
                                                 </MultiDataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding SortField}" Value="Modified" />
                                                         <Condition Binding="{Binding SortDescending}" Value="True" />
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Text" Value="{StaticResource Sort.Newest}" />
+                                                    <Setter Property="Text" Value="{DynamicResource Sort.Newest}" />
                                                 </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -749,21 +767,13 @@
                     </StackPanel>
                     <!-- 窄的時候先省略提示後半段，筆數仍看得到 -->
                     <DockPanel Grid.Column="1" HorizontalAlignment="Right" Margin="8,0,0,0">
-                        <Button x:Name="BatchAiButton" DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" FontSize="12" Padding="8,0"
-                                MinHeight="28" Margin="10,0,0,0" Command="{Binding OpenBatchAiCommand}" ToolTip="{StaticResource Batch.Open.Tip}"
-                                AutomationProperties.Name="{StaticResource Batch.Open}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="14" />
-                                <!-- 中間欄較窄時只留圖示 -->
-                                <TextBlock Text="{StaticResource Batch.Open}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                           Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
-                            </StackPanel>
-                        </Button>
-                        <CheckBox x:Name="HiddenToggle" Style="{StaticResource Check}" FontSize="12" IsChecked="{Binding ShowHiddenFiles}"
-                                  Content="{StaticResource Hidden.Show}" ToolTip="{StaticResource Hidden.Show.Tip}" />
+                        <CheckBox x:Name="HiddenToggle" Style="{StaticResource Check}" FontSize="12" VerticalAlignment="Center"
+                                  IsChecked="{Binding ShowHiddenFiles}" Content="{DynamicResource Hidden.Show}" ToolTip="{DynamicResource Hidden.Show.Tip}" />
                         <TextBlock x:Name="HiddenHint" Style="{StaticResource Text.Line}" VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Text="{Binding HiddenItemCount, StringFormat={StaticResource Hidden.Count}}" ToolTip="{StaticResource Hidden.Count.Tip}"
-                                   Visibility="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" />
+                                   Tag="{DynamicResource Hidden.Count}" ToolTip="{DynamicResource Hidden.Count.Tip}"
+                                   Visibility="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}">
+                            <TextBlock.Text><MultiBinding Mode="OneWay" Converter="{StaticResource FormatText}"><Binding Path="HiddenItemCount" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding></TextBlock.Text>
+                        </TextBlock>
                     </DockPanel>
                     <!-- 資料夾內篩選與新增資料夾：放得下就接在右邊，中間欄較窄時移到第二行 -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -783,16 +793,16 @@
                         </StackPanel.Style>
                         <Grid Width="160">
                             <TextBox x:Name="FolderFilterBox" Style="{StaticResource Input}" MinHeight="28" FontSize="12" Padding="8,3,28,3"
-                                     Text="{Binding FolderFilterText, UpdateSourceTrigger=PropertyChanged}" Tag="{StaticResource Filter.Placeholder}"
-                                     ToolTip="{StaticResource Filter.Tip}" AutomationProperties.Name="{StaticResource Filter.Placeholder}" />
+                                     Text="{Binding FolderFilterText, UpdateSourceTrigger=PropertyChanged}" Tag="{DynamicResource Filter.Placeholder}"
+                                     ToolTip="{DynamicResource Filter.Tip}" AutomationProperties.Name="{DynamicResource Filter.Placeholder}" />
                             <Button Style="{StaticResource Button.Icon}" Width="22" Height="22" MinWidth="22" MinHeight="22" FontSize="9"
                                     Content="&#xE711;" HorizontalAlignment="Right" Margin="0,0,3,0" Command="{Binding ClearFolderFilterCommand}"
-                                    ToolTip="{StaticResource Filter.Clear}" AutomationProperties.Name="{StaticResource Filter.Clear}"
+                                    ToolTip="{DynamicResource Filter.Clear}" AutomationProperties.Name="{DynamicResource Filter.Clear}"
                                     Visibility="{Binding HasFolderFilter, Converter={StaticResource ShowWhen}}" />
                         </Grid>
                         <Button x:Name="NewFolderButton" Command="{Binding RequestCreateFolderCommand}" Margin="6,0,0,0"
-                                ToolTip="{StaticResource Folder.New.Tip}" ToolTipService.ShowOnDisabled="True"
-                                AutomationProperties.Name="{StaticResource Folder.New}">
+                                ToolTip="{DynamicResource Folder.New.Tip}" ToolTipService.ShowOnDisabled="True"
+                                AutomationProperties.Name="{DynamicResource Folder.New}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
                                     <Setter Property="FontSize" Value="12" />
@@ -805,7 +815,7 @@
                             </Button.Style>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE8F4;" FontSize="14" />
-                                <TextBlock Text="{StaticResource Folder.New}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                <TextBlock Text="{DynamicResource Folder.New}" Margin="6,0,0,0" VerticalAlignment="Center"
                                            Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=900}" />
                             </StackPanel>
                         </Button>
@@ -845,14 +855,15 @@
                                     <ColumnDefinition Width="10*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="1" Style="{StaticResource Text.Line}">
-                                    <Run Text="{StaticResource List.Header.Item}" /><Run Text="{StaticResource List.CountPrefix}" /><Run
-                                         Text="{Binding Items.Count, ElementName=EntryList, Mode=OneWay}" /><Run Text="{StaticResource List.CountSuffix}" />
+                                    <Run Text="{DynamicResource List.Header.Item}" /><Run Text="{DynamicResource List.CountPrefix}" /><Run
+                                         Text="{Binding Items.Count, ElementName=EntryList, Mode=OneWay}" /><Run Text="{DynamicResource List.CountSuffix}" />
                                 </TextBlock>
-                                <TextBlock Grid.Column="3" Text="{StaticResource List.Header.Note}">
+                                <TextBlock Grid.Column="3" Text="{DynamicResource List.Header.Note}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Zone}" Value="SystemSoftware"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding ShowNotesColumnInList}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
@@ -863,7 +874,9 @@
                             <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
                                      MouseDoubleClick="EntryDoubleClick" TextSearch.TextPath="DisplayName"
                                      Background="Transparent" BorderThickness="0" Padding="0" FocusVisualStyle="{x:Null}"
-                                     AutomationProperties.Name="{StaticResource List.Name}"
+                                     AutomationProperties.Name="{DynamicResource List.Name}"
+                                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     ContextMenu="{StaticResource FolderMenu}" ContextMenuOpening="FolderMenuOpening"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.CanContentScroll="True"
                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                      VirtualizingPanel.ScrollUnit="Pixel">
@@ -918,18 +931,18 @@
                                 <TextBlock x:Name="EmptyTitle" FontSize="16" TextAlignment="Center" Margin="0,16,0,6">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
-                                            <Setter Property="Text" Value="{StaticResource Empty.Folder.Title}" />
+                                            <Setter Property="Text" Value="{DynamicResource Empty.Folder.Title}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{StaticResource Empty.OnlyHidden.Title}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Title}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Title}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{DynamicResource Empty.OnlyHidden.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{DynamicResource Empty.AllNotes.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{DynamicResource Empty.Missing.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{DynamicResource Empty.Search.Title}" /></DataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding CurrentView}" Value="Folder" />
                                                         <Condition Binding="{Binding HasFolderFilter}" Value="True" />
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Text" Value="{StaticResource Empty.Filter.Title}" />
+                                                    <Setter Property="Text" Value="{DynamicResource Empty.Filter.Title}" />
                                                 </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -939,25 +952,25 @@
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
                                             <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
-                                            <Setter Property="Text" Value="{StaticResource Empty.Folder.Description}" />
+                                            <Setter Property="Text" Value="{DynamicResource Empty.Folder.Description}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{StaticResource Empty.OnlyHidden.Description}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Description}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Description}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{DynamicResource Empty.OnlyHidden.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{DynamicResource Empty.AllNotes.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{DynamicResource Empty.Missing.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{DynamicResource Empty.Search.Description}" /></DataTrigger>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
                                                         <Condition Binding="{Binding CurrentView}" Value="Folder" />
                                                         <Condition Binding="{Binding HasFolderFilter}" Value="True" />
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Text" Value="{StaticResource Empty.Filter.Description}" />
+                                                    <Setter Property="Text" Value="{DynamicResource Empty.Filter.Description}" />
                                                 </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Center" Margin="0,16,0,0"
-                                        Command="{Binding ClearFiltersCommand}" Content="{StaticResource Empty.ClearFilters}"
+                                        Command="{Binding ClearFiltersCommand}" Content="{DynamicResource Empty.ClearFilters}"
                                         Visibility="{Binding HasFilters, Converter={StaticResource ShowWhen}}" />
                             </StackPanel>
                         </Grid>
@@ -965,7 +978,7 @@
                 </Border>
             </DockPanel>
 
-            <GridSplitter Grid.Column="3" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{StaticResource Inspector.Splitter}" />
+            <GridSplitter Grid.Column="3" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{DynamicResource Inspector.Splitter}" />
             <views:InspectorPanel x:Name="Details" Grid.Column="4" DataContext="{Binding Inspector}" />
         </Grid>
     </Grid>

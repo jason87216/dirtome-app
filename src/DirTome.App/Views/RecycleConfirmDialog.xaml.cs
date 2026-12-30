@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 using DirTome.App.ViewModels;
+using System.Windows.Markup;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.Views;
 
@@ -9,6 +11,7 @@ public partial class RecycleConfirmDialog : Window
 {
     public RecycleConfirmDialog()
     {
+        Language = XmlLanguage.GetLanguage(AppLocale.Current);
         InitializeComponent();
         var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, area.Width);

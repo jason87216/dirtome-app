@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using DirTome.Core.Storage;
+using DirTome.Core.Localization;
 
 [assembly: InternalsVisibleTo("DirTome.Core.Tests")]
 
@@ -96,7 +97,7 @@ public sealed class Win32RecycleBinExecutor : IRecycleBinExecutor
             SafeRecycleGuard.BlockMessage(reason)!);
 
     private static RecycleExecutionResult Failed(int hr) =>
-        new(RecycleExecutionStatus.Failed, null, $"0x{hr:X8}", "無法確認項目已移至資源回收筒，請重新整理後查看。");
+        new(RecycleExecutionStatus.Failed, null, $"0x{hr:X8}", AppLocale.Pick("無法確認項目已移至資源回收筒，請重新整理後查看。", "无法确认项目已移到回收站，请刷新后查看。", "Could not confirm the item reached the Recycle Bin. Refresh and check."));
 
     [SupportedOSPlatform("windows")]
     private RecycleExecutionResult Execute(string path, AtlasItemType type, FolderIdentity? expectedIdentity)
@@ -139,7 +140,7 @@ public sealed class Win32RecycleBinExecutor : IRecycleBinExecutor
 
     private static RecycleExecutionResult Unconfirmed() =>
         new(RecycleExecutionStatus.RecycleOutcomeUncertain, null, "RECYCLE_ITEM_NOT_CONFIRMED",
-            "無法確認回收結果。請先查看資源回收筒和原本的位置，再重新整理清單。");
+            AppLocale.Pick("無法確認回收結果。請先查看資源回收筒和原本的位置，再重新整理清單。", "无法确认回收结果。请先查看回收站和原来的位置，再刷新列表。", "The result could not be confirmed. Check the Recycle Bin and the original location, then refresh the list."));
 
     [SupportedOSPlatform("windows")]
     private static RecycleExecutionResult Perform(string native, ProgressSink sink)
@@ -160,17 +161,17 @@ public sealed class Win32RecycleBinExecutor : IRecycleBinExecutor
             if (sink.BlockReason != RecycleBlockReason.None) return Blocked(sink.BlockReason);
             if (sink.CannotRecycle)
                 return new(RecycleExecutionStatus.CannotRecycleAborted, null, "CannotRecycle",
-                    "這個項目無法移至資源回收筒，已停止操作。");
+                    AppLocale.Pick("這個項目無法移至資源回收筒，已停止操作。", "这个项目无法移到回收站，已停止操作。", "This item cannot be moved to the Recycle Bin, so nothing was done."));
             if (sink.Allowed && (sink.PostResult != 0 || !sink.Recycled)) return Unconfirmed();
             operation.GetAnyOperationsAborted(out var aborted);
             if (sink.Allowed && (aborted || hr < 0)) return Unconfirmed();
             if (sink.PostResult is < 0) hr = sink.PostResult.Value;
             if (hr is E_ABORT or unchecked((int)0x800704C7) or unchecked((int)0x80270000) || (hr >= 0 && aborted))
-                return new(RecycleExecutionStatus.UserCancelled, null, "Cancelled", "已取消操作。");
+                return new(RecycleExecutionStatus.UserCancelled, null, "Cancelled", AppLocale.Pick("已取消操作。", "已取消操作。", "Cancelled."));
             if (hr < 0) return Failed(hr);
             if (!sink.Allowed)
                 return Failed(unchecked((int)0x80004005));
-            return new(RecycleExecutionStatus.Succeeded, null, null, "已移至資源回收筒。");
+            return new(RecycleExecutionStatus.Succeeded, null, null, AppLocale.Pick("已移至資源回收筒。", "已移到回收站。", "Moved to the Recycle Bin."));
         }
         catch (Exception) when (sink.Allowed) { return Unconfirmed(); }
         finally

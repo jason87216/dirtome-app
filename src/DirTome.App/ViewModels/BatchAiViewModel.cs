@@ -6,6 +6,7 @@ using DirTome.Core.Rules;
 using DirTome.Core.Settings;
 using DirTome.Core.Storage;
 using DirTome.Core.Win32;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.ViewModels;
 
@@ -105,8 +106,8 @@ public sealed class BatchAiViewModel : ObservableObject
     public bool IsMultiBatch => TotalBatches > 1;
     public bool HasLargeFolderWarning => IsMultiBatch || WasTruncated;
     public string? LargeFolderNoticeText => !HasLargeFolderWarning ? null : WasTruncated
-        ? $"這個資料夾內容非常多，難以一次整理完。先幫你收錄前 {ExportedItemCount} 項並分成 {TotalBatches} 批，建議改選裡面的子資料夾分別整理。"
-        : $"這個資料夾共有 {ExportedItemCount} 項，一次交給 AI 容易漏掉，已自動分成 {TotalBatches} 批（每批最多 {_batchSize} 項）；也可以改選子資料夾單獨整理。";
+        ? AppLocale.Pick($"這個資料夾內容非常多，難以一次整理完。先幫你收錄前 {ExportedItemCount} 項並分成 {TotalBatches} 批，建議改選裡面的子資料夾分別整理。", $"这个文件夹内容非常多，难以一次整理完。先帮你收录前 {ExportedItemCount} 项并分成 {TotalBatches} 批，建议改选里面的子文件夹分别整理。", $"This folder is very large. The first {ExportedItemCount} items were collected in {TotalBatches} batches; consider organizing its subfolders one at a time.")
+        : AppLocale.Pick($"這個資料夾共有 {ExportedItemCount} 項，一次交給 AI 容易漏掉，已自動分成 {TotalBatches} 批（每批最多 {_batchSize} 項）；也可以改選子資料夾單獨整理。", $"这个文件夹共有 {ExportedItemCount} 项，一次交给 AI 容易遗漏，已自动分成 {TotalBatches} 批（每批最多 {_batchSize} 项）；也可以改选子文件夹单独整理。", $"This folder has {ExportedItemCount} items. AI tends to miss some when given all at once, so they were split into {TotalBatches} batches (up to {_batchSize} each). You can also organize a subfolder on its own.");
     public string? BatchPositionText
     {
         get
@@ -114,7 +115,7 @@ public sealed class BatchAiViewModel : ObservableObject
             if (_session is not { Items.Count: > 0 } s || TotalBatches <= 1) return null;
             var start = _batchIndex * _batchSize + 1;
             var end = Math.Min(s.Items.Count, (_batchIndex + 1) * _batchSize);
-            return $"第 {CurrentBatchNumber} / {TotalBatches} 批（第 {start}–{end} 項，共 {s.Items.Count} 項）";
+            return AppLocale.Pick($"第 {CurrentBatchNumber} / {TotalBatches} 批（第 {start}–{end} 項，共 {s.Items.Count} 項）", $"第 {CurrentBatchNumber} / {TotalBatches} 批（第 {start}–{end} 项，共 {s.Items.Count} 项）", $"Batch {CurrentBatchNumber} of {TotalBatches} (items {start}–{end} of {s.Items.Count})");
         }
     }
     public string ExportedPrompt
@@ -127,16 +128,18 @@ public sealed class BatchAiViewModel : ObservableObject
         get
         {
             if (_session is not { } s) return null;
-            var scope = s.IncludeFiles ? "資料夾與檔案名稱" : "資料夾";
+            var scope = s.IncludeFiles
+                ? AppLocale.Pick("資料夾與檔案名稱", "文件夹与文件名称", "folder and file names")
+                : AppLocale.Pick("資料夾", "文件夹", "folders");
             if (s.Items.Count == 0)
                 return s.SkippedExplainedCount > 0
-                    ? $"這次選取的{scope}都已有說明，共略過 {s.SkippedExplainedCount} 項。"
-                    : $"這裡沒有可整理的{scope}。";
-            var parts = new List<string> { $"已整理{scope}，共 {s.Items.Count} 項" };
-            if (s.SkippedFileCount > 0) parts.Add($"略過 {s.SkippedFileCount} 個檔案");
-            if (s.SkippedExplainedCount > 0) parts.Add($"已略過 {s.SkippedExplainedCount} 項已有說明");
-            if (s.SkippedReparseCount > 0) parts.Add($"略過 {s.SkippedReparseCount} 個連結");
-            return string.Join("，", parts) + "。";
+                    ? AppLocale.Pick($"這次選取的{scope}都已有說明，共略過 {s.SkippedExplainedCount} 項。", $"这次选取的{scope}都已有说明，共跳过 {s.SkippedExplainedCount} 项。", $"All selected {scope} already have explanations; skipped {s.SkippedExplainedCount}.")
+                    : AppLocale.Pick($"這裡沒有可整理的{scope}。", $"这里没有可整理的{scope}。", $"There are no {scope} to organize here.");
+            var parts = new List<string> { AppLocale.Pick($"已整理{scope}，共 {s.Items.Count} 項", $"已整理{scope}，共 {s.Items.Count} 项", $"Collected {scope}: {s.Items.Count} items") };
+            if (s.SkippedFileCount > 0) parts.Add(AppLocale.Pick($"略過 {s.SkippedFileCount} 個檔案", $"跳过 {s.SkippedFileCount} 个文件", $"skipped files: {s.SkippedFileCount}"));
+            if (s.SkippedExplainedCount > 0) parts.Add(AppLocale.Pick($"已略過 {s.SkippedExplainedCount} 項已有說明", $"已跳过 {s.SkippedExplainedCount} 项已有说明", $"already explained: {s.SkippedExplainedCount}"));
+            if (s.SkippedReparseCount > 0) parts.Add(AppLocale.Pick($"略過 {s.SkippedReparseCount} 個連結", $"跳过 {s.SkippedReparseCount} 个链接", $"skipped links: {s.SkippedReparseCount}"));
+            return AppLocale.IsEnglish ? string.Join(", ", parts) + "." : string.Join("，", parts) + "。";
         }
     }
 
@@ -170,8 +173,10 @@ public sealed class BatchAiViewModel : ObservableObject
     public int InvalidCount => _preview?.InvalidCount ?? 0;
     public int TotalWillWriteCount => ReadyNewCount + ReadyOverwriteCount;
     public string? PreviewSummaryText => !HasPreview ? null :
-        $"將新增 {ReadyNewCount} 筆、覆蓋 {ReadyOverwriteCount} 筆。保留舊說明 {SkippedCount} 筆，" +
-        $"找不到項目 {UnmatchedCount} 筆，無法匯入 {InvalidCount} 筆。";
+        AppLocale.Pick(
+            $"將新增 {ReadyNewCount} 筆、覆蓋 {ReadyOverwriteCount} 筆。保留舊說明 {SkippedCount} 筆，找不到項目 {UnmatchedCount} 筆，無法匯入 {InvalidCount} 筆。",
+            $"将新增 {ReadyNewCount} 条、覆盖 {ReadyOverwriteCount} 条。保留旧说明 {SkippedCount} 条，找不到项目 {UnmatchedCount} 条，无法导入 {InvalidCount} 条。",
+            $"New: {ReadyNewCount}, overwrite: {ReadyOverwriteCount}, kept as is: {SkippedCount}, not found: {UnmatchedCount}, cannot import: {InvalidCount}.");
     public bool ImportCompleted { get => _completed; private set => Set(ref _completed, value); }
     public string? StatusMessage { get => _status; private set => Set(ref _status, value); }
     public string? ErrorMessage { get => _error; private set => Set(ref _error, value); }
@@ -294,8 +299,8 @@ public sealed class BatchAiViewModel : ObservableObject
     {
         AiExplanationException => ex.Message,
         IOException or UnauthorizedAccessException or DecoderFallbackException =>
-            "無法讀寫。請選擇有權限的本機位置，避開連結或僅限線上的檔案，並確認回覆是 4 MiB 以內的 UTF-8 文字檔。",
-        _ => "無法完成操作，請檢查設定或稍後再試。"
+            AppLocale.Pick("無法讀寫。請選擇有權限的本機位置，避開連結或僅限線上的檔案，並確認回覆是 4 MiB 以內的 UTF-8 文字檔。", "无法读写。请选择有权限的本机位置，避开链接或仅限在线的文件，并确认回复是 4 MiB 以内的 UTF-8 文本文件。", "Cannot read or write. Choose a local location you have access to, not a link or online-only file, and make sure the reply is a UTF-8 text file up to 4 MiB."),
+        _ => AppLocale.Pick("無法完成操作，請檢查設定或稍後再試。", "无法完成操作，请检查设置或稍后再试。", "The action failed. Check your settings or try again later.")
     };
 
     private string? SavedKey() => _secrets.GetSecret(ISecretStore.OpenAiApiKey)?.Trim();
@@ -303,7 +308,7 @@ public sealed class BatchAiViewModel : ObservableObject
     private static void CheckSecret(string text, string? key)
     {
         if (!string.IsNullOrEmpty(key) && text.Contains(key, StringComparison.Ordinal))
-            throw new AiExplanationException("內容包含已儲存的 API 金鑰，請先移除金鑰。");
+            throw new AiExplanationException(AppLocale.Pick("內容包含已儲存的 API 金鑰，請先移除金鑰。", "内容包含已保存的 API 密钥，请先移除密钥。", "The content contains your saved API key. Remove the key first."));
     }
 
     private async Task ExportAsync(CancellationToken token)
@@ -343,7 +348,7 @@ public sealed class BatchAiViewModel : ObservableObject
             ExportedPrompt = FolderTreeExporter.BuildBatchPrompt(session, firstBatch, 1, TotalBatches);
         }
         if (!string.IsNullOrWhiteSpace(ImportRawText))
-            StatusMessage = "已保留先前的回覆，仍使用原本的編號。請貼上或載入新的回覆。";
+            StatusMessage = AppLocale.Pick("已保留先前的回覆，仍使用原本的編號。請貼上或載入新的回覆。", "已保留先前的回复，仍使用原来的编号。请粘贴或载入新的回复。", "The previous reply was kept and the same numbers are used. Paste or load a new reply.");
         Changed(nameof(HasExported));
         Changed(nameof(ExportedItemCount));
         Changed(nameof(WasTruncated));
@@ -372,8 +377,8 @@ public sealed class BatchAiViewModel : ObservableObject
         CheckSecret(ExportedPrompt, SavedKey());
         _shell.CopyText(ExportedPrompt);
         StatusMessage = IsMultiBatch
-            ? $"已複製第 {CurrentBatchNumber} / {TotalBatches} 批提問內容。"
-            : "已複製提問內容。";
+            ? AppLocale.Pick($"已複製第 {CurrentBatchNumber} / {TotalBatches} 批提問內容。", $"已复制第 {CurrentBatchNumber} / {TotalBatches} 批提问内容。", $"Copied the question for batch {CurrentBatchNumber} of {TotalBatches}.")
+            : AppLocale.Pick("已複製提問內容。", "已复制提问内容。", "Question copied.");
     }
 
     private void SavePrompt()
@@ -381,18 +386,18 @@ public sealed class BatchAiViewModel : ObservableObject
         var prompt = ExportedPrompt;
         CheckSecret(prompt, SavedKey());
         var fileName = IsMultiBatch ? $"DirTome-batch-{CurrentBatchNumber}-of-{TotalBatches}.txt" : "DirTome.txt";
-        if (_shell.SaveFile(fileName, "文字檔 (*.txt)|*.txt") is not { } path) return;
+        if (_shell.SaveFile(fileName, AppLocale.Pick("文字檔 (*.txt)|*.txt", "文本文件 (*.txt)|*.txt", "Text files (*.txt)|*.txt")) is not { } path) return;
         WriteAllTextSafe(path, prompt);
-        StatusMessage = "已儲存提問內容。";
+        StatusMessage = AppLocale.Pick("已儲存提問內容。", "已保存提问内容。", "Question saved.");
     }
 
     private void LoadReply()
     {
-        if (_shell.PickFile("文字與 JSON 檔案 (*.json;*.txt;*.md)|*.json;*.txt;*.md|所有檔案 (*.*)|*.*") is not { } path) return;
+        if (_shell.PickFile(AppLocale.Pick("文字與 JSON 檔案 (*.json;*.txt;*.md)|*.json;*.txt;*.md|所有檔案 (*.*)|*.*", "文本和 JSON 文件 (*.json;*.txt;*.md)|*.json;*.txt;*.md|所有文件 (*.*)|*.*", "Text and JSON files (*.json;*.txt;*.md)|*.json;*.txt;*.md|All files (*.*)|*.*")) is not { } path) return;
         var reply = ReadAllTextSafe(path);
         CheckSecret(reply, SavedKey());
         SetReply(reply);
-        StatusMessage = "已載入回覆，請預覽後再匯入。";
+        StatusMessage = AppLocale.Pick("已載入回覆，請預覽後再匯入。", "已载入回复，请预览后再导入。", "Reply loaded. Preview it before importing.");
     }
 
     private static void WriteAllTextSafe(string path, string content)
@@ -406,7 +411,7 @@ public sealed class BatchAiViewModel : ObservableObject
         Win32FileMetadata.EnsureNoReparseOrCloud(path);
         using var file = File.OpenRead(path);
         var length = file.Length;
-        if (length > maxBytes) throw new AiExplanationException("回覆檔案太大，請選擇 4 MiB 以內的檔案。");
+        if (length > maxBytes) throw new AiExplanationException(AppLocale.Pick("回覆檔案太大，請選擇 4 MiB 以內的檔案。", "回复文件太大，请选择 4 MiB 以内的文件。", "The reply file is too large. Choose a file up to 4 MiB."));
         var bytes = new byte[length];
         file.ReadExactly(bytes);
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
@@ -466,10 +471,10 @@ public sealed class BatchAiViewModel : ObservableObject
         if (_preview == null) return;
         var (source, provider, model) = (_directPrompt == null ? AiConnectionMode.ManualPrompt : CurrentAiMode) switch
         {
-            AiConnectionMode.OpenAiCompatible => (AiSourceMode.OpenAiCompatible, "OpenAI 相容服務", _settings.OpenAiModel),
+            AiConnectionMode.OpenAiCompatible => (AiSourceMode.OpenAiCompatible, AppLocale.Pick("OpenAI 相容服務", "OpenAI 兼容服务", "OpenAI-compatible service"), _settings.OpenAiModel),
             AiConnectionMode.Ollama => (AiSourceMode.Ollama, "Ollama", _settings.OllamaModel),
-            AiConnectionMode.LocalAgent => (AiSourceMode.LocalAgent, "本機 AI 助理", LocalAgentName(_settings.LocalAgent)),
-            _ => (AiSourceMode.ManualPaste, "批次手動匯入", "")
+            AiConnectionMode.LocalAgent => (AiSourceMode.LocalAgent, AppLocale.Pick("本機 AI 助理", "本机 AI 助手", "Local AI assistant"), LocalAgentName(_settings.LocalAgent)),
+            _ => (AiSourceMode.ManualPaste, AppLocale.Pick("批次手動匯入", "批量手动导入", "Manual batch import"), "")
         };
         var key = SavedKey();
         CheckSecret(ImportRawText, key);
@@ -478,10 +483,12 @@ public sealed class BatchAiViewModel : ObservableObject
         var result = await _import.CommitImportAsync(_preview, _records, source, provider, model, prompt, key, token);
         ImportCompleted = true;
         var nextHint = IsMultiBatch && _batchIndex + 1 < TotalBatches
-            ? " 可點上方「下一批」繼續整理。"
+            ? AppLocale.Pick(" 可點上方「下一批」繼續整理。", " 可点击上方“下一批”继续整理。", " Choose \"Next batch\" above to continue.")
             : "";
-        StatusMessage = $"已儲存 {result.SavedCount} 筆 AI 說明，其中覆蓋 {result.OverwrittenCount} 筆，" +
-            $"略過 {result.SkippedCount + result.UnmatchedCount} 筆。{nextHint}";
+        StatusMessage = AppLocale.Pick(
+            $"已儲存 {result.SavedCount} 筆 AI 說明，其中覆蓋 {result.OverwrittenCount} 筆，略過 {result.SkippedCount + result.UnmatchedCount} 筆。{nextHint}",
+            $"已保存 {result.SavedCount} 条 AI 说明，其中覆盖 {result.OverwrittenCount} 条，跳过 {result.SkippedCount + result.UnmatchedCount} 条。{nextHint}",
+            $"Saved {result.SavedCount} AI explanations ({result.OverwrittenCount} overwritten), skipped {result.SkippedCount + result.UnmatchedCount}.{nextHint}");
         _onCommitted();
     }
 

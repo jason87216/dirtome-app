@@ -41,17 +41,19 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $downloaded = $false
           try {
-            gh release download --repo jason87216/dirtome --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --dir dist --clobber
-            if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/manifest.json") -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz")) {
+            gh release download --repo jason87216/dirtome --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --pattern "rules.windows.en.v1.json.gz" --dir dist --clobber
+            if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/manifest.json") -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz") -and (Test-Path "dist/rules.windows.en.v1.json.gz")) {
               $manifest = Get-Content "dist/manifest.json" -Raw | ConvertFrom-Json
-              $entry = $manifest.artifacts | Where-Object { $_.file -eq "rules.windows.zh-TW.v1.json.gz" } | Select-Object -First 1
-              $actualHash = (Get-FileHash "dist/rules.windows.zh-TW.v1.json.gz" -Algorithm SHA256).Hash.ToLowerInvariant()
-              $actualSize = (Get-Item "dist/rules.windows.zh-TW.v1.json.gz").Length
-              if ($null -eq $entry -or $actualHash -ne $entry.sha256 -or $actualSize -ne $entry.gzip_bytes) {
-                throw "Rules bundle integrity check failed against manifest.json (hash/size mismatch)."
+              foreach ($bundleFile in @("rules.windows.zh-TW.v1.json.gz", "rules.windows.en.v1.json.gz")) {
+                $entry = $manifest.artifacts | Where-Object { $_.file -eq $bundleFile } | Select-Object -First 1
+                $actualHash = (Get-FileHash "dist/$bundleFile" -Algorithm SHA256).Hash.ToLowerInvariant()
+                $actualSize = (Get-Item "dist/$bundleFile").Length
+                if ($null -eq $entry -or $actualHash -ne $entry.sha256 -or $actualSize -ne $entry.gzip_bytes) {
+                  throw "Rules bundle integrity check failed for $bundleFile against manifest.json (hash/size mismatch)."
+                }
               }
               $downloaded = $true
-              Write-Output "Downloaded and verified SHA-256 of rules bundle from latest dirtome Release."
+              Write-Output "Downloaded and verified SHA-256 of zh-TW and en rules bundles from latest dirtome Release."
             }
           } catch {
             Write-Output "Skipping release download ($($_.Exception.Message)); falling back to building from dirtome source."
@@ -103,6 +105,10 @@ jobs:
             New-Item -ItemType Directory -Force -Path "$targetDir/rules", "$targetDir/cli/rules" | Out-Null
             Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$targetDir/rules/"
             Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$targetDir/cli/rules/"
+            if (Test-Path "../dirtome/dist/rules.windows.en.v1.json.gz") {
+              Copy-Item "../dirtome/dist/rules.windows.en.v1.json.gz" "$targetDir/rules/"
+              Copy-Item "../dirtome/dist/rules.windows.en.v1.json.gz" "$targetDir/cli/rules/"
+            }
             if (Test-Path "../dirtome/dist/manifest.json") {
               Copy-Item "../dirtome/dist/manifest.json" "$targetDir/rules/"
               Copy-Item "../dirtome/dist/manifest.json" "$targetDir/cli/rules/"

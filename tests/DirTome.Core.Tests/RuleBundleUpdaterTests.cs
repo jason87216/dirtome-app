@@ -585,6 +585,15 @@ public sealed class RuleBundleUpdaterTests
     }
 
     [Fact]
+    public async Task ResultMessagesNameTheRulesRevisionInUse()
+    {
+        using var release = new Release();
+        Assert.Contains("v1-rev2", (await release.Update(1)).Message);
+        Assert.Contains("v1-rev2", (await release.Update(2)).Message);
+        Assert.Contains("v1-rev5", (await release.Update(5)).Message);
+    }
+
+    [Fact]
     public async Task DoesNotDowngradeNewerDefaultWhenCustomRevisionIsOlder()
     {
         using var release = new Release();

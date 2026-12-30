@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using DirTome.Core.Win32;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Probe;
 
@@ -109,19 +110,19 @@ public static class ShortcutInspector
         if (string.IsNullOrWhiteSpace(rawUrl)) return null;
 
         if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri))
-            return new(ShortcutKind.Unknown, "捷徑連結（刪除只會移除捷徑本身）",
-                "這是一個連結捷徑。刪除捷徑只會移除這個圖示，不會影響原本的檔案或程式。",
+            return new(ShortcutKind.Unknown, AppLocale.Pick("捷徑連結（刪除只會移除捷徑本身）", "快捷链接（删除只会移除快捷方式本身）", "Shortcut link (deleting removes only the shortcut)"),
+                AppLocale.Pick("這是一個連結捷徑。刪除捷徑只會移除這個圖示，不會影響原本的檔案或程式。", "这是一个链接快捷方式。删除它只会移除这个图标，不会影响原来的文件或程序。", "This is a link shortcut. Deleting it only removes the icon, not the original files or programs."),
                 null, null, null, null, false);
 
         var scheme = uri.Scheme.ToLowerInvariant();
         if (scheme is "http" or "https")
         {
             var host = string.IsNullOrWhiteSpace(uri.IdnHost) ? uri.Host : uri.IdnHost;
-            if (string.IsNullOrWhiteSpace(host)) host = "網頁";
+            if (string.IsNullOrWhiteSpace(host)) host = AppLocale.Pick("網頁", "网页", "web page");
             return new(
                 ShortcutKind.WebUrl,
-                $"網頁捷徑 → {host}（刪除只會移除捷徑）",
-                $"這是連往「{host}」的網頁捷徑。刪除捷徑只會移除這個圖示，不會影響網站內容或瀏覽器資料。",
+                AppLocale.Pick($"網頁捷徑 → {host}（刪除只會移除捷徑）", $"网页快捷方式 → {host}（删除只会移除快捷方式）", $"Web shortcut → {host} (deleting removes only the shortcut)"),
+                AppLocale.Pick($"這是連往「{host}」的網頁捷徑。刪除捷徑只會移除這個圖示，不會影響網站內容或瀏覽器資料。", $"这是通往“{host}”的网页快捷方式。删除它只会移除这个图标，不会影响网站内容或浏览器数据。", $"This is a web shortcut to \"{host}\". Deleting it only removes the icon; the website and browser data are not affected."),
                 host, null, null, null, false);
         }
 
@@ -129,8 +130,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.GameLauncher,
-                "Steam 遊戲捷徑（刪除不會移除遊戲本體）",
-                "這是透過 Steam 啟動遊戲的捷徑。刪除這個捷徑只會移除圖示，不會移除已安裝的遊戲，隨時可從 Steam 重新開啟。",
+                AppLocale.Pick("Steam 遊戲捷徑（刪除不會移除遊戲本體）", "Steam 游戏快捷方式（删除不会卸载游戏）", "Steam game shortcut (deleting does not remove the game)"),
+                AppLocale.Pick("這是透過 Steam 啟動遊戲的捷徑。刪除這個捷徑只會移除圖示，不會移除已安裝的遊戲，隨時可從 Steam 重新開啟。", "这是通过 Steam 启动游戏的快捷方式。删除它只会移除图标，不会卸载已安装的游戏，随时可从 Steam 重新打开。", "This shortcut starts a game through Steam. Deleting it only removes the icon; the installed game stays and can be opened from Steam."),
                 "Steam", "Steam", "Valve", null, false);
         }
 
@@ -138,8 +139,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.GameLauncher,
-                "Epic Games 遊戲捷徑（刪除不會移除遊戲本體）",
-                "這是透過 Epic Games Launcher 啟動遊戲的捷徑。刪除捷徑不會移除遊戲本體。",
+                AppLocale.Pick("Epic Games 遊戲捷徑（刪除不會移除遊戲本體）", "Epic Games 游戏快捷方式（删除不会卸载游戏）", "Epic Games shortcut (deleting does not remove the game)"),
+                AppLocale.Pick("這是透過 Epic Games Launcher 啟動遊戲的捷徑。刪除捷徑不會移除遊戲本體。", "这是通过 Epic Games Launcher 启动游戏的快捷方式。删除它不会卸载游戏。", "This shortcut starts a game through the Epic Games Launcher. Deleting it does not remove the game."),
                 "Epic Games", "Epic Games", "Epic Games", null, false);
         }
 
@@ -147,8 +148,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.GameLauncher,
-                "遊戲平台捷徑（刪除不會移除遊戲本體）",
-                "這是透過遊戲平台啟動遊戲的捷徑。刪除這個捷徑不會解除安裝遊戲本體。",
+                AppLocale.Pick("遊戲平台捷徑（刪除不會移除遊戲本體）", "游戏平台快捷方式（删除不会卸载游戏）", "Game launcher shortcut (deleting does not remove the game)"),
+                AppLocale.Pick("這是透過遊戲平台啟動遊戲的捷徑。刪除這個捷徑不會解除安裝遊戲本體。", "这是通过游戏平台启动游戏的快捷方式。删除它不会卸载游戏。", "This shortcut starts a game through a game launcher. Deleting it does not uninstall the game."),
                 scheme, null, null, null, false);
         }
 
@@ -156,15 +157,15 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.SettingsUrl,
-                "Windows 系統設定捷徑（刪除只會移除捷徑）",
-                "這是開啟 Windows 系統設定畫面的捷徑。刪除捷徑不會影響系統功能。",
-                "Windows 設定", "Windows 設定", "Microsoft", null, false);
+                AppLocale.Pick("Windows 系統設定捷徑（刪除只會移除捷徑）", "Windows 系统设置快捷方式（删除只会移除快捷方式）", "Windows settings shortcut (deleting removes only the shortcut)"),
+                AppLocale.Pick("這是開啟 Windows 系統設定畫面的捷徑。刪除捷徑不會影響系統功能。", "这是打开 Windows 系统设置界面的快捷方式。删除它不会影响系统功能。", "This shortcut opens a Windows settings page. Deleting it does not affect Windows."),
+                AppLocale.Pick("Windows 設定", "Windows 设置", "Windows Settings"), AppLocale.Pick("Windows 設定", "Windows 设置", "Windows Settings"), "Microsoft", null, false);
         }
 
         return new(
             ShortcutKind.Unknown,
-            "應用程式或連結捷徑（刪除只會移除捷徑）",
-            "這是用來啟動外部連結或應用程式的捷徑。刪除捷徑不會移除原程式或資料。",
+            AppLocale.Pick("應用程式或連結捷徑（刪除只會移除捷徑）", "应用或链接快捷方式（删除只会移除快捷方式）", "App or link shortcut (deleting removes only the shortcut)"),
+            AppLocale.Pick("這是用來啟動外部連結或應用程式的捷徑。刪除捷徑不會移除原程式或資料。", "这是用来打开外部链接或应用的快捷方式。删除它不会移除原程序或数据。", "This shortcut opens an external link or app. Deleting it does not remove the program or its data."),
             null, null, null, null, false);
     }
 
@@ -263,8 +264,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.Unknown,
-                "網路位置捷徑（刪除捷徑不會影響遠端檔案）",
-                "這是指向網路共用位置的捷徑。為了避免卡頓，DirTome 不會主動連線檢查遠端位置；刪除這個捷徑不會影響遠端檔案。",
+                AppLocale.Pick("網路位置捷徑（刪除捷徑不會影響遠端檔案）", "网络位置快捷方式（删除不会影响远程文件）", "Network shortcut (deleting does not affect remote files)"),
+                AppLocale.Pick("這是指向網路共用位置的捷徑。為了避免卡頓，DirTome 不會主動連線檢查遠端位置；刪除這個捷徑不會影響遠端檔案。", "这是指向网络共享位置的快捷方式。为避免卡顿，DirTome 不会主动连接检查远程位置；删除它不会影响远程文件。", "This shortcut points to a network share. To avoid freezing, DirTome does not connect to check it. Deleting it does not affect remote files."),
                 null, null, null, description, false);
         }
 
@@ -277,19 +278,19 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.Unknown,
-                "網路位置捷徑（刪除捷徑不會影響遠端檔案）",
-                "這是指向網路共用位置的捷徑。刪除捷徑不會影響遠端檔案。",
+                AppLocale.Pick("網路位置捷徑（刪除捷徑不會影響遠端檔案）", "网络位置快捷方式（删除不会影响远程文件）", "Network shortcut (deleting does not affect remote files)"),
+                AppLocale.Pick("這是指向網路共用位置的捷徑。刪除捷徑不會影響遠端檔案。", "这是指向网络共享位置的快捷方式。删除它不会影响远程文件。", "This shortcut points to a network share. Deleting it does not affect remote files."),
                 null, null, null, description, false);
         }
 
         // Valid .lnk without local LinkInfo (common for Microsoft Store / UWP apps or shell shortcuts).
         var fallbackSummary = description != null
-            ? $"程式或系統捷徑：{description}（刪除不影響原程式）"
-            : "應用程式或系統捷徑（刪除不影響原程式）";
+            ? AppLocale.Pick($"程式或系統捷徑：{description}（刪除不影響原程式）", $"程序或系统快捷方式：{description}（删除不影响原程序）", $"Program or system shortcut: {description} (deleting keeps the program)")
+            : AppLocale.Pick("應用程式或系統捷徑（刪除不影響原程式）", "应用或系统快捷方式（删除不影响原程序）", "App or system shortcut (deleting keeps the program)");
         return new(
             ShortcutKind.Program,
             fallbackSummary,
-            "這是 Windows 應用程式或系統功能的捷徑。刪除捷徑只會移除圖示，不會解除安裝原本的程式或刪掉程式資料。",
+            AppLocale.Pick("這是 Windows 應用程式或系統功能的捷徑。刪除捷徑只會移除圖示，不會解除安裝原本的程式或刪掉程式資料。", "这是 Windows 应用或系统功能的快捷方式。删除它只会移除图标，不会卸载原程序，也不会删除程序数据。", "This shortcut opens a Windows app or system feature. Deleting it only removes the icon; nothing is uninstalled and no data is deleted."),
             null, null, null, description, false);
     }
 
@@ -303,8 +304,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.Broken,
-                $"失效捷徑（找不到「{targetName}」）",
-                $"這個捷徑原本指向「{targetName}」，但目標位置已經不存在，通常可以放心移到資源回收筒。",
+                AppLocale.Pick($"失效捷徑（找不到「{targetName}」）", $"失效的快捷方式（找不到“{targetName}”）", $"Broken shortcut (\"{targetName}\" not found)"),
+                AppLocale.Pick($"這個捷徑原本指向「{targetName}」，但目標位置已經不存在，通常可以放心移到資源回收筒。", $"这个快捷方式原本指向“{targetName}”，但目标位置已不存在，通常可以放心移到回收站。", $"This shortcut pointed to \"{targetName}\", which no longer exists. It is usually safe to move it to the Recycle Bin."),
                 displayTarget, null, null, description, true);
         }
 
@@ -312,8 +313,8 @@ public static class ShortcutInspector
         {
             return new(
                 ShortcutKind.Folder,
-                $"資料夾捷徑 → {targetName}（刪除不影響原資料夾）",
-                $"這是用來快速開啟「{targetName}」資料夾的捷徑。刪除這個捷徑不會影響原本的資料夾與裡面的檔案。",
+                AppLocale.Pick($"資料夾捷徑 → {targetName}（刪除不影響原資料夾）", $"文件夹快捷方式 → {targetName}（删除不影响原文件夹）", $"Folder shortcut → {targetName} (deleting keeps the folder)"),
+                AppLocale.Pick($"這是用來快速開啟「{targetName}」資料夾的捷徑。刪除這個捷徑不會影響原本的資料夾與裡面的檔案。", $"这是用来快速打开“{targetName}”文件夹的快捷方式。删除它不会影响原文件夹和里面的文件。", $"This shortcut opens the \"{targetName}\" folder. Deleting it does not affect the folder or its files."),
                 displayTarget, null, null, description, false);
         }
 
@@ -333,15 +334,15 @@ public static class ShortcutInspector
             var desc = description ?? (fileDesc != null && !fileDesc.Equals(label, StringComparison.OrdinalIgnoreCase) ? fileDesc : null);
             return new(
                 ShortcutKind.Program,
-                $"程式捷徑 → {label}（刪除不影響原程式）",
-                $"這是用來啟動「{label}」的捷徑。刪除捷徑只會移除這個圖示，不會解除安裝原本的程式，也不會刪掉程式資料。",
+                AppLocale.Pick($"程式捷徑 → {label}（刪除不影響原程式）", $"程序快捷方式 → {label}（删除不影响原程序）", $"Program shortcut → {label} (deleting keeps the program)"),
+                AppLocale.Pick($"這是用來啟動「{label}」的捷徑。刪除捷徑只會移除這個圖示，不會解除安裝原本的程式，也不會刪掉程式資料。", $"这是用来启动“{label}”的快捷方式。删除它只会移除这个图标，不会卸载原程序，也不会删除程序数据。", $"This shortcut starts \"{label}\". Deleting it only removes the icon; the program is not uninstalled and its data is kept."),
                 displayTarget, label, publisher, desc, false);
         }
 
         return new(
             ShortcutKind.File,
-            $"檔案捷徑 → {targetName}（刪除不影響原檔案）",
-            $"這是用來快速開啟「{targetName}」檔案的捷徑。刪除這個捷徑不會影響原本的檔案。",
+            AppLocale.Pick($"檔案捷徑 → {targetName}（刪除不影響原檔案）", $"文件快捷方式 → {targetName}（删除不影响原文件）", $"File shortcut → {targetName} (deleting keeps the file)"),
+            AppLocale.Pick($"這是用來快速開啟「{targetName}」檔案的捷徑。刪除這個捷徑不會影響原本的檔案。", $"这是用来快速打开“{targetName}”文件的快捷方式。删除它不会影响原文件。", $"This shortcut opens the \"{targetName}\" file. Deleting it does not affect the file."),
             displayTarget, null, null, description, false);
     }
 

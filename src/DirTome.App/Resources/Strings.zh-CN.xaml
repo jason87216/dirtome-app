@@ -1,0 +1,493 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 启动 -->
+    <sys:String x:Key="App.Title">DirTome</sys:String>
+    <sys:String x:Key="App.Loading">正在准备你的文件夹和备注…</sys:String>
+    <sys:String x:Key="App.LoadFailed">这次没有顺利打开。请关闭窗口后再试一次。</sys:String>
+    <sys:String x:Key="App.LoadFailedTitle">无法载入 DirTome</sys:String>
+    <sys:String x:Key="App.UnsavedTitle">备注还没保存</sys:String>
+
+    <!-- 左侧导航 -->
+    <sys:String x:Key="Nav.Personal">我的文件</sys:String>
+    <sys:String x:Key="Nav.Software">软件的数据</sys:String>
+    <sys:String x:Key="Nav.Notes">我的整理</sys:String>
+    <sys:String x:Key="Nav.Tags">我的标签</sys:String>
+    <sys:String x:Key="Nav.PickFolder">选择文件夹…</sys:String>
+    <sys:String x:Key="Nav.PickFolder.Tip">打开任意一个文件夹看看，不会留在左侧</sys:String>
+    <sys:String x:Key="Nav.AddPinned">固定常用文件夹…</sys:String>
+    <sys:String x:Key="Nav.AddPinned.Tip">选一个常用的文件夹固定在这里，并马上打开</sys:String>
+    <sys:String x:Key="Nav.Unpin">从侧边栏移除</sys:String>
+    <sys:String x:Key="Nav.Unpin.Tip">从侧边栏移除。只是不再显示在这里，文件夹和备注都会保留</sys:String>
+    <sys:String x:Key="Nav.AllNotes">所有备注</sys:String>
+    <sys:String x:Key="Nav.MissingNotes">失联备注</sys:String>
+    <sys:String x:Key="Nav.MissingNotes.Tip">文件移走或改名后，找不到原位置的备注</sys:String>
+    <sys:String x:Key="Nav.Tags.Empty">还没有标签。写备注时顺手加上，就会出现在这里。</sys:String>
+    <sys:String x:Key="Nav.Tags.Tip">点一下只看这个标签，再点一次取消</sys:String>
+    <sys:String x:Key="Nav.Settings">设置</sys:String>
+    <sys:String x:Key="Nav.Settings.Tip">浏览与显示、AI 说明、说明数据库和数据保存位置（Ctrl+,）</sys:String>
+    <sys:String x:Key="Nav.Splitter">调整左侧栏宽度</sys:String>
+
+    <!-- 搜索 -->
+    <sys:String x:Key="Search.Placeholder">搜索你写过的备注和标签</sys:String>
+    <sys:String x:Key="Search.Clear">清除搜索</sys:String>
+    <sys:String x:Key="Search.TagPrefix">标签：</sys:String>
+    <sys:String x:Key="Search.ClearTag">取消标签筛选</sys:String>
+
+    <!-- 路径栏与标题 -->
+    <sys:String x:Key="Path.Up">返回上一级（Alt+↑）</sys:String>
+    <sys:String x:Key="Path.Refresh">刷新（F5）</sys:String>
+    <sys:String x:Key="Path.OpenExplorer">在文件资源管理器中打开</sys:String>
+    <sys:String x:Key="Path.Field.Tip">点空白处就能输入或粘贴路径</sys:String>
+    <sys:String x:Key="Path.Edit">编辑路径</sys:String>
+    <sys:String x:Key="Path.Edit.Tip">编辑路径，也可以直接粘贴（Ctrl+L）</sys:String>
+    <sys:String x:Key="Path.Input.Placeholder">输入或粘贴文件夹或文件路径，按 Enter 前往</sys:String>
+    <sys:String x:Key="Path.Go">前往</sys:String>
+    <sys:String x:Key="Path.Go.Tip">前往这个路径（Enter）</sys:String>
+    <sys:String x:Key="Path.Pin">固定到侧边栏</sys:String>
+    <sys:String x:Key="Path.Pin.Tip">把当前文件夹固定在左侧，下次点一下就到</sys:String>
+    <sys:String x:Key="Path.Pinned">已固定（点一下取消）</sys:String>
+    <sys:String x:Key="Path.Pinned.Tip">点一下就从侧边栏移除。只是不再显示在那里，文件夹和备注都会保留</sys:String>
+
+    <!-- 排序与隐藏项目 -->
+    <sys:String x:Key="Sort.Name">名称</sys:String>
+    <sys:String x:Key="Sort.Name.Tip">按名称排序，再点一次会反过来排</sys:String>
+    <sys:String x:Key="Sort.Modified">修改时间</sys:String>
+    <sys:String x:Key="Sort.Modified.Tip">按最后修改时间排序，再点一次会反过来排</sys:String>
+    <sys:String x:Key="Sort.Size">大小</sys:String>
+    <sys:String x:Key="Sort.Size.Tip">按文件大小排序，再点一次会反过来排。文件夹不计算大小，一律排在文件前面</sys:String>
+    <sys:String x:Key="Sort.Type">类型</sys:String>
+    <sys:String x:Key="Sort.Type.Tip">把同类型的文件排在一起，再点一次会反过来排</sys:String>
+    <sys:String x:Key="Sort.Current">当前的排序方式</sys:String>
+    <sys:String x:Key="Sort.Ascending">从小到大</sys:String>
+    <sys:String x:Key="Sort.Ascending.Tip">当前从小到大，点一下改成从大到小</sys:String>
+    <sys:String x:Key="Sort.Descending">从大到小</sys:String>
+    <sys:String x:Key="Sort.Descending.Tip">当前从大到小，点一下改成从小到大</sys:String>
+    <sys:String x:Key="Sort.Oldest">最早在前</sys:String>
+    <sys:String x:Key="Sort.Oldest.Tip">当前最早的在前面，点一下改成最新的在前面</sys:String>
+    <sys:String x:Key="Sort.Newest">最新在前</sys:String>
+    <sys:String x:Key="Sort.Newest.Tip">当前最新的在前面，点一下改成最早的在前面</sys:String>
+    <sys:String x:Key="Hidden.Show">显示隐藏项目</sys:String>
+    <sys:String x:Key="Hidden.Show.Tip">隐藏项目多半是 Windows 或软件自己用的文件，平时不用管。这个选择会记住</sys:String>
+    <sys:String x:Key="Hidden.Count">已隐藏 {0} 个项目</sys:String>
+    <sys:String x:Key="Hidden.Count.Tip">这个文件夹里还有隐藏项目，勾选“显示隐藏项目”就能看到</sys:String>
+
+    <sys:String x:Key="View.AllNotes.Title">所有备注</sys:String>
+    <sys:String x:Key="View.AllNotes.Description">你在各个文件夹写过的备注和标签都在这里。</sys:String>
+    <sys:String x:Key="View.Missing.Title">失联备注</sys:String>
+    <sys:String x:Key="View.Missing.Description">这些项目可能被移走、改名，或放在没接上的磁盘里。备注还在，重新指定位置就能接回来。</sys:String>
+    <sys:String x:Key="View.Search.Title">搜索结果</sys:String>
+    <sys:String x:Key="View.Search.Description">从所有文件夹的备注和标签中找到的项目。</sys:String>
+
+    <!-- 列表 -->
+    <sys:String x:Key="List.Name">文件与文件夹列表</sys:String>
+    <sys:String x:Key="List.Header.Item">名称与用途</sys:String>
+    <sys:String x:Key="List.Header.Note">我的备注</sys:String>
+    <sys:String x:Key="List.CountPrefix" xml:space="preserve">　共 </sys:String>
+    <sys:String x:Key="List.CountSuffix" xml:space="preserve"> 项</sys:String>
+    <sys:String x:Key="Entry.WriteNote">写备注</sys:String>
+    <sys:String x:Key="Entry.WriteNote.Tip">写备注（F2）</sys:String>
+    <sys:String x:Key="Entry.TagsOnly">只加了标签</sys:String>
+    <sys:String x:Key="Entry.Inherited">属于“{0}”</sys:String>
+    <sys:String x:Key="Entry.Probe">可能和“{0}”有关</sys:String>
+    <sys:String x:Key="Entry.Hidden">隐藏项目</sys:String>
+    <sys:String x:Key="Entry.Facts.Tip">最后修改时间。单个文件也会显示大小，文件夹不计算大小</sys:String>
+    <sys:String x:Key="Entry.Ai">AI 说明：</sys:String>
+    <sys:String x:Key="Entry.NotePrefix">我的备注：</sys:String>
+    <sys:String x:Key="Entry.MissingPath" xml:space="preserve">原来在 </sys:String>
+    <sys:String x:Key="Entry.Rebind">重新指定位置</sys:String>
+
+    <sys:String x:Key="Badge.Reparse">链接（不进入）</sys:String>
+    <sys:String x:Key="Badge.Reparse.Tip">这是通往别处的链接，DirTome 不会进去查看，但仍然可以写备注。</sys:String>
+    <sys:String x:Key="Badge.Cloud">仅在云端（不会下载）</sys:String>
+    <sys:String x:Key="Badge.Cloud.Tip">内容还在云端。DirTome 不会打开它，也不会让它开始下载。</sys:String>
+    <sys:String x:Key="Badge.Missing">找不到位置</sys:String>
+
+    <!-- 空白状态 -->
+    <sys:String x:Key="Empty.Folder.Title">这个文件夹是空的</sys:String>
+    <sys:String x:Key="Empty.Folder.Description">可以返回上一级，或从左边选另一个位置。</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Title">这里只有隐藏项目</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Description">勾选上方的“显示隐藏项目”就能看到。</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Title">还没有写过备注</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Description">从左边打开“下载”或“桌面”，选一个总想不起用途的项目，写一句话给以后的自己。</sys:String>
+    <sys:String x:Key="Empty.Missing.Title">没有失联的备注</sys:String>
+    <sys:String x:Key="Empty.Missing.Description">每一条备注都能找到对应的文件或文件夹。</sys:String>
+    <sys:String x:Key="Empty.Search.Title">找不到符合的备注</sys:String>
+    <sys:String x:Key="Empty.Search.Description">这里只搜索你写过的备注和标签。换个词试试，或清除筛选回到原来的画面。</sys:String>
+    <sys:String x:Key="Empty.ClearFilters">清除筛选</sys:String>
+
+    <!-- 右侧：标题 -->
+    <sys:String x:Key="Inspector.Splitter">调整右侧栏宽度</sys:String>
+    <sys:String x:Key="Inspector.Empty.Title">选一个项目看看</sys:String>
+    <sys:String x:Key="Inspector.Empty.Description">在这里写下它是什么、为什么留着。常见的文件夹还会附上用途说明。</sys:String>
+    <sys:String x:Key="Inspector.Folder">文件夹</sys:String>
+    <sys:String x:Key="Inspector.File">文件</sys:String>
+    <sys:String x:Key="Inspector.Missing">在原来的位置找不到这个项目了。你的备注还在，指定新位置就能接回来。</sys:String>
+
+    <!-- 右侧：我的备注 -->
+    <sys:String x:Key="Note.Heading.Text">我的备注</sys:String>
+    <sys:String x:Key="Note.Collapse">收起备注</sys:String>
+    <sys:String x:Key="Note.Save">保存备注</sys:String>
+    <sys:String x:Key="Note.Clear">清除备注</sys:String>
+    <sys:String x:Key="Note.Clear.Tip">清空这一项的个人备注和标签，不会影响 AI 说明或文件本身</sys:String>
+    <sys:String x:Key="Note.Placeholder">这是什么？为什么留着？写给以后的自己看</sys:String>
+    <sys:String x:Key="Note.SaveFailed">这次没有保存成功，你写的内容还在，请再试一次。</sys:String>
+    <sys:String x:Key="Note.Retry">重试</sys:String>
+    <sys:String x:Key="Note.Tags">标签</sys:String>
+    <sys:String x:Key="Note.CommonTags">常用标签，点一下添加或取消</sys:String>
+    <sys:String x:Key="Note.NewTag.Placeholder">自己起一个，按 Enter 添加</sys:String>
+    <sys:String x:Key="Note.NewTag.Add">添加标签</sys:String>
+    <sys:String x:Key="Note.RemoveTag">移除这个标签</sys:String>
+    <sys:String x:Key="Note.Shortcut">按 Ctrl+Enter 保存并写下一项</sys:String>
+
+    <!-- 右侧：用途说明 -->
+    <sys:String x:Key="Purpose.Heading.Text">用途说明</sys:String>
+    <sys:String x:Key="Purpose.FileOnly">自动说明只会介绍常见的文件夹，单个文件要请 AI 帮忙说明，或自己写备注。</sys:String>
+    <sys:String x:Key="Purpose.Source.Rules">来自说明数据库</sys:String>
+    <sys:String x:Key="Purpose.Source.Probe">来自本地比对</sys:String>
+    <sys:String x:Key="Purpose.Source.Ai">来自 AI 说明</sys:String>
+    <sys:String x:Key="Purpose.Source.Both">说明数据库＋AI 补充</sys:String>
+    <sys:String x:Key="Purpose.Source.Shortcut">快捷方式信息</sys:String>
+    <sys:String x:Key="Shortcut.TargetMissing">目标已不存在</sys:String>
+    <sys:String x:Key="Shortcut.Target">指向</sys:String>
+    <sys:String x:Key="Shortcut.Publisher">发布者</sys:String>
+    <sys:String x:Key="Shortcut.Description">备注说明</sys:String>
+    <sys:String x:Key="Purpose.Inherited">以下是上级文件夹的说明</sys:String>
+    <sys:String x:Key="Purpose.Details">详细说明</sys:String>
+    <sys:String x:Key="Purpose.IfDeleted">如果删掉会怎样</sys:String>
+    <sys:String x:Key="Purpose.Advice">处理建议</sys:String>
+    <sys:String x:Key="Purpose.Probe">可能的归属</sys:String>
+    <sys:String x:Key="Purpose.Probe.Publisher">发布者：</sys:String>
+    <sys:String x:Key="Purpose.Probe.install_location">和这个软件登记的安装位置相同。</sys:String>
+    <sys:String x:Key="Purpose.Probe.name_or_publisher">名称和这个已安装的软件或发布者相同。</sys:String>
+    <sys:String x:Key="Purpose.Probe.Unknown">和这台电脑上已安装的软件相符。</sys:String>
+    <sys:String x:Key="Purpose.Parent">上级文件夹</sys:String>
+    <sys:String x:Key="Parent.Whole">它是“{0}”的一部分，要处理时请把上级整个文件夹一起考虑。</sys:String>
+    <sys:String x:Key="Parent.Inside">它在“{0}”里面，说明数据库没有单独介绍这一层。</sys:String>
+
+    <!-- 右侧：AI 说明 -->
+    <sys:String x:Key="Ai.Ask.Folder">让 AI 说明这个文件夹</sys:String>
+    <sys:String x:Key="Ai.Ask.File">让 AI 说明这个文件</sys:String>
+    <sys:String x:Key="Ai.Ask.More">让 AI 补充说明</sys:String>
+    <sys:String x:Key="Ai.Ask.Tip">先让你查看、修改要问的内容，不会马上发送</sys:String>
+
+    <sys:String x:Key="Ai.Record.Heading">AI 说明</sys:String>
+    <sys:String x:Key="Ai.Record.Source">来源：</sys:String>
+    <sys:String x:Key="Ai.Record.Model">模型：</sys:String>
+    <sys:String x:Key="Ai.Record.Updated">更新时间：</sys:String>
+    <sys:String x:Key="Ai.Record.AskAgain">重新问 AI</sys:String>
+    <sys:String x:Key="Ai.Record.Remove">移除 AI 说明</sys:String>
+    <sys:String x:Key="Ai.Record.Remove.Tip">只移除这段 AI 说明，你的备注和文件都不会改变</sys:String>
+    <sys:String x:Key="Ai.Choose.Purpose">主列表显示</sys:String>
+    <sys:String x:Key="Ai.Choose.Rules">说明数据库</sys:String>
+    <sys:String x:Key="Ai.Choose.Ai">AI 说明</sys:String>
+    <sys:String x:Key="Ai.Choose.Light">指示灯来源（仅第 3 级可切换）</sys:String>
+    <sys:String x:Key="Ai.Choose.LightRules">规则判断</sys:String>
+    <sys:String x:Key="Ai.Choose.LightAi">AI 推测</sys:String>
+    <sys:String x:Key="AiSource.ManualPaste">手动粘贴</sys:String>
+    <sys:String x:Key="AiSource.OpenAiCompatible">OpenAI 兼容服务</sys:String>
+    <sys:String x:Key="AiSource.Ollama">本地 Ollama</sys:String>
+    <sys:String x:Key="AiSource.LocalAgent">本地 AI 助手</sys:String>
+
+    <sys:String x:Key="Ai.Panel.Heading">问 AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.Before">附带这个文本文件的前 </sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.After"> 行（仅本次）</sys:String>
+    <sys:String x:Key="Ai.Panel.Close">关闭提问</sys:String>
+    <sys:String x:Key="Ai.Panel.Prompt">要问的内容，可以先修改</sys:String>
+    <sys:String x:Key="Ai.Panel.Preparing">正在整理提问内容…</sys:String>
+    <sys:String x:Key="Ai.Panel.Send">发送给 AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Copy">复制提问内容</sys:String>
+    <sys:String x:Key="Ai.Panel.Thinking">AI 正在思考… 关闭提问就会取消。</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToPaste">改为手动粘贴 AI 回答</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToDirect">改用 API／Ollama 直连</sys:String>
+    <sys:String x:Key="Ai.Panel.Step1">第 1 步　复制提问，粘贴到你常用的 AI 网页</sys:String>
+    <sys:String x:Key="Ai.Panel.Step2">第 2 步　把 AI 的回答粘贴回来</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste">AI 的回答</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste.Placeholder">把 AI 的回答粘贴在这里</sys:String>
+    <sys:String x:Key="Ai.Panel.Save">保存 AI 说明</sys:String>
+
+    <!-- 右侧：判断依据 -->
+    <sys:String x:Key="Evidence.Heading">判断依据（高级）</sys:String>
+    <sys:String x:Key="Evidence.Path">完整路径</sys:String>
+    <sys:String x:Key="Evidence.RuleId">规则编号</sys:String>
+    <sys:String x:Key="Evidence.InheritedFrom">沿用上级规则</sys:String>
+    <sys:String x:Key="Evidence.RequiredBy">谁需要它</sys:String>
+    <sys:String x:Key="Evidence.UserData">有没有你的数据</sys:String>
+    <sys:String x:Key="Evidence.Recovery">没了能不能恢复</sys:String>
+    <sys:String x:Key="Evidence.ReasonCode">判断代码</sys:String>
+    <sys:String x:Key="Evidence.Conflicts">同时符合的规则</sys:String>
+    <sys:String x:Key="Evidence.Sources">参考资料</sys:String>
+
+    <sys:String x:Key="RequiredBy.system">Windows 需要它</sys:String>
+    <sys:String x:Key="RequiredBy.program">有软件需要它</sys:String>
+    <sys:String x:Key="RequiredBy.none">没有软件一定要依赖它</sys:String>
+    <sys:String x:Key="RequiredBy.Unknown">还不确定</sys:String>
+    <sys:String x:Key="UserData.true">可能有</sys:String>
+    <sys:String x:Key="UserData.false">没有</sys:String>
+    <sys:String x:Key="UserData.Unknown">还不确定</sys:String>
+    <sys:String x:Key="Recovery.automatic">会自动重新生成</sys:String>
+    <sys:String x:Key="Recovery.manual">要自己重新下载或设置</sys:String>
+    <sys:String x:Key="Recovery.impossible">无法恢复</sys:String>
+    <sys:String x:Key="Recovery.Unknown">还不确定</sys:String>
+
+    <!-- 安全指示灯 -->
+    <sys:String x:Key="Light.Red">请保留</sys:String>
+    <sys:String x:Key="Light.Yellow">要留意</sys:String>
+    <sys:String x:Key="Light.Green">会自动重建</sys:String>
+    <sys:String x:Key="Light.White">还不清楚</sys:String>
+    <sys:String x:Key="Light.AiTag">AI 推测</sys:String>
+
+    <!-- 指示灯原因 -->
+    <sys:String x:Key="Reason.HARD_PROTECTED">这是电脑的重要位置，请保持原样。</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_SYSTEM">Windows 要靠它才能正常运行。</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_PROGRAM">有软件要靠它才能正常运行。</sys:String>
+    <sys:String x:Key="Reason.USER_DATA_LOSS">里面有你的数据，没了可能找不回来。</sys:String>
+    <sys:String x:Key="Reason.INHERITED_RED_SUBTREE">上级文件夹需要保留，所以里面的内容也一起保留。</sys:String>
+    <sys:String x:Key="Reason.RECOVERABLE_USER_DATA">里面有你的数据，没了要自己动手才能恢复。</sys:String>
+    <sys:String x:Key="Reason.CONTRADICTORY_FACTS">现有资料的说法互相矛盾，请多留意。</sys:String>
+    <sys:String x:Key="Reason.MANUAL_REBUILD">里面没有你的数据，但没了要自己重新下载或设置。</sys:String>
+    <sys:String x:Key="Reason.NOT_RECOVERABLE">里面没有你的数据，但没了就无法恢复。</sys:String>
+    <sys:String x:Key="Reason.AUTO_REBUILD">里面没有你的数据，软件需要时会自己重新生成。</sys:String>
+    <sys:String x:Key="Reason.INSUFFICIENT_FACTS">目前知道的还不够，先不下判断。</sys:String>
+    <sys:String x:Key="Reason.INVALID_FACTS">这条说明的内容不完整，先不采用它的判断。</sys:String>
+    <sys:String x:Key="Reason.FAIL_CLOSED_RULE">这条说明的格式有问题，先不采用它的判断。</sys:String>
+    <sys:String x:Key="Reason.CONDITION_UNREADABLE">没有权限查看内容，无法确认说明是否适用。</sys:String>
+    <sys:String x:Key="Reason.INVALID_PATH">无法识别这个位置。</sys:String>
+    <sys:String x:Key="Reason.REPARSE_SKIPPED">这是通往别处的链接，DirTome 不会进去查看。</sys:String>
+    <sys:String x:Key="Reason.NO_RULE">自动说明还没有介绍到这个文件夹。可以让 AI 帮忙说明，或自己写备注。</sys:String>
+    <sys:String x:Key="Reason.FILE_NO_RULE">自动说明只会介绍常见的文件夹，单个文件要请 AI 帮忙说明，或自己写备注。</sys:String>
+    <sys:String x:Key="Reason.MISSING">在原来的位置找不到这个文件夹，暂时无法判断。</sys:String>
+    <sys:String x:Key="Reason.UNAVAILABLE">当前无法读取这个文件夹，暂时无法判断。</sys:String>
+    <sys:String x:Key="Reason.Unknown">目前没有足够的资料可以判断。</sys:String>
+
+    <!-- 设置 -->
+    <sys:String x:Key="Settings.Title">设置</sys:String>
+    <sys:String x:Key="Settings.Tab.General">常规与显示</sys:String>
+    <sys:String x:Key="Settings.Tab.Ai">AI 说明</sys:String>
+    <sys:String x:Key="Settings.Tab.Rules">知识库与更新</sys:String>
+    <sys:String x:Key="Settings.Tab.Advanced">高级与关于</sys:String>
+    <sys:String x:Key="Settings.Save">保存设置</sys:String>
+    <sys:String x:Key="Settings.Save.Tip">保存设置（Ctrl+S）</sys:String>
+    <sys:String x:Key="Settings.Close">关闭</sys:String>
+    <sys:String x:Key="Settings.Close.Tip">关闭（Esc）</sys:String>
+    <sys:String x:Key="Settings.Unsaved">有更改还没保存</sys:String>
+    <sys:String x:Key="Settings.Confirm">有更改还没保存，要先保存吗？</sys:String>
+    <sys:String x:Key="Settings.Confirm.Save">保存并关闭</sys:String>
+    <sys:String x:Key="Settings.Confirm.Discard">不保存</sys:String>
+    <sys:String x:Key="Settings.Confirm.Stay">继续编辑</sys:String>
+
+    <sys:String x:Key="Settings.Language.Title">界面语言</sys:String>
+    <sys:String x:Key="Settings.Language.Hint">切换显示语言及对应的内置说明数据库，保存后立即生效。</sys:String>
+    <sys:String x:Key="Settings.Language.Auto">跟随 Windows 系统语言（自动）</sys:String>
+    <sys:String x:Key="Settings.Language.ZhTw">繁體中文</sys:String>
+    <sys:String x:Key="Settings.Language.ZhCn">简体中文</sys:String>
+    <sys:String x:Key="Settings.Language.En">English</sys:String>
+
+    <sys:String x:Key="Settings.Browse.Heading">浏览与显示</sys:String>
+    <sys:String x:Key="Settings.Browse.Description">打开文件夹时，要看到哪些项目、怎么排列。</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden">显示隐藏的文件和文件夹</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden.Hint">和列表上方的“显示隐藏项目”是同一个开关。</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort">普通文件夹默认排序</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort.Hint">进入文件夹时会先这样排，随时可以在列表上方改。</sys:String>
+    <sys:String x:Key="Settings.Browse.Descending">默认改为从大到小／最新优先</sys:String>
+    <sys:String x:Key="Settings.Browse.Downloads">进入“下载”时，默认把最近修改的排在最上面</sys:String>
+
+    <sys:String x:Key="Settings.Ai.Heading">AI 说明接入</sys:String>
+    <sys:String x:Key="Settings.Ai.Description">遇到不认识的文件或文件夹时，要怎么问 AI。</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual">手动复制，无需密钥（默认）</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual.Description">复制整理好的提问，粘贴到你常用的 AI 网页，再把回答粘贴回来。不用申请任何东西。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent">本地 AI 助手（命令行工具，无需密钥）</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Description">直接调用电脑上已安装并登录的命令行助手（Antigravity、Claude Code、Codex、Gemini CLI），不用复制粘贴，也不会允许它修改文件。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Choice">要调用的本地助手</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Auto">自动检测</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Antigravity">Antigravity (agy)</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Claude">Claude Code</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Codex">Codex</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Gemini">Gemini CLI</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Hint">自动检测会依次查找 Antigravity、Claude Code、Codex 和 Gemini CLI。点下方“测试连接”可确认本机状态。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath">手动指定程序路径（选填）</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Placeholder">留空时自动查找</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Hint">如果工具装在自定义位置，可直接粘贴 .exe 或 .cmd 路径。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Pick">选择程序…</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Clear">清除</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi">OpenAI 兼容 API（自备密钥）</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.Description">用你自己申请的密钥直接提问，回答会自动保存。费用由服务商向你收取。</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama">本地 Ollama</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Description">用这台电脑上的 AI 模型回答，不用密钥。需要先自行安装并启动 Ollama。</sys:String>
+    <sys:String x:Key="Settings.Ai.BaseUrl">服务网址</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.BaseUrl.Hint">填到版本号那一段即可，例如 https://api.openai.com/v1</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.BaseUrl.Hint">没改过 Ollama 设置的话，保持 http://127.0.0.1:11434 即可</sys:String>
+    <sys:String x:Key="Settings.Ai.Model">模型名称</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Model.Hint">可以直接输入。点“测试连接”后，也能从列表中选择已下载的模型。</sys:String>
+    <sys:String x:Key="Settings.Ai.Key">API 密钥</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Saved">已安全保存在 Windows 凭据管理器中。要更换时才需要重新输入。</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear">清除已保存的密钥</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear.Tip">立即从 Windows 凭据管理器删除，不用再点保存</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Notice">密钥绝不会写入配置文件或数据库。</sys:String>
+    <sys:String x:Key="Settings.Ai.Test">测试连接</sys:String>
+    <sys:String x:Key="Settings.Ai.Testing">正在测试连接…</sys:String>
+    <sys:String x:Key="Settings.Ai.Level">AI 说明范围（三个级别）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly">第 1 级：只说明文件夹（默认）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly.Description">批量问 AI 只整理文件夹；单个文件需要时仍可手动点“问 AI”（只发送文件名）。</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames">第 2 级：文件夹和文件名称，不读取内容</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames.Description">批量问 AI 时一并整理里面的文件名称，但绝不读取任何文件内容。</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview">第 3 级：允许读取纯文本文件开头几行（自动跳过敏感文件）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview.Description">自动跳过 .env、密钥、证书、二进制文件和云端文件。直连方式（本地助手／Ollama／API）单个和批量提问都能直接附带前几行；手动复制方式为防止泄露，批量提问不带内容，仅单独问某个文件时可以勾选预览。</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines">开头读取行数（1–50）</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines.Hint">行（默认 3 行，多数文档前几行就是标题，不容易碰到敏感内容）</sys:String>
+
+    <sys:String x:Key="Settings.Rules.Heading">用途说明数据库</sys:String>
+    <sys:String x:Key="Settings.Rules.Description">常见文件夹的用途说明和安全指示灯都来自这里（规则库）。</sys:String>
+    <sys:String x:Key="Settings.Rules.State">当前状态</sys:String>
+    <sys:String x:Key="Settings.Rules.Loaded">已载入</sys:String>
+    <sys:String x:Key="Settings.Rules.NotLoaded">未载入</sys:String>
+    <sys:String x:Key="Settings.Rules.Count">说明条数</sys:String>
+    <sys:String x:Key="Settings.Rules.Revision">版本号</sys:String>
+    <sys:String x:Key="Settings.Rules.Source">读取位置</sys:String>
+    <sys:String x:Key="Settings.Rules.None">无</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom">自定义规则文件（.json.gz）</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom.Placeholder">当前使用默认的说明数据库</sys:String>
+    <sys:String x:Key="Settings.Rules.Pick">选择规则文件…</sys:String>
+    <sys:String x:Key="Settings.Rules.Reset">恢复默认</sys:String>
+    <sys:String x:Key="Settings.Rules.Reload">立即重新载入</sys:String>
+    <sys:String x:Key="Settings.Rules.Hint">“立即重新载入”会马上应用上面的选择。想让下次打开也沿用，请再点“保存设置”。</sys:String>
+    <sys:String x:Key="Settings.Rules.Update">检查并更新说明数据库</sys:String>
+    <sys:String x:Key="Settings.Rules.Updating">正在检查并验证在线更新…</sys:String>
+    <sys:String x:Key="Settings.Rules.Update.Hint">在线更新会先验证官方数字签名，通过后才会自动应用；未通过或无法验证时，现有数据不会改动。</sys:String>
+
+    <sys:String x:Key="Settings.Agent.Heading">AI 助手与命令行</sys:String>
+    <sys:String x:Key="Settings.Agent.Description">让 Codex、Claude 等 AI 助手在这台电脑上用文字命令帮你查备注、了解文件夹，并写下 AI 说明。</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli">命令行工具（dirtome.exe）</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli.Path">命令行工具位置</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill">助手技能说明（SKILL.md）</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill.Path">助手技能说明位置</sys:String>
+    <sys:String x:Key="Settings.Agent.Found">已找到</sys:String>
+    <sys:String x:Key="Settings.Agent.NotFound">未找到</sys:String>
+    <sys:String x:Key="Settings.Agent.NoPath">尚未检测到</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy">复制给助手的接入提示</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy.Tip">复制一段说明文字，粘贴到 AI 助手的对话里，它就知道怎么使用 DirTome</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenCli">打开命令行工具文件夹</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenSkill">打开技能文件夹</sys:String>
+    <sys:String x:Key="Settings.Agent.Notice">接入提示会要求助手不删除、不移动文件，未经你同意也不改个人备注。助手读到的文件名和备注，可能会发送到它所属的 AI 服务。</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt">查看接入提示内容</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt.Text">接入提示内容</sys:String>
+
+    <sys:String x:Key="Settings.Data.Heading">本地数据位置</sys:String>
+    <sys:String x:Key="Settings.Data.Description">备注、标签和 AI 说明都保存在这台电脑上。</sys:String>
+    <sys:String x:Key="Settings.Data.Folder">文件夹</sys:String>
+    <sys:String x:Key="Settings.Data.Database">数据库文件</sys:String>
+    <sys:String x:Key="Settings.Data.Open">打开文件夹</sys:String>
+    <sys:String x:Key="Settings.Notice.Heading">隐私、安全与注意事项</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders">不弄乱你的文件夹</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders.Text">备注、标签和 AI 说明都集中保存在这台电脑的 DirTome 文件夹里，不会在你浏览的地方放入隐藏文件或 desktop.ini。</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes">个人备注单独保管</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes.Text">个人备注只有你能修改；更新说明数据库或使用 AI 说明，都不会覆盖你的备注。</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai">AI 说明和比对结果仅供参考</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai.Text">AI 说明和比对出来的线索可能不准，不会影响安全指示灯，也不会自动删除或移动文件。安全指示灯只按说明数据库的规则判断。</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy">三级说明与文件隐私</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy.Text">默认只说明文件夹、不读取文件内容，也不会带上你的个人备注和标签。开启第 3 级时，系统会自动跳过 .env、密钥、证书、二进制文件和云端文件，并遮挡常见的个人信息和密钥（文件节选不会存进历史记录）；手动复制方式在批量导出时永远不带文件内容，只有单独问一个文件时才允许每次勾选预览。&#x0a;点击发送后，提问内容会交给你在这里选的 AI 服务或本地助手，数据去向以该服务为准；复制或发送前，请先确认没有不想让 AI 看到的内容。</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety">浏览与回收安全</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety.Text">不会进入指向别处的文件夹链接，也不会因为打开文件而触发 OneDrive 云端下载。移到回收站一次只处理一个项目，无法放进回收站就直接中止；系统核心文件夹一律禁止移除。</sys:String>
+
+    <!-- 批量问 AI -->
+    <sys:String x:Key="Batch.Open">批量问 AI</sys:String>
+    <sys:String x:Key="Batch.Open.Tip">把这个文件夹的内部结构导出给 AI，并把回复批量保存为各个文件的 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Open.Selected">批量问 AI（含子项目）</sys:String>
+    <sys:String x:Key="Batch.Open.Selected.Tip">把选中的文件夹和里面的项目导出给 AI，并把回复批量保存为各个文件的 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Title">批量问 AI</sys:String>
+    <sys:String x:Key="Batch.Target">正在整理的文件夹：</sys:String>
+    <sys:String x:Key="Batch.Target.Path">文件夹位置</sys:String>
+
+    <sys:String x:Key="Batch.Step1">第 1 步　把文件夹结构导出给 AI</sys:String>
+    <sys:String x:Key="Batch.Step1.Description">已自动整理好里面的项目名称。复制后粘贴到你常用的 AI，或直接交给已接入的 AI 整理。</sys:String>
+    <sys:String x:Key="Batch.SkipExplained">只整理还没有说明的项目</sys:String>
+    <sys:String x:Key="Batch.SkipExplained.Tip">已经有 AI 说明的项目不再问一次</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles">同时整理文件名称</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles.Tip">勾选后列表会刷新，并一起整理里面的单个文件</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Before">附带文本文件前 </sys:String>
+    <sys:String x:Key="Batch.IncludePreview.After"> 行（自动跳过敏感文件）</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Tip">仅直连方式且开启第 3 级时可用；自动跳过 .env、密钥、二进制文件和云端文件</sys:String>
+    <sys:String x:Key="Batch.Refresh">刷新列表</sys:String>
+    <sys:String x:Key="Batch.PrevBatch">上一批</sys:String>
+    <sys:String x:Key="Batch.NextBatch">下一批</sys:String>
+    <sys:String x:Key="Batch.Copy">复制提问内容</sys:String>
+    <sys:String x:Key="Batch.SaveAs">另存为文本文件…</sys:String>
+    <sys:String x:Key="Batch.AskDirect">直接发给 AI 整理</sys:String>
+    <sys:String x:Key="Batch.Prompt">提问内容，可以先修改</sys:String>
+    <sys:String x:Key="Batch.Prompt.Placeholder">正在整理这个文件夹中的文件和文件夹名称…</sys:String>
+
+    <sys:String x:Key="Batch.Step2">第 2 步　导入 AI 回复</sys:String>
+    <sys:String x:Key="Batch.Step2.Description">把 AI 的回复粘贴回来，先预览、确认没问题再写入。</sys:String>
+    <sys:String x:Key="Batch.Reply">AI 的回复</sys:String>
+    <sys:String x:Key="Batch.Reply.Placeholder">把 AI 返回的 JSON 或完整回复粘贴在这里，前后有其他文字也没关系</sys:String>
+    <sys:String x:Key="Batch.Load">从文件载入回复…</sys:String>
+    <sys:String x:Key="Batch.Preview">读取并预览</sys:String>
+    <sys:String x:Key="Batch.Overwrite">覆盖已有的 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Overwrite.Tip">不勾选时，已经有 AI 说明的项目会保留原内容。无论是否勾选，都不会改动你的个人备注</sys:String>
+    <sys:String x:Key="Batch.Preview.Heading">预览结果</sys:String>
+    <sys:String x:Key="Batch.Preview.SelfFolder">（当前选定的文件夹）</sys:String>
+    <sys:String x:Key="Batch.Preview.Nameless">（没有名称的项目）</sys:String>
+    <sys:String x:Key="Batch.Preview.Existing">原来的说明：</sys:String>
+    <sys:String x:Key="Batch.Status.ReadyNew">将新增</sys:String>
+    <sys:String x:Key="Batch.Status.ReadyOverwrite">将覆盖 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Status.SkippedExisting">保留原说明</sys:String>
+    <sys:String x:Key="Batch.Status.UnmatchedPath">找不到项目</sys:String>
+    <sys:String x:Key="Batch.Status.Unknown">已跳过</sys:String>
+
+    <sys:String x:Key="Batch.Busy.Export">正在整理文件夹结构…</sys:String>
+    <sys:String x:Key="Batch.Busy.Ask">正在等 AI 回复… 关闭窗口就会取消。</sys:String>
+    <sys:String x:Key="Batch.Busy.Preview">正在比对 AI 回复和文件夹里的项目…</sys:String>
+    <sys:String x:Key="Batch.Busy.Commit">正在写入 AI 说明…</sys:String>
+    <sys:String x:Key="Batch.Commit">写入 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Commit.Count">写入 {0} 条 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Commit.Done">已写入 AI 说明</sys:String>
+    <sys:String x:Key="Batch.Close">关闭</sys:String>
+    <sys:String x:Key="Batch.Close.Tip">关闭（Esc）</sys:String>
+
+    <!-- 移到回收站 -->
+    <sys:String x:Key="Recycle.Title">移到回收站</sys:String>
+    <sys:String x:Key="Recycle.Note.Heading">你为这个项目写过备注，请先确认是否还要留着</sys:String>
+    <sys:String x:Key="Recycle.Cloud">这个位置在云同步文件夹里，移到回收站后，其他设备上的文件也可能一起消失。</sys:String>
+    <sys:String x:Key="Recycle.Program">这看起来是已安装软件的程序文件，直接移除可能导致软件异常，建议改用 Windows 卸载。</sys:String>
+    <sys:String x:Key="Recycle.Item">要移走的项目</sys:String>
+    <sys:String x:Key="Recycle.Path">完整路径</sys:String>
+    <sys:String x:Key="Recycle.Red">这个项目建议保留。移走后可能让电脑或软件出问题，或丢失找不回来的数据。</sys:String>
+    <sys:String x:Key="Recycle.NoInfo">说明数据库没有写移走它会有什么影响，请先确认你认识这个项目。</sys:String>
+    <sys:String x:Key="Recycle.Promise">只会移到 Windows 回收站；如果这个磁盘不支持回收站，DirTome 会自动停止，不会永久删除。</sys:String>
+    <sys:String x:Key="Recycle.Uninstall">打开系统卸载</sys:String>
+    <sys:String x:Key="Recycle.Confirm">移到回收站</sys:String>
+    <sys:String x:Key="Recycle.Cancel">取消</sys:String>
+    <sys:String x:Key="Recycle.Busy">正在移到回收站，请稍候…</sys:String>
+
+    <!-- 资源管理器常用操作 -->
+    <sys:String x:Key="Path.Back">后退（Alt+←）</sys:String>
+    <sys:String x:Key="Path.Forward">前进（Alt+→）</sys:String>
+    <sys:String x:Key="Filter.Placeholder">筛选此文件夹…</sys:String>
+    <sys:String x:Key="Filter.Tip">只看名称符合的项目（Ctrl+F）</sys:String>
+    <sys:String x:Key="Filter.Clear">清除筛选</sys:String>
+    <sys:String x:Key="Folder.New">新建文件夹</sys:String>
+    <sys:String x:Key="Folder.New.Tip">新建文件夹（Ctrl+Shift+N）</sys:String>
+    <sys:String x:Key="Folder.New.DefaultName">新建文件夹</sys:String>
+    <sys:String x:Key="Menu.Open">打开</sys:String>
+    <sys:String x:Key="Menu.ShowInExplorer">在资源管理器中显示</sys:String>
+    <sys:String x:Key="Menu.WriteNote">写备注（F2）</sys:String>
+    <sys:String x:Key="Menu.Rename">重命名</sys:String>
+    <sys:String x:Key="Menu.CopyPath">复制路径（Ctrl+Shift+C）</sys:String>
+    <sys:String x:Key="Menu.Recycle">移到回收站（Delete）</sys:String>
+    <sys:String x:Key="NamePrompt.Label">名称</sys:String>
+    <sys:String x:Key="NamePrompt.Confirm">确定</sys:String>
+    <sys:String x:Key="NamePrompt.Cancel">取消</sys:String>
+    <sys:String x:Key="Empty.Filter.Title">没有符合的项目</sys:String>
+    <sys:String x:Key="Empty.Filter.Description">换个词试试，或清除筛选查看全部项目。</sys:String>
+    <sys:String x:Key="Shell.OpenFile.Failed">无法直接打开这个文件，请刷新后再试。</sys:String>
+    <sys:String x:Key="Shell.OpenLocation.Failed">无法打开这个位置。</sys:String>
+    <sys:String x:Key="Shell.OpenSource.HttpsOnly">仅支持 HTTPS 来源链接。</sys:String>
+    <sys:String x:Key="Inspector.OriginalName">原名：{0}</sys:String>
+    <sys:String x:Key="Settings.Browse.ListDescriptions">显示列表中的用途介绍</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes">显示列表中的个人备注</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes.Hint">“所有备注”、“失联备注”和搜索结果仍会显示备注。</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">需切换为中文界面并加载中文说明规则包后才能开启趣味模式。</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames">纯中文文件夹／常见文件显示（趣味模式）</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.Hint">常见文件夹与文件在画面上改用中文别名，原名和说明照样保留；只改画面显示，绝不会动到硬盘上的真实文件名。</sys:String>
+</ResourceDictionary>

@@ -3,6 +3,7 @@ using DirTome.Core.Rules;
 using DirTome.Core.Storage;
 using DirTome.Core.Win32;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Services;
 
@@ -59,7 +60,7 @@ public sealed class FolderBrowserService
         {
             var path = NormalizePath(rawPath);
             if (path == null || Win32FileMetadata.Read(path) is not { CanEnter: true })
-                throw new IOException("無法進入此資料夾。請確認位置、權限或雲端檔案狀態。");
+                throw new IOException(AppLocale.Pick("無法進入此資料夾。請確認位置、權限或雲端檔案狀態。", "无法进入此文件夹。请确认位置、权限或云端文件状态。", "Cannot open this folder. Check the location, your permissions, or its cloud status."));
             var entries = new List<(string Path, FileMetadata Info, DateTimeOffset? ModifiedUtc, long? FileSize)>();
             foreach (var entry in new DirectoryInfo(path).EnumerateFileSystemInfos())
             {

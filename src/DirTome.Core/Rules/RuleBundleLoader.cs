@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DirTome.Core.Win32;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Rules;
 
@@ -15,36 +16,47 @@ public sealed record Rule(string Id, string AppliesTo, MatchSpec Match, bool Sto
     RuleText Text, IReadOnlyList<string> Sources, string ContentHash, bool DisabledFailClosed);
 
 public sealed record RuleBundleLoadResult(IReadOnlyList<Rule> Rules, string? SourcePath,
-    int? Revision, bool IsLoaded, string? ErrorMessage);
+    int? Revision, bool IsLoaded, string? ErrorMessage)
+{
+    public bool HasChineseRules => IsLoaded && Rules.Any(r => r.Text.Locale.StartsWith("zh", StringComparison.OrdinalIgnoreCase));
+}
 
 public static class RuleBundleLoader
 {
     public const string FileName = "rules.windows.zh-TW.v1.json.gz";
+
+    public static string FileNameForLocale(string locale) => locale is AppLocale.ZhCn or AppLocale.En
+        ? $"rules.windows.{locale}.v1.json.gz" : FileName;
     private const int MaxCompressed = 8 * 1024 * 1024, MaxRaw = 64 * 1024 * 1024;
 
     public static IReadOnlyList<Rule> LoadDefault() => LoadDefaultWithInfo().Rules;
 
-    public static RuleBundleLoadResult LoadDefaultWithInfo(string? customPath = null)
+    public static RuleBundleLoadResult LoadDefaultWithInfo(string? customPath = null, string? locale = null)
     {
         string? warning = null;
         if (!string.IsNullOrWhiteSpace(customPath))
         {
             if (TryLoad(customPath) is { } custom) return custom;
-            warning = "找不到自訂規則檔，已改找預設規則。";
+            warning = AppLocale.Pick("找不到自訂規則檔，已改找預設規則。", "找不到自定义规则文件，已改用默认规则。", "Custom rules file not found; using the default rules instead. ");
         }
+        locale ??= AppLocale.PreferredRuleLocale;
+        var names = new List<string> { FileNameForLocale(locale) };
+        if (names[0] != FileName) names.Add(FileName);
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var paths = new List<string>();
-        if (Path.IsPathFullyQualified(local)) paths.Add(Path.Combine(local, "DirTome", "rules", FileName));
-        paths.Add(Path.Combine(AppContext.BaseDirectory, "rules", FileName));
+        var folders = new List<string>();
+        if (Path.IsPathFullyQualified(local)) folders.Add(Path.Combine(local, "DirTome", "rules"));
+        folders.Add(Path.Combine(AppContext.BaseDirectory, "rules"));
 #if DEBUG
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             if (!File.Exists(Path.Combine(dir.FullName, "DirTome.sln"))) continue;
-            paths.Add(Path.Combine(dir.FullName, "..", "dirtome", "dist", FileName));
-            paths.Add(Path.Combine(dir.FullName, "..", "folderatlas-rules", "dist", FileName));
+            folders.Add(Path.Combine(dir.FullName, "..", "dirtome", "dist"));
+            folders.Add(Path.Combine(dir.FullName, "..", "folderatlas-rules", "dist"));
             break;
         }
 #endif
+        // Every folder is searched for the requested language before falling back.
+        var paths = names.SelectMany(name => folders.Select(folder => Path.Combine(folder, name)));
         RuleBundleLoadResult? failure = null;
         foreach (var path in paths)
         {
@@ -53,7 +65,7 @@ public static class RuleBundleLoader
             if (result.IsLoaded) return result with { ErrorMessage = warning ?? failure?.ErrorMessage };
             failure ??= result;
         }
-        return failure ?? new([], customPath, null, false, warning + "找不到預設規則檔。");
+        return failure ?? new([], customPath, null, false, warning + AppLocale.Pick("找不到預設規則檔。", "找不到默认规则文件。", "No default rules file was found."));
     }
 
     // Only a missing file permits falling back from a custom source.
@@ -65,13 +77,13 @@ public static class RuleBundleLoader
             var info = Win32FileMetadata.Read(path, out var missing);
             if (missing) return null;
             if (info is not { IsReparsePoint: false, IsCloudPlaceholder: false, IsDirectory: false })
-                return new([], path, null, false, "請選擇可讀取的本機規則檔，避開連結和僅限線上的檔案。");
+                return new([], path, null, false, AppLocale.Pick("請選擇可讀取的本機規則檔，避開連結和僅限線上的檔案。", "请选择可读取的本机规则文件，避开链接和仅限在线的文件。", "Choose a readable local rules file, not a link or an online-only file."));
             return ReadGzip(path);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException)
         {
-            return new([], path, null, false, $"無法載入規則檔「{Path.GetFileName(path)}」，請確認檔案格式與讀取權限。");
+            return new([], path, null, false, AppLocale.Pick($"無法載入規則檔「{Path.GetFileName(path)}」，請確認檔案格式與讀取權限。", $"无法加载规则文件“{Path.GetFileName(path)}”，请确认文件格式和读取权限。", $"Could not load the rules file \"{Path.GetFileName(path)}\". Check its format and permissions."));
         }
     }
 
@@ -87,7 +99,7 @@ public static class RuleBundleLoader
 
     internal static RuleBundleLoadResult ReadGzip(Stream input, string path)
     {
-        if (input.Length is < 18 or > MaxCompressed) throw new InvalidDataException("規則包大小不符。");
+        if (input.Length is < 18 or > MaxCompressed) throw new InvalidDataException(AppLocale.Pick("規則包大小不符。", "规则包大小不符。", "The rule pack size is invalid."));
         Span<byte> trailer = stackalloc byte[4];
         input.Seek(-4, SeekOrigin.End);
         input.ReadExactly(trailer);
@@ -98,11 +110,11 @@ public static class RuleBundleLoader
         int read;
         while ((read = gzip.Read(buffer)) > 0)
         {
-            if (output.Length + read > MaxRaw) throw new InvalidDataException("規則包解壓後超過上限。");
+            if (output.Length + read > MaxRaw) throw new InvalidDataException(AppLocale.Pick("規則包解壓後超過上限。", "规则包解压后超过上限。", "The rule pack is too large when unpacked."));
             output.Write(buffer, 0, read);
         }
         if (output.Length != BinaryPrimitives.ReadUInt32LittleEndian(trailer))
-            throw new InvalidDataException("規則包不完整。");
+            throw new InvalidDataException(AppLocale.Pick("規則包不完整。", "规则包不完整。", "The rule pack is incomplete."));
         output.Position = 0;
         using var document = JsonDocument.Parse(output);
         var rules = Load(document.RootElement);
@@ -124,7 +136,7 @@ public static class RuleBundleLoader
         if (schema.ValueKind != JsonValueKind.Number || !schema.TryGetInt32(out var version) || version != 1
             || Get(bundle, "platform").ValueKind != JsonValueKind.Undefined && Str(bundle, "platform") != "windows"
             || rules.ValueKind != JsonValueKind.Array || Duplicate(bundle, "rules"))
-            throw new InvalidDataException("不支援的規則包格式。");
+            throw new InvalidDataException(AppLocale.Pick("不支援的規則包格式。", "不支持的规则包格式。", "Unsupported rule pack format."));
         return rules.EnumerateArray().Select(r => ParseRule(r, Str(bundle, "locale"))).ToArray();
     }
 
@@ -133,7 +145,7 @@ public static class RuleBundleLoader
         var match = Get(raw, "match");
         if (!Strings(match, "paths", out var paths) || paths.Length == 0 || !paths.All(ValidPattern)
             || Duplicate(raw, "match") || Duplicate(match, "paths"))
-            throw new InvalidDataException("無法判讀規則的比對路徑。");
+            throw new InvalidDataException(AppLocale.Pick("無法判讀規則的比對路徑。", "无法识别规则的匹配路径。", "A rule has a match path that cannot be read."));
 
         var id = Str(raw, "id");
         var applies = Get(raw, "applies_to").ValueKind == JsonValueKind.Undefined ? "self" : Str(raw, "applies_to");

@@ -1,0 +1,493 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Startup -->
+    <sys:String x:Key="App.Title">DirTome</sys:String>
+    <sys:String x:Key="App.Loading">Getting your folders and notes ready…</sys:String>
+    <sys:String x:Key="App.LoadFailed">DirTome couldn't open this time. Close the window and try again.</sys:String>
+    <sys:String x:Key="App.LoadFailedTitle">Couldn't load DirTome</sys:String>
+    <sys:String x:Key="App.UnsavedTitle">Note not saved yet</sys:String>
+
+    <!-- Sidebar -->
+    <sys:String x:Key="Nav.Personal">My files</sys:String>
+    <sys:String x:Key="Nav.Software">App data</sys:String>
+    <sys:String x:Key="Nav.Notes">My notes</sys:String>
+    <sys:String x:Key="Nav.Tags">My tags</sys:String>
+    <sys:String x:Key="Nav.PickFolder">Choose folder…</sys:String>
+    <sys:String x:Key="Nav.PickFolder.Tip">Open any folder for a look. It won't stay in the sidebar</sys:String>
+    <sys:String x:Key="Nav.AddPinned">Pin a folder…</sys:String>
+    <sys:String x:Key="Nav.AddPinned.Tip">Pick a folder you use often, keep it here, and open it now</sys:String>
+    <sys:String x:Key="Nav.Unpin">Remove from sidebar</sys:String>
+    <sys:String x:Key="Nav.Unpin.Tip">Only removes it from this list. The folder and its notes stay</sys:String>
+    <sys:String x:Key="Nav.AllNotes">All notes</sys:String>
+    <sys:String x:Key="Nav.MissingNotes">Lost notes</sys:String>
+    <sys:String x:Key="Nav.MissingNotes.Tip">Notes whose files were moved or renamed</sys:String>
+    <sys:String x:Key="Nav.Tags.Empty">No tags yet. Add one while writing a note and it shows up here.</sys:String>
+    <sys:String x:Key="Nav.Tags.Tip">Click to show only this tag. Click again to clear</sys:String>
+    <sys:String x:Key="Nav.Settings">Settings</sys:String>
+    <sys:String x:Key="Nav.Settings.Tip">Browsing, AI explanations, folder guide and where data is saved (Ctrl+,)</sys:String>
+    <sys:String x:Key="Nav.Splitter">Resize sidebar</sys:String>
+
+    <!-- Search -->
+    <sys:String x:Key="Search.Placeholder">Search your notes and tags</sys:String>
+    <sys:String x:Key="Search.Clear">Clear search</sys:String>
+    <sys:String x:Key="Search.TagPrefix">Tag: </sys:String>
+    <sys:String x:Key="Search.ClearTag">Clear tag filter</sys:String>
+
+    <!-- Path bar -->
+    <sys:String x:Key="Path.Up">Up one level (Alt+↑)</sys:String>
+    <sys:String x:Key="Path.Refresh">Refresh (F5)</sys:String>
+    <sys:String x:Key="Path.OpenExplorer">Open in Explorer</sys:String>
+    <sys:String x:Key="Path.Field.Tip">Click an empty spot to type or paste a path</sys:String>
+    <sys:String x:Key="Path.Edit">Edit path</sys:String>
+    <sys:String x:Key="Path.Edit.Tip">Edit or paste a path (Ctrl+L)</sys:String>
+    <sys:String x:Key="Path.Input.Placeholder">Type or paste a folder or file path, then press Enter</sys:String>
+    <sys:String x:Key="Path.Go">Go</sys:String>
+    <sys:String x:Key="Path.Go.Tip">Go to this path (Enter)</sys:String>
+    <sys:String x:Key="Path.Pin">Pin to sidebar</sys:String>
+    <sys:String x:Key="Path.Pin.Tip">Keep this folder in the sidebar for one-click access</sys:String>
+    <sys:String x:Key="Path.Pinned">Pinned (click to unpin)</sys:String>
+    <sys:String x:Key="Path.Pinned.Tip">Removes it from the sidebar only. The folder and its notes stay</sys:String>
+
+    <!-- Sorting and hidden items -->
+    <sys:String x:Key="Sort.Name">Name</sys:String>
+    <sys:String x:Key="Sort.Name.Tip">Sort by name. Click again to reverse</sys:String>
+    <sys:String x:Key="Sort.Modified">Date modified</sys:String>
+    <sys:String x:Key="Sort.Modified.Tip">Sort by last change. Click again to reverse</sys:String>
+    <sys:String x:Key="Sort.Size">Size</sys:String>
+    <sys:String x:Key="Sort.Size.Tip">Sort by file size. Click again to reverse. Folder sizes aren't calculated, so folders stay first</sys:String>
+    <sys:String x:Key="Sort.Type">Type</sys:String>
+    <sys:String x:Key="Sort.Type.Tip">Group files of the same type. Click again to reverse</sys:String>
+    <sys:String x:Key="Sort.Current">Current sort order</sys:String>
+    <sys:String x:Key="Sort.Ascending">Ascending</sys:String>
+    <sys:String x:Key="Sort.Ascending.Tip">Ascending now. Click for descending</sys:String>
+    <sys:String x:Key="Sort.Descending">Descending</sys:String>
+    <sys:String x:Key="Sort.Descending.Tip">Descending now. Click for ascending</sys:String>
+    <sys:String x:Key="Sort.Oldest">Oldest first</sys:String>
+    <sys:String x:Key="Sort.Oldest.Tip">Oldest first now. Click for newest first</sys:String>
+    <sys:String x:Key="Sort.Newest">Newest first</sys:String>
+    <sys:String x:Key="Sort.Newest.Tip">Newest first now. Click for oldest first</sys:String>
+    <sys:String x:Key="Hidden.Show">Show hidden items</sys:String>
+    <sys:String x:Key="Hidden.Show.Tip">Hidden items are mostly used by Windows or apps, so you can usually ignore them. This choice is remembered</sys:String>
+    <sys:String x:Key="Hidden.Count">Hidden items: {0}</sys:String>
+    <sys:String x:Key="Hidden.Count.Tip">This folder has hidden items. Turn on "Show hidden items" to see them</sys:String>
+
+    <sys:String x:Key="View.AllNotes.Title">All notes</sys:String>
+    <sys:String x:Key="View.AllNotes.Description">Every note and tag you've added, from all folders.</sys:String>
+    <sys:String x:Key="View.Missing.Title">Lost notes</sys:String>
+    <sys:String x:Key="View.Missing.Description">These items may have been moved or renamed, or are on a drive that isn't connected. Your notes are safe. Choose the new location to reconnect them.</sys:String>
+    <sys:String x:Key="View.Search.Title">Search results</sys:String>
+    <sys:String x:Key="View.Search.Description">Matches from your notes and tags in all folders.</sys:String>
+
+    <!-- List -->
+    <sys:String x:Key="List.Name">Files and folders</sys:String>
+    <sys:String x:Key="List.Header.Item">Name and purpose</sys:String>
+    <sys:String x:Key="List.Header.Note">My note</sys:String>
+    <sys:String x:Key="List.CountPrefix" xml:space="preserve">　Items: </sys:String>
+    <x:Static x:Key="List.CountSuffix" Member="sys:String.Empty" />
+    <sys:String x:Key="Entry.WriteNote">Add Note</sys:String>
+    <sys:String x:Key="Entry.WriteNote.Tip">Add a note (F2)</sys:String>
+    <sys:String x:Key="Entry.TagsOnly">Tags only</sys:String>
+    <sys:String x:Key="Entry.Inherited">Part of "{0}"</sys:String>
+    <sys:String x:Key="Entry.Probe">May be related to "{0}"</sys:String>
+    <sys:String x:Key="Entry.Hidden">Hidden item</sys:String>
+    <sys:String x:Key="Entry.Facts.Tip">Last modified. Files also show their size; folder sizes aren't calculated</sys:String>
+    <sys:String x:Key="Entry.Ai">AI: </sys:String>
+    <sys:String x:Key="Entry.NotePrefix">My note: </sys:String>
+    <sys:String x:Key="Entry.MissingPath" xml:space="preserve">Was in </sys:String>
+    <sys:String x:Key="Entry.Rebind">Choose new location</sys:String>
+
+    <sys:String x:Key="Badge.Reparse">Link (not opened)</sys:String>
+    <sys:String x:Key="Badge.Reparse.Tip">This link points somewhere else, so DirTome won't go into it. You can still add a note.</sys:String>
+    <sys:String x:Key="Badge.Cloud">Online only (not downloaded)</sys:String>
+    <sys:String x:Key="Badge.Cloud.Tip">This is still in the cloud. DirTome won't open it or start a download.</sys:String>
+    <sys:String x:Key="Badge.Missing">Not found</sys:String>
+
+    <!-- Empty states -->
+    <sys:String x:Key="Empty.Folder.Title">This folder is empty</sys:String>
+    <sys:String x:Key="Empty.Folder.Description">Go up one level, or pick another place on the left.</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Title">Only hidden items here</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Description">Turn on "Show hidden items" above to see them.</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Title">No notes yet</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Description">Open Downloads or Desktop on the left, pick something you often forget about, and leave a line for your future self.</sys:String>
+    <sys:String x:Key="Empty.Missing.Title">No lost notes</sys:String>
+    <sys:String x:Key="Empty.Missing.Description">Every note still has its file or folder.</sys:String>
+    <sys:String x:Key="Empty.Search.Title">No matching notes</sys:String>
+    <sys:String x:Key="Empty.Search.Description">Search only looks at your notes and tags. Try another word, or clear the filters to go back.</sys:String>
+    <sys:String x:Key="Empty.ClearFilters">Clear filters</sys:String>
+
+    <!-- Details pane: title -->
+    <sys:String x:Key="Inspector.Splitter">Resize details pane</sys:String>
+    <sys:String x:Key="Inspector.Empty.Title">Select an item</sys:String>
+    <sys:String x:Key="Inspector.Empty.Description">Write down what it is and why you're keeping it. Common folders also come with an explanation.</sys:String>
+    <sys:String x:Key="Inspector.Folder">Folder</sys:String>
+    <sys:String x:Key="Inspector.File">File</sys:String>
+    <sys:String x:Key="Inspector.Missing">This item is no longer where it was. Your note is safe. Choose the new location to reconnect it.</sys:String>
+
+    <!-- Details pane: my note -->
+    <sys:String x:Key="Note.Heading.Text">My note</sys:String>
+    <sys:String x:Key="Note.Collapse">Hide note</sys:String>
+    <sys:String x:Key="Note.Save">Save Note</sys:String>
+    <sys:String x:Key="Note.Clear">Clear Note</sys:String>
+    <sys:String x:Key="Note.Clear.Tip">Clears your note and tags for this item. The AI explanation and the file aren't affected</sys:String>
+    <sys:String x:Key="Note.Placeholder">What is this? Why keep it? A note for your future self</sys:String>
+    <sys:String x:Key="Note.SaveFailed">That didn't save. Your text is still here, so please try again.</sys:String>
+    <sys:String x:Key="Note.Retry">Try again</sys:String>
+    <sys:String x:Key="Note.Tags">Tags</sys:String>
+    <sys:String x:Key="Note.CommonTags">Common tags. Click to add or remove</sys:String>
+    <sys:String x:Key="Note.NewTag.Placeholder">New tag, then press Enter</sys:String>
+    <sys:String x:Key="Note.NewTag.Add">Add tag</sys:String>
+    <sys:String x:Key="Note.RemoveTag">Remove this tag</sys:String>
+    <sys:String x:Key="Note.Shortcut">Ctrl+Enter saves and moves to the next item</sys:String>
+
+    <!-- Details pane: explanation -->
+    <sys:String x:Key="Purpose.Heading.Text">What it's for</sys:String>
+    <sys:String x:Key="Purpose.FileOnly">Built-in explanations only cover common folders. For a single file, ask AI or write your own note.</sys:String>
+    <sys:String x:Key="Purpose.Source.Rules">From the folder guide</sys:String>
+    <sys:String x:Key="Purpose.Source.Probe">Matched on this PC</sys:String>
+    <sys:String x:Key="Purpose.Source.Ai">From AI</sys:String>
+    <sys:String x:Key="Purpose.Source.Both">Folder guide + AI</sys:String>
+    <sys:String x:Key="Purpose.Source.Shortcut">Shortcut details</sys:String>
+    <sys:String x:Key="Shortcut.TargetMissing">Target no longer exists</sys:String>
+    <sys:String x:Key="Shortcut.Target">Points to</sys:String>
+    <sys:String x:Key="Shortcut.Publisher">Publisher</sys:String>
+    <sys:String x:Key="Shortcut.Description">Comment</sys:String>
+    <sys:String x:Key="Purpose.Inherited">This explains the parent folder</sys:String>
+    <sys:String x:Key="Purpose.Details">Details</sys:String>
+    <sys:String x:Key="Purpose.IfDeleted">If you delete it</sys:String>
+    <sys:String x:Key="Purpose.Advice">What we suggest</sys:String>
+    <sys:String x:Key="Purpose.Probe">May belong to</sys:String>
+    <sys:String x:Key="Purpose.Probe.Publisher">Publisher: </sys:String>
+    <sys:String x:Key="Purpose.Probe.install_location">This is where the app says it's installed.</sys:String>
+    <sys:String x:Key="Purpose.Probe.name_or_publisher">The name matches this installed app or its publisher.</sys:String>
+    <sys:String x:Key="Purpose.Probe.Unknown">Matches an app installed on this PC.</sys:String>
+    <sys:String x:Key="Purpose.Parent">Parent folder</sys:String>
+    <sys:String x:Key="Parent.Whole">It's part of "{0}". Treat that whole folder as one unit.</sys:String>
+    <sys:String x:Key="Parent.Inside">It's inside "{0}". The folder guide has nothing specific about this level.</sys:String>
+
+    <!-- Details pane: AI -->
+    <sys:String x:Key="Ai.Ask.Folder">Ask AI about this folder</sys:String>
+    <sys:String x:Key="Ai.Ask.File">Ask AI about this file</sys:String>
+    <sys:String x:Key="Ai.Ask.More">Ask AI for more</sys:String>
+    <sys:String x:Key="Ai.Ask.Tip">You can review and edit the question first. Nothing is sent yet</sys:String>
+
+    <sys:String x:Key="Ai.Record.Heading">AI explanation</sys:String>
+    <sys:String x:Key="Ai.Record.Source">Source: </sys:String>
+    <sys:String x:Key="Ai.Record.Model">Model: </sys:String>
+    <sys:String x:Key="Ai.Record.Updated">Updated: </sys:String>
+    <sys:String x:Key="Ai.Record.AskAgain">Ask again</sys:String>
+    <sys:String x:Key="Ai.Record.Remove">Remove</sys:String>
+    <sys:String x:Key="Ai.Record.Remove.Tip">Removes only this AI explanation. Your note and file don't change</sys:String>
+    <sys:String x:Key="Ai.Choose.Purpose">Show in main list</sys:String>
+    <sys:String x:Key="Ai.Choose.Rules">Folder guide</sys:String>
+    <sys:String x:Key="Ai.Choose.Ai">AI explanation</sys:String>
+    <sys:String x:Key="Ai.Choose.Light">Safety light source (Level 3 only)</sys:String>
+    <sys:String x:Key="Ai.Choose.LightRules">Folder guide</sys:String>
+    <sys:String x:Key="Ai.Choose.LightAi">AI guess</sys:String>
+    <sys:String x:Key="AiSource.ManualPaste">Pasted by you</sys:String>
+    <sys:String x:Key="AiSource.OpenAiCompatible">OpenAI-compatible service</sys:String>
+    <sys:String x:Key="AiSource.Ollama">Ollama on this PC</sys:String>
+    <sys:String x:Key="AiSource.LocalAgent">AI assistant on this PC</sys:String>
+
+    <sys:String x:Key="Ai.Panel.Heading">Ask AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.Before">Include the first </sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.After"> lines of this text file (this time only)</sys:String>
+    <sys:String x:Key="Ai.Panel.Close">Close</sys:String>
+    <sys:String x:Key="Ai.Panel.Prompt">Your question (you can edit it)</sys:String>
+    <sys:String x:Key="Ai.Panel.Preparing">Preparing your question…</sys:String>
+    <sys:String x:Key="Ai.Panel.Send">Send to AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Copy">Copy question</sys:String>
+    <sys:String x:Key="Ai.Panel.Thinking">AI is thinking… Close this panel to cancel.</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToPaste">Paste an answer instead</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToDirect">Connect directly (API / Ollama)</sys:String>
+    <sys:String x:Key="Ai.Panel.Step1">Step 1: Copy the question into your AI website</sys:String>
+    <sys:String x:Key="Ai.Panel.Step2">Step 2: Paste the AI's answer back here</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste">AI's answer</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste.Placeholder">Paste the AI's answer here</sys:String>
+    <sys:String x:Key="Ai.Panel.Save">Save answer</sys:String>
+
+    <!-- Details pane: evidence -->
+    <sys:String x:Key="Evidence.Heading">Why this rating (advanced)</sys:String>
+    <sys:String x:Key="Evidence.Path">Full path</sys:String>
+    <sys:String x:Key="Evidence.RuleId">Rule ID</sys:String>
+    <sys:String x:Key="Evidence.InheritedFrom">Rule from parent folder</sys:String>
+    <sys:String x:Key="Evidence.RequiredBy">Who needs it</sys:String>
+    <sys:String x:Key="Evidence.UserData">Holds your data?</sys:String>
+    <sys:String x:Key="Evidence.Recovery">Can you get it back?</sys:String>
+    <sys:String x:Key="Evidence.ReasonCode">Reason code</sys:String>
+    <sys:String x:Key="Evidence.Conflicts">Other matching rules</sys:String>
+    <sys:String x:Key="Evidence.Sources">References</sys:String>
+
+    <sys:String x:Key="RequiredBy.system">Windows needs it</sys:String>
+    <sys:String x:Key="RequiredBy.program">An app needs it</sys:String>
+    <sys:String x:Key="RequiredBy.none">No app strictly needs it</sys:String>
+    <sys:String x:Key="RequiredBy.Unknown">Not sure yet</sys:String>
+    <sys:String x:Key="UserData.true">Possibly</sys:String>
+    <sys:String x:Key="UserData.false">No</sys:String>
+    <sys:String x:Key="UserData.Unknown">Not sure yet</sys:String>
+    <sys:String x:Key="Recovery.automatic">Recreated automatically</sys:String>
+    <sys:String x:Key="Recovery.manual">You'd need to download or set it up again</sys:String>
+    <sys:String x:Key="Recovery.impossible">Can't be recovered</sys:String>
+    <sys:String x:Key="Recovery.Unknown">Not sure yet</sys:String>
+
+    <!-- Safety lights -->
+    <sys:String x:Key="Light.Red">Keep</sys:String>
+    <sys:String x:Key="Light.Yellow">Be careful</sys:String>
+    <sys:String x:Key="Light.Green">Rebuilds itself</sys:String>
+    <sys:String x:Key="Light.White">Not sure</sys:String>
+    <sys:String x:Key="Light.AiTag">AI guess</sys:String>
+
+    <!-- Safety light reasons -->
+    <sys:String x:Key="Reason.HARD_PROTECTED">This is an important part of your PC. Leave it as it is.</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_SYSTEM">Windows needs this to work properly.</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_PROGRAM">An app needs this to run properly.</sys:String>
+    <sys:String x:Key="Reason.USER_DATA_LOSS">It holds your data, which may be gone for good if removed.</sys:String>
+    <sys:String x:Key="Reason.INHERITED_RED_SUBTREE">The parent folder should be kept, so keep what's inside too.</sys:String>
+    <sys:String x:Key="Reason.RECOVERABLE_USER_DATA">It holds your data. Getting it back would take some work.</sys:String>
+    <sys:String x:Key="Reason.CONTRADICTORY_FACTS">The information about this disagrees, so take extra care.</sys:String>
+    <sys:String x:Key="Reason.MANUAL_REBUILD">None of your data is here, but you'd need to download or set it up again.</sys:String>
+    <sys:String x:Key="Reason.NOT_RECOVERABLE">None of your data is here, but it can't be recovered once removed.</sys:String>
+    <sys:String x:Key="Reason.AUTO_REBUILD">None of your data is here. The app recreates it when needed.</sys:String>
+    <sys:String x:Key="Reason.INSUFFICIENT_FACTS">Not enough is known yet to give a rating.</sys:String>
+    <sys:String x:Key="Reason.INVALID_FACTS">This explanation is incomplete, so its rating isn't used.</sys:String>
+    <sys:String x:Key="Reason.FAIL_CLOSED_RULE">This explanation has a formatting problem, so its rating isn't used.</sys:String>
+    <sys:String x:Key="Reason.CONDITION_UNREADABLE">No permission to look inside, so we can't tell if the explanation applies.</sys:String>
+    <sys:String x:Key="Reason.INVALID_PATH">This location isn't recognized.</sys:String>
+    <sys:String x:Key="Reason.REPARSE_SKIPPED">This link points somewhere else, so DirTome won't go into it.</sys:String>
+    <sys:String x:Key="Reason.NO_RULE">No built-in explanation for this folder yet. Ask AI or write your own note.</sys:String>
+    <sys:String x:Key="Reason.FILE_NO_RULE">Built-in explanations only cover common folders. For a single file, ask AI or write your own note.</sys:String>
+    <sys:String x:Key="Reason.MISSING">This folder is no longer where it was, so there's no rating for now.</sys:String>
+    <sys:String x:Key="Reason.UNAVAILABLE">This folder can't be read right now, so there's no rating for now.</sys:String>
+    <sys:String x:Key="Reason.Unknown">There isn't enough information to give a rating.</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Settings.Title">Settings</sys:String>
+    <sys:String x:Key="Settings.Tab.General">General</sys:String>
+    <sys:String x:Key="Settings.Tab.Ai">AI explanations</sys:String>
+    <sys:String x:Key="Settings.Tab.Rules">Guide &amp; updates</sys:String>
+    <sys:String x:Key="Settings.Tab.Advanced">Advanced &amp; about</sys:String>
+    <sys:String x:Key="Settings.Save">Save</sys:String>
+    <sys:String x:Key="Settings.Save.Tip">Save settings (Ctrl+S)</sys:String>
+    <sys:String x:Key="Settings.Close">Close</sys:String>
+    <sys:String x:Key="Settings.Close.Tip">Close (Esc)</sys:String>
+    <sys:String x:Key="Settings.Unsaved">Unsaved changes</sys:String>
+    <sys:String x:Key="Settings.Confirm">You have unsaved changes. Save them first?</sys:String>
+    <sys:String x:Key="Settings.Confirm.Save">Save and close</sys:String>
+    <sys:String x:Key="Settings.Confirm.Discard">Don't save</sys:String>
+    <sys:String x:Key="Settings.Confirm.Stay">Keep editing</sys:String>
+
+    <sys:String x:Key="Settings.Language.Title">Language</sys:String>
+    <sys:String x:Key="Settings.Language.Hint">Choose the app language and matching built-in folder guide. Takes effect right after saving.</sys:String>
+    <sys:String x:Key="Settings.Language.Auto">Match Windows language (Auto)</sys:String>
+    <sys:String x:Key="Settings.Language.ZhTw">繁體中文</sys:String>
+    <sys:String x:Key="Settings.Language.ZhCn">简体中文</sys:String>
+    <sys:String x:Key="Settings.Language.En">English</sys:String>
+
+    <sys:String x:Key="Settings.Browse.Heading">Browsing and display</sys:String>
+    <sys:String x:Key="Settings.Browse.Description">Which items to show in folders, and in what order.</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden">Show hidden files and folders</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden.Hint">Same switch as "Show hidden items" above the list.</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort">Default sort for folders</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort.Hint">Folders open in this order. You can change it above the list anytime.</sys:String>
+    <sys:String x:Key="Settings.Browse.Descending">Sort descending / newest first by default</sys:String>
+    <sys:String x:Key="Settings.Browse.Downloads">In Downloads, show recently changed items first by default</sys:String>
+
+    <sys:String x:Key="Settings.Ai.Heading">AI explanations</sys:String>
+    <sys:String x:Key="Settings.Ai.Description">How to ask AI about files or folders you don't recognize.</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual">Copy and paste, no key needed (default)</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual.Description">Copy the ready-made question into your AI website, then paste the answer back. No sign-up needed here.</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent">AI assistant on this PC (command-line, no key)</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Description">Uses a command-line assistant you've already installed and signed in to (Antigravity, Claude Code, Codex, Gemini CLI). No copying, and it isn't allowed to change files.</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Choice">Assistant to use</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Auto">Detect automatically</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Antigravity">Antigravity (agy)</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Claude">Claude Code</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Codex">Codex</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Gemini">Gemini CLI</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Hint">Auto-detect looks for Antigravity, Claude Code, Codex, then Gemini CLI. Use "Test connection" below to check.</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath">Program location (optional)</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Placeholder">Leave empty to find it automatically</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Hint">If the tool is installed somewhere unusual, paste the path to its .exe or .cmd file.</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Pick">Browse…</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Clear">Clear</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi">OpenAI-compatible API (your own key)</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.Description">Ask directly with your own key, and answers are saved for you. The provider bills you.</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama">Ollama on this PC</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Description">Answers come from an AI model on this PC, with no key. Install and start Ollama yourself first.</sys:String>
+    <sys:String x:Key="Settings.Ai.BaseUrl">Service address</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.BaseUrl.Hint">Include up to the version part, e.g. https://api.openai.com/v1</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.BaseUrl.Hint">If you haven't changed Ollama's settings, keep http://127.0.0.1:11434</sys:String>
+    <sys:String x:Key="Settings.Ai.Model">Model name</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Model.Hint">Type a name, or run "Test connection" and pick a downloaded model from the list.</sys:String>
+    <sys:String x:Key="Settings.Ai.Key">API key</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Saved">Saved securely in Windows Credential Manager. Enter a key only to replace it.</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear">Remove saved key</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear.Tip">Deletes it from Windows Credential Manager right away, no need to save</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Notice">Your key is never written to settings files or the database.</sys:String>
+    <sys:String x:Key="Settings.Ai.Test">Test connection</sys:String>
+    <sys:String x:Key="Settings.Ai.Testing">Testing connection…</sys:String>
+    <sys:String x:Key="Settings.Ai.Level">What AI can see (3 levels)</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly">Level 1: Folders only (default)</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly.Description">Batch Ask AI covers folders only. You can still ask about a single file yourself (only its name is sent).</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames">Level 2: Folder and file names, no contents</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames.Description">Batch Ask AI also covers file names, but never reads what's inside a file.</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview">Level 3: Read the first lines of text files (sensitive files skipped)</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview.Description">Skips .env files, keys, certificates, non-text files and online-only files. With a direct connection (assistant on this PC, Ollama or API), single and batch questions can include the first lines. With copy and paste, batches never include contents, to avoid leaks; you can only opt in when asking about one file.</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines">Lines to read (1–50)</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines.Hint">lines (default 3; the first lines are usually a title and less likely to be sensitive)</sys:String>
+
+    <sys:String x:Key="Settings.Rules.Heading">Folder guide</sys:String>
+    <sys:String x:Key="Settings.Rules.Description">Explanations and safety lights for common folders come from here.</sys:String>
+    <sys:String x:Key="Settings.Rules.State">Status</sys:String>
+    <sys:String x:Key="Settings.Rules.Loaded">Loaded</sys:String>
+    <sys:String x:Key="Settings.Rules.NotLoaded">Not loaded</sys:String>
+    <sys:String x:Key="Settings.Rules.Count">Entries</sys:String>
+    <sys:String x:Key="Settings.Rules.Revision">Version</sys:String>
+    <sys:String x:Key="Settings.Rules.Source">Loaded from</sys:String>
+    <sys:String x:Key="Settings.Rules.None">None</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom">Custom guide file (.json.gz)</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom.Placeholder">Using the default folder guide</sys:String>
+    <sys:String x:Key="Settings.Rules.Pick">Choose file…</sys:String>
+    <sys:String x:Key="Settings.Rules.Reset">Use default</sys:String>
+    <sys:String x:Key="Settings.Rules.Reload">Reload now</sys:String>
+    <sys:String x:Key="Settings.Rules.Hint">"Reload now" applies your choice right away. To keep it next time, also select Save.</sys:String>
+    <sys:String x:Key="Settings.Rules.Update">Check for updates</sys:String>
+    <sys:String x:Key="Settings.Rules.Updating">Checking and verifying the update…</sys:String>
+    <sys:String x:Key="Settings.Rules.Update.Hint">Updates are applied only after the official digital signature checks out. Otherwise nothing changes.</sys:String>
+
+    <sys:String x:Key="Settings.Agent.Heading">AI assistants and command line</sys:String>
+    <sys:String x:Key="Settings.Agent.Description">Let assistants like Codex or Claude use text commands on this PC to look up your notes, learn about folders and save AI explanations.</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli">Command-line tool (dirtome.exe)</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli.Path">Command-line tool location</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill">Assistant instructions (SKILL.md)</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill.Path">Assistant instructions location</sys:String>
+    <sys:String x:Key="Settings.Agent.Found">Found</sys:String>
+    <sys:String x:Key="Settings.Agent.NotFound">Not found</sys:String>
+    <sys:String x:Key="Settings.Agent.NoPath">Not detected yet</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy">Copy setup prompt</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy.Tip">Paste it into a chat with your AI assistant so it knows how to use DirTome</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenCli">Open tool folder</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenSkill">Open instructions folder</sys:String>
+    <sys:String x:Key="Settings.Agent.Notice">The setup prompt tells the assistant not to delete or move files, and not to change your notes without your OK. File names and notes it reads may be sent to its AI service.</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt">View setup prompt</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt.Text">Setup prompt</sys:String>
+
+    <sys:String x:Key="Settings.Data.Heading">Where your data is</sys:String>
+    <sys:String x:Key="Settings.Data.Description">Notes, tags and AI explanations are stored on this PC.</sys:String>
+    <sys:String x:Key="Settings.Data.Folder">Folder</sys:String>
+    <sys:String x:Key="Settings.Data.Database">Database file</sys:String>
+    <sys:String x:Key="Settings.Data.Open">Open folder</sys:String>
+    <sys:String x:Key="Settings.Notice.Heading">Privacy and safety</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders">Your folders stay clean</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders.Text">Notes, tags and AI explanations are all kept in DirTome's own folder on this PC. No hidden files or desktop.ini are added to the places you browse.</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes">Your notes are kept separate</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes.Text">Only you can change your notes. Updating the folder guide or using AI never overwrites them.</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai">AI and matches are only hints</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai.Text">AI explanations and app matches can be wrong. They don't affect the safety lights, and nothing is deleted or moved automatically. Safety lights follow the folder guide only.</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy">AI levels and file privacy</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy.Text">By default, AI only explains folders, doesn't read files, and never gets your notes or tags. At Level 3, .env files, keys, certificates, non-text files and online-only files are skipped, and common personal details and keys are masked (file excerpts aren't kept in history). With copy and paste, batch exports never include file contents; you can only opt in each time when asking about one file.&#x0a;When you send, your question goes to the AI service or assistant you chose here, and that service decides how it's handled. Before copying or sending, check there's nothing you don't want AI to see.</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety">Safe browsing and removal</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety.Text">DirTome doesn't follow folder links to other places, and won't trigger OneDrive downloads by opening files. Only one item at a time goes to the Recycle Bin, and it stops if the Recycle Bin can't be used. Core system folders can never be removed.</sys:String>
+
+    <!-- Batch Ask AI -->
+    <sys:String x:Key="Batch.Open">Batch Ask AI</sys:String>
+    <sys:String x:Key="Batch.Open.Tip">Share this folder's contents list with AI and save the replies as explanations</sys:String>
+    <sys:String x:Key="Batch.Open.Selected">Batch Ask AI (with contents)</sys:String>
+    <sys:String x:Key="Batch.Open.Selected.Tip">Share the selected folder and its items with AI and save the replies as explanations</sys:String>
+    <sys:String x:Key="Batch.Title">Batch Ask AI</sys:String>
+    <sys:String x:Key="Batch.Target">Folder: </sys:String>
+    <sys:String x:Key="Batch.Target.Path">Folder location</sys:String>
+
+    <sys:String x:Key="Batch.Step1">Step 1: Share the folder list with AI</sys:String>
+    <sys:String x:Key="Batch.Step1.Description">The item names are ready. Copy them into your AI, or send them straight to a connected AI.</sys:String>
+    <sys:String x:Key="Batch.SkipExplained">Only items without an explanation</sys:String>
+    <sys:String x:Key="Batch.SkipExplained.Tip">Don't ask again about items that already have an AI explanation</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles">Include file names</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles.Tip">Refreshes the list to include individual files too</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Before">Include the first </sys:String>
+    <sys:String x:Key="Batch.IncludePreview.After"> lines of text files (sensitive files skipped)</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Tip">Only with a direct connection at Level 3. Skips .env files, keys, non-text and online-only files</sys:String>
+    <sys:String x:Key="Batch.Refresh">Refresh list</sys:String>
+    <sys:String x:Key="Batch.PrevBatch">Previous</sys:String>
+    <sys:String x:Key="Batch.NextBatch">Next</sys:String>
+    <sys:String x:Key="Batch.Copy">Copy question</sys:String>
+    <sys:String x:Key="Batch.SaveAs">Save as text file…</sys:String>
+    <sys:String x:Key="Batch.AskDirect">Send to AI</sys:String>
+    <sys:String x:Key="Batch.Prompt">Question (you can edit it)</sys:String>
+    <sys:String x:Key="Batch.Prompt.Placeholder">Collecting file and folder names…</sys:String>
+
+    <sys:String x:Key="Batch.Step2">Step 2: Bring in the AI's reply</sys:String>
+    <sys:String x:Key="Batch.Step2.Description">Paste the reply here, preview it, and save once it looks right.</sys:String>
+    <sys:String x:Key="Batch.Reply">AI's reply</sys:String>
+    <sys:String x:Key="Batch.Reply.Placeholder">Paste the AI's full reply here. Extra text before or after is fine</sys:String>
+    <sys:String x:Key="Batch.Load">Load reply from file…</sys:String>
+    <sys:String x:Key="Batch.Preview">Preview</sys:String>
+    <sys:String x:Key="Batch.Overwrite">Replace existing AI explanations</sys:String>
+    <sys:String x:Key="Batch.Overwrite.Tip">When off, existing AI explanations are kept. Your own notes are never changed either way</sys:String>
+    <sys:String x:Key="Batch.Preview.Heading">Preview</sys:String>
+    <sys:String x:Key="Batch.Preview.SelfFolder">(selected folder)</sys:String>
+    <sys:String x:Key="Batch.Preview.Nameless">(unnamed item)</sys:String>
+    <sys:String x:Key="Batch.Preview.Existing">Current explanation: </sys:String>
+    <sys:String x:Key="Batch.Status.ReadyNew">Will add</sys:String>
+    <sys:String x:Key="Batch.Status.ReadyOverwrite">Will replace</sys:String>
+    <sys:String x:Key="Batch.Status.SkippedExisting">Keeping current</sys:String>
+    <sys:String x:Key="Batch.Status.UnmatchedPath">Item not found</sys:String>
+    <sys:String x:Key="Batch.Status.Unknown">Skipped</sys:String>
+
+    <sys:String x:Key="Batch.Busy.Export">Collecting the folder list…</sys:String>
+    <sys:String x:Key="Batch.Busy.Ask">Waiting for AI… Close the window to cancel.</sys:String>
+    <sys:String x:Key="Batch.Busy.Preview">Matching the reply to items in the folder…</sys:String>
+    <sys:String x:Key="Batch.Busy.Commit">Saving AI explanations…</sys:String>
+    <sys:String x:Key="Batch.Commit">Save explanations</sys:String>
+    <sys:String x:Key="Batch.Commit.Count">Save explanations ({0})</sys:String>
+    <sys:String x:Key="Batch.Commit.Done">Explanations saved</sys:String>
+    <sys:String x:Key="Batch.Close">Close</sys:String>
+    <sys:String x:Key="Batch.Close.Tip">Close (Esc)</sys:String>
+
+    <!-- Recycle Bin -->
+    <sys:String x:Key="Recycle.Title">Move to Recycle Bin</sys:String>
+    <sys:String x:Key="Recycle.Note.Heading">You wrote a note on this item. Check that you no longer need it</sys:String>
+    <sys:String x:Key="Recycle.Cloud">This is in a cloud-synced folder. Moving it to the Recycle Bin may also remove it from your other devices.</sys:String>
+    <sys:String x:Key="Recycle.Program">This looks like part of an installed app. Removing it may break the app. Uninstalling it through Windows is safer.</sys:String>
+    <sys:String x:Key="Recycle.Item">Item to move</sys:String>
+    <sys:String x:Key="Recycle.Path">Full path</sys:String>
+    <sys:String x:Key="Recycle.Red">You should keep this item. Removing it may cause problems for your PC or apps, or lose data you can't get back.</sys:String>
+    <sys:String x:Key="Recycle.NoInfo">The folder guide doesn't say what happens if you remove this. Make sure you know what it is.</sys:String>
+    <sys:String x:Key="Recycle.Promise">Items only go to the Windows Recycle Bin. If this drive doesn't support it, DirTome stops and never deletes permanently.</sys:String>
+    <sys:String x:Key="Recycle.Uninstall">Uninstall in Windows</sys:String>
+    <sys:String x:Key="Recycle.Confirm">Move to Recycle Bin</sys:String>
+    <sys:String x:Key="Recycle.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Recycle.Busy">Moving to the Recycle Bin…</sys:String>
+
+    <!-- Common Explorer actions -->
+    <sys:String x:Key="Path.Back">Back (Alt+←)</sys:String>
+    <sys:String x:Key="Path.Forward">Forward (Alt+→)</sys:String>
+    <sys:String x:Key="Filter.Placeholder">Filter this folder…</sys:String>
+    <sys:String x:Key="Filter.Tip">Show only items with matching names (Ctrl+F)</sys:String>
+    <sys:String x:Key="Filter.Clear">Clear filter</sys:String>
+    <sys:String x:Key="Folder.New">New folder</sys:String>
+    <sys:String x:Key="Folder.New.Tip">New folder (Ctrl+Shift+N)</sys:String>
+    <sys:String x:Key="Folder.New.DefaultName">New folder</sys:String>
+    <sys:String x:Key="Menu.Open">Open</sys:String>
+    <sys:String x:Key="Menu.ShowInExplorer">Show in Explorer</sys:String>
+    <sys:String x:Key="Menu.WriteNote">Add Note (F2)</sys:String>
+    <sys:String x:Key="Menu.Rename">Rename</sys:String>
+    <sys:String x:Key="Menu.CopyPath">Copy path (Ctrl+Shift+C)</sys:String>
+    <sys:String x:Key="Menu.Recycle">Move to Recycle Bin (Delete)</sys:String>
+    <sys:String x:Key="NamePrompt.Label">Name</sys:String>
+    <sys:String x:Key="NamePrompt.Confirm">OK</sys:String>
+    <sys:String x:Key="NamePrompt.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Empty.Filter.Title">No matching items</sys:String>
+    <sys:String x:Key="Empty.Filter.Description">Try another word, or clear the filter to see everything.</sys:String>
+    <sys:String x:Key="Shell.OpenFile.Failed">This file can't be opened directly. Refresh and try again.</sys:String>
+    <sys:String x:Key="Shell.OpenLocation.Failed">This location can't be opened.</sys:String>
+    <sys:String x:Key="Shell.OpenSource.HttpsOnly">Only HTTPS source links are supported.</sys:String>
+    <sys:String x:Key="Inspector.OriginalName">Original name: {0}</sys:String>
+    <sys:String x:Key="Settings.Browse.ListDescriptions">Show descriptions in the list</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes">Show my notes in the list</sys:String>
+    <sys:String x:Key="Settings.Browse.ListNotes.Hint">All notes, missing notes, and search results always show notes.</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">Switch to Chinese and load a Chinese rules bundle to enable this fun display mode.</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames">Chinese names for common folders and files (fun mode)</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.Hint">Shows Chinese aliases on screen while keeping original names and descriptions. Real names on your disk are never changed.</sys:String>
+</ResourceDictionary>

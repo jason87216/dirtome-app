@@ -1,5 +1,6 @@
 using DirTome.Core.Services;
 using DirTome.Core.Storage;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Win32;
 
@@ -60,7 +61,7 @@ public sealed class SafeRecycleService
         }
         catch (Exception)
         {
-            return new(RecycleExecutionStatus.Failed, null, "LogStartFailed", "無法儲存操作紀錄，已停止操作。");
+            return new(RecycleExecutionStatus.Failed, null, "LogStartFailed", AppLocale.Pick("無法儲存操作紀錄，已停止操作。", "无法保存操作记录，已停止操作。", "The activity log could not be saved, so nothing was done."));
         }
 
         RecycleExecutionResult result;
@@ -81,7 +82,7 @@ public sealed class SafeRecycleService
         catch (OperationCanceledException) { result = Cancelled(); }
         catch (Exception)
         {
-            result = new(RecycleExecutionStatus.Failed, null, "ExecutionFailed", "移至資源回收筒時發生錯誤，請確認項目位置。");
+            result = new(RecycleExecutionStatus.Failed, null, "ExecutionFailed", AppLocale.Pick("移至資源回收筒時發生錯誤，請確認項目位置。", "移到回收站时发生错误，请确认项目位置。", "Something went wrong while moving to the Recycle Bin. Check where the item is."));
         }
 
         var status = result.Status switch
@@ -98,11 +99,11 @@ public sealed class SafeRecycleService
         catch (Exception)
         {
             // A second attempt could affect a different item at the same path.
-            result = result with { ErrorCode = "LogCompletionFailed", Message = result.Message + " 未能更新操作紀錄。" };
+            result = result with { ErrorCode = "LogCompletionFailed", Message = result.Message + AppLocale.Pick(" 未能更新操作紀錄。", " 未能更新操作记录。", " The activity log could not be updated.") };
         }
         return result with { LogId = id };
     }
 
     private static RecycleExecutionResult Cancelled() =>
-        new(RecycleExecutionStatus.UserCancelled, null, "Cancelled", "已取消操作。");
+        new(RecycleExecutionStatus.UserCancelled, null, "Cancelled", AppLocale.Pick("已取消操作。", "已取消操作。", "Cancelled."));
 }

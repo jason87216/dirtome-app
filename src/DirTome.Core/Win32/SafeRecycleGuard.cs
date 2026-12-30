@@ -2,6 +2,7 @@ using DirTome.Core.Rules;
 using DirTome.Core.Services;
 using DirTome.Core.Storage;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Win32;
 
@@ -114,12 +115,12 @@ public sealed class SafeRecycleGuard
     internal static string? BlockMessage(RecycleBlockReason reason) => reason switch
     {
         RecycleBlockReason.None => null,
-        RecycleBlockReason.InvalidPath => "這個位置無法使用。",
-        RecycleBlockReason.IdentityMismatch => "這個項目在確認後已被更動或替換，已停止操作，請重新整理後再試。",
-        RecycleBlockReason.Missing => "找不到這個項目，請重新整理。",
-        RecycleBlockReason.HardProtectedRoot => "這是重要的系統或個人資料夾，不能移至資源回收筒。",
-        RecycleBlockReason.ReparsePoint => "為了保護連結指向的資料，無法在這裡移除連結。",
-        RecycleBlockReason.NonRecyclableDrive => "這個磁碟不支援資源回收筒，已停止操作",
-        _ => "無法確認這個項目的狀態，已停止操作。"
+        RecycleBlockReason.InvalidPath => AppLocale.Pick("這個位置無法使用。", "这个位置无法使用。", "This location cannot be used."),
+        RecycleBlockReason.IdentityMismatch => AppLocale.Pick("這個項目在確認後已被更動或替換，已停止操作，請重新整理後再試。", "这个项目在确认后已被更改或替换，已停止操作，请刷新后再试。", "This item changed or was replaced after you confirmed, so nothing was done. Refresh and try again."),
+        RecycleBlockReason.Missing => AppLocale.Pick("找不到這個項目，請重新整理。", "找不到这个项目，请刷新。", "This item was not found. Please refresh."),
+        RecycleBlockReason.HardProtectedRoot => AppLocale.Pick("這是重要的系統或個人資料夾，不能移至資源回收筒。", "这是重要的系统或个人文件夹，不能移到回收站。", "This is an important system or personal folder and cannot be moved to the Recycle Bin."),
+        RecycleBlockReason.ReparsePoint => AppLocale.Pick("為了保護連結指向的資料，無法在這裡移除連結。", "为了保护链接指向的数据，无法在这里删除链接。", "To protect the data a link points to, links cannot be removed here."),
+        RecycleBlockReason.NonRecyclableDrive => AppLocale.Pick("這個磁碟不支援資源回收筒，已停止操作", "这个磁盘不支持回收站，已停止操作", "This drive has no Recycle Bin, so nothing was done"),
+        _ => AppLocale.Pick("無法確認這個項目的狀態，已停止操作。", "无法确认这个项目的状态，已停止操作。", "The state of this item could not be confirmed, so nothing was done.")
     };
 }

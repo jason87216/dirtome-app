@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Settings;
 
@@ -83,7 +84,7 @@ public sealed class WindowsCredentialStore : ISecretStore
     public void SetSecret(string key, string secret)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secret);
-        if (secret.Contains('\0')) throw new ArgumentException("金鑰格式不正確。");
+        if (secret.Contains('\0')) throw new ArgumentException(AppLocale.Pick("金鑰格式不正確。", "密钥格式不正确。", "The API key format is not valid."));
         var credential = new Credential
         {
             Type = Generic, TargetName = key, Persist = LocalMachine, UserName = "DirTome",

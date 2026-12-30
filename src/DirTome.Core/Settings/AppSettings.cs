@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Settings;
 
@@ -10,6 +11,8 @@ public enum AiExplanationLevel { FoldersOnly = 1, IncludeFileNames = 2, ReadFile
 public enum LocalAgentKind { Auto, Antigravity, Claude, Codex, Gemini }
 
 public enum EntrySortField { Name, Modified, Size, Type }
+
+public enum AppLanguage { Auto, ZhTw, ZhCn, En }
 
 public sealed record AppSettings
 {
@@ -28,6 +31,10 @@ public sealed record AppSettings
     public bool DefaultSortDescending { get; init; }
     public bool SortDownloadsByModifiedDesc { get; init; } = true;
     public IReadOnlyList<string> PinnedFolders { get; init; } = [];
+    public AppLanguage Language { get; init; } = AppLanguage.Auto;
+    public bool ShowChineseDisplayNames { get; init; }
+    public bool ShowListDescriptions { get; init; } = true;
+    public bool ShowListNotes { get; init; } = true;
 
     public bool Equals(AppSettings? other) => other is not null
         && AiMode == other.AiMode
@@ -44,6 +51,10 @@ public sealed record AppSettings
         && DefaultSortField == other.DefaultSortField
         && DefaultSortDescending == other.DefaultSortDescending
         && SortDownloadsByModifiedDesc == other.SortDownloadsByModifiedDesc
+        && Language == other.Language
+        && ShowChineseDisplayNames == other.ShowChineseDisplayNames
+        && ShowListDescriptions == other.ShowListDescriptions
+        && ShowListNotes == other.ShowListNotes
         && PinnedFolders.SequenceEqual(other.PinnedFolders, StringComparer.OrdinalIgnoreCase);
 
     public override int GetHashCode()
@@ -63,6 +74,10 @@ public sealed record AppSettings
         hash.Add(DefaultSortField);
         hash.Add(DefaultSortDescending);
         hash.Add(SortDownloadsByModifiedDesc);
+        hash.Add(Language);
+        hash.Add(ShowChineseDisplayNames);
+        hash.Add(ShowListDescriptions);
+        hash.Add(ShowListNotes);
         foreach (var path in PinnedFolders) hash.Add(path, StringComparer.OrdinalIgnoreCase);
         return hash.ToHashCode();
     }
@@ -84,7 +99,8 @@ public sealed class JsonSettingsStore : ISettingsStore
             new JsonStringEnumConverter<AiConnectionMode>(allowIntegerValues: false),
             new JsonStringEnumConverter<AiExplanationLevel>(allowIntegerValues: false),
             new JsonStringEnumConverter<LocalAgentKind>(allowIntegerValues: false),
-            new JsonStringEnumConverter<EntrySortField>(allowIntegerValues: false)
+            new JsonStringEnumConverter<EntrySortField>(allowIntegerValues: false),
+            new JsonStringEnumConverter<AppLanguage>(allowIntegerValues: false)
         }
     };
     private readonly string _path;
@@ -94,7 +110,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (path == null)
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (!Path.IsPathFullyQualified(local)) throw new IOException("找不到本機應用程式資料夾。");
+            if (!Path.IsPathFullyQualified(local)) throw new IOException(AppLocale.Pick("找不到本機應用程式資料夾。", "找不到本机应用数据文件夹。", "The local application data folder was not found."));
             path = Path.Combine(local, "DirTome", "settings.json");
         }
         _path = Path.GetFullPath(path);
@@ -108,7 +124,8 @@ public sealed class JsonSettingsStore : ISettingsStore
             var value = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), Options);
             if (value is { OpenAiBaseUrl: not null, OpenAiModel: not null, OllamaBaseUrl: not null, OllamaModel: not null }
                 && Enum.IsDefined(value.AiMode) && Enum.IsDefined(value.AiExplanationLevel)
-                && Enum.IsDefined(value.LocalAgent) && Enum.IsDefined(value.DefaultSortField))
+                && Enum.IsDefined(value.LocalAgent) && Enum.IsDefined(value.DefaultSortField)
+                && Enum.IsDefined(value.Language))
             {
                 var pinned = value.PinnedFolders is null
                     ? []

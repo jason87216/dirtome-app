@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DirTome.Core.Win32;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Rules;
 
@@ -65,7 +66,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
     {
         if (!Ed25519Verifier.TryParsePublicKey(_options.Ed25519PublicKey, out var key)
             || !Ed25519Verifier.IsValidPublicKey(key))
-            return new(RuleUpdateStatus.NotConfigured, "這個版本尚未設定驗證規則來源的公鑰，已暫停線上更新。");
+            return new(RuleUpdateStatus.NotConfigured, AppLocale.Pick("這個版本尚未設定驗證規則來源的公鑰，已暫停線上更新。", "此版本尚未设置验证规则来源的公钥，已暂停在线更新。", "This version has no key to verify rule sources, so online updates are paused."));
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
@@ -78,16 +79,16 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
             var release = await DownloadAsync(client, api, JsonLimit, token, api: true).ConfigureAwait(false);
             var assets = ReadAssets(release);
             if (!assets.TryGetValue(SignatureName, out var signatureUrl))
-                return new(RuleUpdateStatus.MissingSignature, "這次發布缺少簽章，已停止更新。");
+                return new(RuleUpdateStatus.MissingSignature, AppLocale.Pick("這次發布缺少簽章，已停止更新。", "本次发布缺少签名，已停止更新。", "This release has no signature, so the update was stopped."));
             if (!assets.TryGetValue(ManifestName, out var manifestUrl)
-                || !assets.TryGetValue(RuleBundleLoader.FileName, out var bundleUrl))
+                || !TargetLocales().Any(l => assets.ContainsKey(RuleBundleLoader.FileNameForLocale(l))))
                 return InvalidManifest();
 
             var bytes = await DownloadAsync(client, manifestUrl, JsonLimit, token).ConfigureAwait(false);
             var signed = await DownloadAsync(client, signatureUrl, 1024, token).ConfigureAwait(false);
             if (!Ed25519Verifier.TryParseSignature(signed, out var signature)
                 || !Ed25519Verifier.Verify(key, bytes, signature))
-                return new(RuleUpdateStatus.InvalidSignature, "無法確認這份規則的來源，已停止更新。");
+                return new(RuleUpdateStatus.InvalidSignature, AppLocale.Pick("無法確認這份規則的來源，已停止更新。", "无法确认这份规则的来源，已停止更新。", "The source of these rules could not be verified, so the update was stopped."));
 
             using var manifest = JsonDocument.Parse(bytes);
             var root = manifest.RootElement;
@@ -95,16 +96,17 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
                 || Number(root, "revision") <= 0) return InvalidManifest();
             revision = Number(root, "revision");
             if (!Version.TryParse(Text(root, "min_app_version"), out var minimum) || minimum > _options.CurrentAppVersion)
-                return new(RuleUpdateStatus.AppVersionTooOld, "請先更新 DirTome，再更新規則。", revision);
-            if (revision <= currentRevision) return UpToDate(revision.Value);
+                return new(RuleUpdateStatus.AppVersionTooOld, AppLocale.Pick("請先更新 DirTome，再更新規則。", "请先更新 DirTome，再更新规则。", "Update DirTome first, then update the rules."), revision);
+            if (revision <= currentRevision) return UpToDate(revision.Value, currentRevision.Value);
 
             var artifact = ReadArtifact(root);
+            if (!assets.TryGetValue(artifact.FileName, out var bundleUrl)) return InvalidManifest();
             return await InstallAsync(client, bundleUrl, artifact, revision.Value, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
         {
-            return new(RuleUpdateStatus.NetworkError, "無法下載規則，請確認網路連線後再試。", revision);
+            return new(RuleUpdateStatus.NetworkError, AppLocale.Pick("無法下載規則，請確認網路連線後再試。", "无法下载规则，请确认网络连接后再试。", "Could not download the rules. Check your connection and try again."), revision);
         }
         catch (InvalidDataException) when (revision.HasValue) { return IntegrityFailure(revision); }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or UriFormatException or InvalidOperationException)
@@ -114,13 +116,14 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
     }
 
     private static RuleUpdateResult InvalidManifest() =>
-        new(RuleUpdateStatus.InvalidManifest, "更新資料不完整或下載位置不受信任，已停止更新。");
+        new(RuleUpdateStatus.InvalidManifest, AppLocale.Pick("更新資料不完整或下載位置不受信任，已停止更新。", "更新数据不完整或下载位置不受信任，已停止更新。", "The update data is incomplete or comes from an untrusted location, so the update was stopped."));
 
     private static RuleUpdateResult IntegrityFailure(int? revision) =>
-        new(RuleUpdateStatus.IntegrityCheckFailed, "下載的規則與發布資料不符或無法讀取，已保留原有規則。", revision);
+        new(RuleUpdateStatus.IntegrityCheckFailed, AppLocale.Pick("下載的規則與發布資料不符或無法讀取，已保留原有規則。", "下载的规则与发布数据不符或无法读取，已保留原有规则。", "The downloaded rules do not match the release or cannot be read. Your current rules were kept."), revision);
 
-    private static RuleUpdateResult UpToDate(int revision) =>
-        new(RuleUpdateStatus.AlreadyUpToDate, "目前已是最新規則。", revision);
+    // 訊息顯示使用者手上的版號；本機可能比線上發布的還新。
+    private static RuleUpdateResult UpToDate(int revision, int current) =>
+        new(RuleUpdateStatus.AlreadyUpToDate, AppLocale.Pick($"目前已是最新規則（v1-rev{current}）。", $"当前已是最新规则（v1-rev{current}）。", $"Rules are already up to date (v1-rev{current})."), revision);
 
     private Dictionary<string, Uri> ReadAssets(byte[] release)
     {
@@ -129,30 +132,40 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
         foreach (var asset in Items(json.RootElement, "assets"))
         {
             var name = Text(asset, "name");
-            if (name is not (ManifestName or SignatureName or RuleBundleLoader.FileName)) continue;
+            if ((name is not (ManifestName or SignatureName) && !TargetLocales().Any(l => name == RuleBundleLoader.FileNameForLocale(l)))) continue;
             if (!result.TryAdd(name, TrustedUri(Text(asset, "browser_download_url")))) throw new JsonException();
         }
         return result;
     }
 
-    private sealed record Artifact(int Compressed, int Raw, string Hash);
+    private sealed record Artifact(int Compressed, int Raw, string Hash, string FileName);
+
+    // Releases that do not publish Simplified Chinese rules still update the Traditional Chinese ones.
+    private string[] TargetLocales() => _options.TargetLocale == AppLocale.ZhCn
+        ? [AppLocale.ZhCn, AppLocale.ZhTw] : [_options.TargetLocale];
 
     private Artifact ReadArtifact(JsonElement root)
     {
         JsonElement? match = null;
-        foreach (var item in Items(root, "artifacts"))
+        var fileName = "";
+        foreach (var locale in TargetLocales())
         {
-            if (Text(item, "platform") != "windows" || Text(item, "locale") != _options.TargetLocale
-                || Text(item, "file") != RuleBundleLoader.FileName
-                || RuleBundleLoader.FileName != $"rules.windows.{_options.TargetLocale}.v1.json.gz") continue;
-            if (match.HasValue) throw new JsonException();
-            match = item;
+            var expected = $"rules.windows.{locale}.v1.json.gz";
+            foreach (var item in Items(root, "artifacts"))
+            {
+                if (Text(item, "platform") != "windows" || Text(item, "locale") != locale
+                    || Text(item, "file") != expected
+                    || RuleBundleLoader.FileNameForLocale(locale) != expected) continue;
+                if (match.HasValue) throw new JsonException();
+                (match, fileName) = (item, expected);
+            }
+            if (match.HasValue) break;
         }
         var artifact = match ?? throw new JsonException();
         var compressed = Number(artifact, "gzip_bytes");
         var raw = Number(artifact, "raw_bytes");
         if (compressed is <= 0 or > GzipLimit || raw is <= 0 or > RawLimit) throw new InvalidDataException();
-        return new(compressed, raw, Text(artifact, "sha256"));
+        return new(compressed, raw, Text(artifact, "sha256"), fileName);
     }
 
     private static JsonElement Required(JsonElement element, string name)
@@ -212,7 +225,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
                 var count = Math.Min(buffer.Length, limit - (int)output.Position + 1);
                 int read;
                 try { read = await input.ReadAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false); }
-                catch (IOException ex) { throw new HttpRequestException("下載中斷。", ex); }
+                catch (IOException ex) { throw new HttpRequestException(AppLocale.Pick("下載中斷。", "下载中断。", "The download was interrupted."), ex); }
                 if (read == 0) return;
                 if (output.Position + read > limit) throw new InvalidDataException();
                 await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
@@ -232,7 +245,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DirTome", "rules");
             if (!Path.IsPathFullyQualified(directory)) throw new IOException();
             directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-            var target = Path.Combine(directory, RuleBundleLoader.FileName);
+            var target = Path.Combine(directory, artifact.FileName);
             Win32FileMetadata.EnsureNoReparseOrCloud(directory);
             Win32FileMetadata.EnsureNoReparseOrCloud(target);
             Directory.CreateDirectory(directory);
@@ -253,7 +266,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return new(RuleUpdateStatus.FileSystemError, "無法儲存規則，請確認資料夾可寫入且有足夠空間。", revision);
+            return new(RuleUpdateStatus.FileSystemError, AppLocale.Pick("無法儲存規則，請確認資料夾可寫入且有足夠空間。", "无法保存规则，请确认文件夹可写入且空间充足。", "Could not save the rules. Check that the folder is writable and has enough space."), revision);
         }
         finally
         {
@@ -290,7 +303,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
             {
                 var installed = RuleBundleLoader.LoadDefaultWithInfo(target);
                 if (installed.SourcePath != target || !installed.IsLoaded) throw new IOException();
-                if (installed.Revision >= revision) return UpToDate(revision);
+                if (installed.Revision >= revision) return UpToDate(revision, installed.Revision.Value);
             }
 
             Win32FileMetadata.EnsureNoReparseOrCloud(path);
@@ -308,7 +321,7 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
                 throw new IOException();
             token.ThrowIfCancellationRequested();
             File.Move(path, target, overwrite: true);
-            return new(RuleUpdateStatus.Updated, "已下載並安裝最新規則。", revision, target);
+            return new(RuleUpdateStatus.Updated, AppLocale.Pick($"已下載並安裝最新規則（v1-rev{revision}）。", $"已下载并安装最新规则（v1-rev{revision}）。", $"Downloaded and installed the latest rules (v1-rev{revision})."), revision, target);
         }
         finally { mutex.ReleaseMutex(); }
     }

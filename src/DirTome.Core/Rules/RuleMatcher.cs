@@ -1,5 +1,6 @@
 using System.IO.Enumeration;
 using static DirTome.Core.Win32.WindowsPathHelper;
+using DirTome.Core.Localization;
 
 namespace DirTome.Core.Rules;
 
@@ -143,8 +144,8 @@ public sealed class RuleMatcher
                 var best = Best(candidates);
                 var name = best.Rule.Text.Name.Length == 0 ? best.Rule.Id : best.Rule.Text.Name;
                 hint = best.Result.Light == SafetyLight.Green
-                    ? $"請整包處理上層：{name}（{best.Rule.Id}）"
-                    : $"位於 {name}（{best.Result.Light.ToString().ToLowerInvariant()}）內，本層無直接規則";
+                    ? AppLocale.Pick($"請整包處理上層：{name}（{best.Rule.Id}）", $"请整体处理上层：{name}（{best.Rule.Id}）", $"Handle the parent folder as a whole: {name} ({best.Rule.Id})")
+                    : AppLocale.Pick($"位於 {name}（{best.Result.Light.ToString().ToLowerInvariant()}）內，本層無直接規則", $"位于 {name}（{best.Result.Light.ToString().ToLowerInvariant()}）内，本层没有直接规则", $"Inside {name} ({best.Result.Light.ToString().ToLowerInvariant()}); no rule for this level");
             }
             if (winner is null)
                 return new(path, SafetyLight.White, "NO_RULE", ParentHint: hint);

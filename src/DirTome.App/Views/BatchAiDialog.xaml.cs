@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 using DirTome.App.ViewModels;
+using System.Windows.Markup;
+using DirTome.Core.Localization;
 
 namespace DirTome.App.Views;
 
@@ -9,6 +11,7 @@ public partial class BatchAiDialog : Window
 {
     public BatchAiDialog()
     {
+        Language = XmlLanguage.GetLanguage(AppLocale.Current);
         InitializeComponent();
         // 位置由 CenterOwner 處理，這裡只避免視窗比工作區大。
         var area = SystemParameters.WorkArea;
