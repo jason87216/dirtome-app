@@ -343,6 +343,8 @@
     <sys:String x:Key="Settings.Rules.Loaded">Loaded</sys:String>
     <sys:String x:Key="Settings.Rules.NotLoaded">Not loaded</sys:String>
     <sys:String x:Key="Settings.Rules.Count">Entries</sys:String>
+    <sys:String x:Key="Settings.Rules.AliasPack">Chinese alias pack</sys:String>
+    <sys:String x:Key="Settings.Rules.AliasPack.Loaded">Loaded ({0} entries)</sys:String>
     <sys:String x:Key="Settings.Rules.Revision">Version</sys:String>
     <sys:String x:Key="Settings.Rules.Source">Loaded from</sys:String>
     <sys:String x:Key="Settings.Rules.None">None</sys:String>
@@ -487,7 +489,7 @@
     <sys:String x:Key="Settings.Browse.ListDescriptions">Show descriptions in the list</sys:String>
     <sys:String x:Key="Settings.Browse.ListNotes">Show my notes in the list</sys:String>
     <sys:String x:Key="Settings.Browse.ListNotes.Hint">All notes, missing notes, and search results always show notes.</sys:String>
-    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">Switch to Chinese and load a Chinese rules bundle to enable this fun display mode.</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">Switch to Chinese and load a Chinese rules or alias pack to enable this fun display mode.</sys:String>
     <sys:String x:Key="Settings.Browse.ChineseNames">Chinese names for common folders and files (fun mode)</sys:String>
     <sys:String x:Key="Settings.Browse.ChineseNames.Hint">Shows Chinese aliases on screen while keeping original names and descriptions. Real names on your disk are never changed.</sys:String>
 </ResourceDictionary>

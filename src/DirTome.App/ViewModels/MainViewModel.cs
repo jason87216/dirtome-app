@@ -93,7 +93,8 @@ public sealed class MainViewModel : ObservableObject
     }
     public bool IsChineseDisplayNamesAvailable => !AppLocale.IsEnglish;
     public bool HasChineseRulesBundle => _browser.CurrentRuleBundle.HasChineseRules;
-    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && HasChineseRulesBundle;
+    public bool HasChineseAliasPack => ChineseDisplayNameMapper.HasLoadedAliasPack();
+    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && (HasChineseRulesBundle || HasChineseAliasPack);
     public bool EffectiveShowChineseDisplayNames => ShowChineseDisplayNames && CanEnableChineseDisplayNames;
     public bool ShowListDescriptions => _settings.ShowListDescriptions;
     public bool ShowListNotes => _settings.ShowListNotes;
@@ -335,6 +336,7 @@ public sealed class MainViewModel : ObservableObject
         {
             _browser.ReloadRules(reloadedRules);
             Changed(nameof(HasChineseRulesBundle));
+            Changed(nameof(HasChineseAliasPack));
             Changed(nameof(CanEnableChineseDisplayNames));
             ApplyChineseDisplayNames();
             TrackPending(LoadAsync(_baseView, CurrentPath));
@@ -351,6 +353,7 @@ public sealed class MainViewModel : ObservableObject
         if (languageChanged)
         {
             Changed(nameof(HasChineseRulesBundle));
+            Changed(nameof(HasChineseAliasPack));
             Changed(nameof(CanEnableChineseDisplayNames));
             Changed(nameof(EffectiveShowChineseDisplayNames));
             Changed(string.Empty);

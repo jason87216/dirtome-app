@@ -343,6 +343,8 @@
     <sys:String x:Key="Settings.Rules.Loaded">已载入</sys:String>
     <sys:String x:Key="Settings.Rules.NotLoaded">未载入</sys:String>
     <sys:String x:Key="Settings.Rules.Count">说明条数</sys:String>
+    <sys:String x:Key="Settings.Rules.AliasPack">中文别名包</sys:String>
+    <sys:String x:Key="Settings.Rules.AliasPack.Loaded">已加载（{0} 条）</sys:String>
     <sys:String x:Key="Settings.Rules.Revision">版本号</sys:String>
     <sys:String x:Key="Settings.Rules.Source">读取位置</sys:String>
     <sys:String x:Key="Settings.Rules.None">无</sys:String>
@@ -487,7 +489,7 @@
     <sys:String x:Key="Settings.Browse.ListDescriptions">显示列表中的用途介绍</sys:String>
     <sys:String x:Key="Settings.Browse.ListNotes">显示列表中的个人备注</sys:String>
     <sys:String x:Key="Settings.Browse.ListNotes.Hint">“所有备注”、“失联备注”和搜索结果仍会显示备注。</sys:String>
-    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">需切换为中文界面并加载中文说明规则包后才能开启趣味模式。</sys:String>
+    <sys:String x:Key="Settings.Browse.ChineseNames.NeedsRules">需切换为中文界面并加载中文知识库或别名包后才能开启趣味模式。</sys:String>
     <sys:String x:Key="Settings.Browse.ChineseNames">纯中文文件夹／常见文件显示（趣味模式）</sys:String>
     <sys:String x:Key="Settings.Browse.ChineseNames.Hint">常见文件夹与文件在画面上改用中文别名，原名和说明照样保留；只改画面显示，绝不会动到硬盘上的真实文件名。</sys:String>
 </ResourceDictionary>

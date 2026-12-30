@@ -431,7 +431,7 @@
                             </Border>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                 <TextBlock Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.State}" />
                                 <TextBlock x:Name="RulesState" Grid.Column="1">
                                     <TextBlock.Style>
@@ -446,8 +446,25 @@
                                 </TextBlock>
                                 <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.Count}" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RulesCount}" />
-                                <TextBlock Grid.Row="2" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.Source}" />
-                                <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Path}" Margin="0,0,0,6"
+                                <TextBlock Grid.Row="2" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.AliasPack}" />
+                                <TextBlock x:Name="AliasPackState" Grid.Row="2" Grid.Column="1" Tag="{DynamicResource Settings.Rules.AliasPack.Loaded}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                            <Setter Property="Text" Value="{DynamicResource Settings.Rules.NotLoaded}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasChineseAliasPack}" Value="True">
+                                                    <Setter Property="Text">
+                                                        <Setter.Value>
+                                                            <MultiBinding Mode="OneWay" Converter="{StaticResource FormatText}"><Binding Path="AliasPackCount" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Row="3" Style="{StaticResource Name}" Text="{DynamicResource Settings.Rules.Source}" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Path}" Margin="0,0,0,6"
                                          Tag="{DynamicResource Settings.Rules.None}"
                                          AutomationProperties.Name="{DynamicResource Settings.Rules.Source}">
                                     <TextBox.Text><MultiBinding Mode="OneWay" Converter="{StaticResource TextOrFallback}"><Binding Path="RulesSourcePath" /><Binding Path="Tag" RelativeSource="{RelativeSource Self}" /></MultiBinding></TextBox.Text>

@@ -434,11 +434,6 @@
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <Button x:Name="AskBatchInPurpose" Style="{StaticResource Button.Secondary}" Margin="0,0,0,4"
-                                        Command="{Binding DataContext.OpenBatchAiCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="selected" Content="{DynamicResource Batch.Open.Selected}"
-                                        ToolTip="{DynamicResource Batch.Open.Selected.Tip}"
-                                        Visibility="{Binding DataContext.CanOpenBatchAiForSelectedFolder, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
                             </WrapPanel>
                         </StackPanel>
 

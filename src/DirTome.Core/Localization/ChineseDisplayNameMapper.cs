@@ -6,6 +6,41 @@ namespace DirTome.Core.Localization;
 /// </summary>
 public static class ChineseDisplayNameMapper
 {
+    private static readonly object Sync = new();
+    private static AliasBundleLoadResult? _zhTwPack;
+    private static AliasBundleLoadResult? _zhCnPack;
+
+    public static void SetAliasPacks(AliasBundleLoadResult? zhTw, AliasBundleLoadResult? zhCn)
+    {
+        lock (Sync)
+        {
+            _zhTwPack = zhTw is { IsLoaded: true } ? zhTw : null;
+            _zhCnPack = zhCn is { IsLoaded: true } ? zhCn : null;
+        }
+    }
+
+    public static void ResetAliasPacks() => SetAliasPacks(null, null);
+
+    public static (AliasBundleLoadResult ZhTw, AliasBundleLoadResult ZhCn) ReloadDefaultAliasPacks(
+        IReadOnlyList<string>? extraSearchDirectories = null)
+    {
+        var loaded = AliasBundleLoader.LoadAllDefaults(extraSearchDirectories);
+        SetAliasPacks(loaded.ZhTw, loaded.ZhCn);
+        return loaded;
+    }
+
+    public static AliasBundleLoadResult? GetActiveAliasPack(string? locale = null)
+    {
+        var active = locale ?? AppLocale.Current;
+        if (active == AppLocale.En) return null;
+        lock (Sync)
+        {
+            return active == AppLocale.ZhCn ? (_zhCnPack ?? _zhTwPack) : _zhTwPack;
+        }
+    }
+
+    public static bool HasLoadedAliasPack(string? locale = null) => GetActiveAliasPack(locale) is { IsLoaded: true };
+
     public static string MapOrKeep(string rawName, bool isFolder, string? ruleName = null, string? locale = null) =>
         TryMap(rawName, isFolder, ruleName, locale) ?? rawName;
 
@@ -19,15 +54,24 @@ public static class ChineseDisplayNameMapper
         if (isFolder && !string.IsNullOrWhiteSpace(ruleName) && ruleName != rawName
             && ruleName.Any(c => c is >= '一' and <= '鿿'))
             mapped = ruleName;
-        else if ((isFolder ? Folders : Files).TryGetValue(rawName, out var names))
+        else
         {
-            mapped = simplified ? names.ZhCn : names.ZhTw;
-            // Keep the extension exactly as it is on disk (e.g. README.MD).
-            var extension = isFolder || rawName.StartsWith('.') ? "" : Path.GetExtension(rawName);
-            if (extension.Length > 0 && mapped.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
-                mapped = mapped[..^extension.Length] + extension;
+            var pack = GetActiveAliasPack(active);
+            if (pack is { IsLoaded: true } && (isFolder ? pack.Folders : pack.Files).TryGetValue(rawName, out var external))
+                mapped = PreserveExtensionCasing(rawName, isFolder, external);
+            else if ((isFolder ? Folders : Files).TryGetValue(rawName, out var names))
+                mapped = PreserveExtensionCasing(rawName, isFolder, simplified ? names.ZhCn : names.ZhTw);
         }
         return mapped == rawName ? null : mapped;
+    }
+
+    private static string PreserveExtensionCasing(string rawName, bool isFolder, string mapped)
+    {
+        // Keep the extension exactly as it is on disk (e.g. README.MD).
+        var extension = isFolder || rawName.StartsWith('.') ? "" : Path.GetExtension(rawName);
+        if (extension.Length > 0 && mapped.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            return mapped[..^extension.Length] + extension;
+        return mapped;
     }
 
     private static Dictionary<string, (string ZhTw, string ZhCn)> Table(params (string Name, string ZhTw, string ZhCn)[] rows) =>

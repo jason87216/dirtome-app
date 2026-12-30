@@ -20,10 +20,11 @@ public enum RuleUpdateStatus
 }
 
 public sealed record RuleUpdateResult(RuleUpdateStatus Status, string Message,
-    int? RemoteRevision = null, string? InstalledPath = null)
+    int? RemoteRevision = null, string? InstalledPath = null, bool HasLocalChanges = false)
 {
     public bool Succeeded => Status is RuleUpdateStatus.Updated or RuleUpdateStatus.AlreadyUpToDate;
     public bool InstalledNewBundle => Status == RuleUpdateStatus.Updated;
+    public bool ShouldReloadLocalBundles => InstalledNewBundle || HasLocalChanges;
 }
 
 public sealed record RuleUpdateOptions
@@ -97,11 +98,50 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
             revision = Number(root, "revision");
             if (!Version.TryParse(Text(root, "min_app_version"), out var minimum) || minimum > _options.CurrentAppVersion)
                 return new(RuleUpdateStatus.AppVersionTooOld, AppLocale.Pick("請先更新 DirTome，再更新規則。", "请先更新 DirTome，再更新规则。", "Update DirTome first, then update the rules."), revision);
-            if (revision <= currentRevision) return UpToDate(revision.Value, currentRevision.Value);
+            var aliasArtifacts = ReadAliasArtifacts(root, assets);
+            if (revision <= currentRevision)
+            {
+                var pendingAliases = FindOutdatedOrMissingAliases(aliasArtifacts, revision.Value);
+                if (pendingAliases.Count == 0) return UpToDate(revision.Value, currentRevision.Value);
+                string? lastAliasPath = null;
+                var anyInstalled = false;
+                foreach (var alias in pendingAliases)
+                {
+                    var aliasResult = await TryInstallAliasAsync(client, alias, revision.Value, token).ConfigureAwait(false);
+                    if (!aliasResult.Succeeded) return aliasResult with { HasLocalChanges = anyInstalled };
+                    if (aliasResult.InstalledNewBundle)
+                    {
+                        anyInstalled = true;
+                        lastAliasPath = aliasResult.InstalledPath ?? lastAliasPath;
+                    }
+                }
+                return anyInstalled
+                    ? new(RuleUpdateStatus.Updated, AppLocale.Pick($"已更新中文別名包（v1-rev{revision}）。", $"已更新中文别名包（v1-rev{revision}）。", $"Updated Chinese alias packs (v1-rev{revision})."), revision, lastAliasPath)
+                    : UpToDate(revision.Value, currentRevision.Value);
+            }
 
             var artifact = ReadArtifact(root);
             if (!assets.TryGetValue(artifact.FileName, out var bundleUrl)) return InvalidManifest();
-            return await InstallAsync(client, bundleUrl, artifact, revision.Value, token).ConfigureAwait(false);
+            var ruleResult = await InstallAsync(client, bundleUrl, artifact, revision.Value, token).ConfigureAwait(false);
+            if (!ruleResult.Succeeded) return ruleResult;
+
+            var anyAliasInstalled = false;
+            foreach (var alias in aliasArtifacts)
+            {
+                var aliasResult = await TryInstallAliasAsync(client, alias, revision.Value, token).ConfigureAwait(false);
+                if (!aliasResult.Succeeded)
+                {
+                    var partial = ruleResult.InstalledNewBundle || anyAliasInstalled;
+                    var msg = ruleResult.InstalledNewBundle
+                        ? AppLocale.Pick($"規則已更新至 v1-rev{revision}，但中文別名包下載或驗證失敗，稍後可再試。", $"规则已更新至 v1-rev{revision}，但中文别名包下载或验证失败，稍后可重试。", $"Rules updated to v1-rev{revision}, but the Chinese alias pack failed to download or verify. You can retry later.")
+                        : aliasResult.Message;
+                    return aliasResult with { Message = msg, HasLocalChanges = partial };
+                }
+                anyAliasInstalled |= aliasResult.InstalledNewBundle;
+            }
+            return anyAliasInstalled && !ruleResult.InstalledNewBundle
+                ? new(RuleUpdateStatus.Updated, AppLocale.Pick($"已更新中文別名包（v1-rev{revision}）。", $"已更新中文别名包（v1-rev{revision}）。", $"Updated Chinese alias packs (v1-rev{revision})."), revision, ruleResult.InstalledPath)
+                : ruleResult;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
@@ -132,13 +172,87 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
         foreach (var asset in Items(json.RootElement, "assets"))
         {
             var name = Text(asset, "name");
-            if ((name is not (ManifestName or SignatureName) && !TargetLocales().Any(l => name == RuleBundleLoader.FileNameForLocale(l)))) continue;
+            var isRule = TargetLocales().Any(l => name == RuleBundleLoader.FileNameForLocale(l));
+            var isAlias = name is AliasBundleLoader.ZhTwFileName or AliasBundleLoader.ZhCnFileName;
+            if (name is not (ManifestName or SignatureName) && !isRule && !isAlias) continue;
             if (!result.TryAdd(name, TrustedUri(Text(asset, "browser_download_url")))) throw new JsonException();
         }
         return result;
     }
 
     private sealed record Artifact(int Compressed, int Raw, string Hash, string FileName);
+    private sealed record AliasArtifact(Artifact Artifact, string Locale, Uri Url);
+
+    private List<AliasArtifact> ReadAliasArtifacts(JsonElement root, Dictionary<string, Uri> assets)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var list = new List<AliasArtifact>();
+        foreach (var item in Items(root, "artifacts"))
+        {
+            if (!item.TryGetProperty("kind", out var kindEl) || kindEl.ValueKind != JsonValueKind.String
+                || kindEl.GetString() != "aliases") continue;
+            var locale = Text(item, "locale");
+            var expected = AliasBundleLoader.FileNameForLocale(locale);
+            if (expected == null) continue;
+            var fileName = Text(item, "file");
+            if (fileName != expected) continue;
+            if (!seen.Add(locale)) throw new JsonException();
+            var compressed = Number(item, "gzip_bytes");
+            var raw = Number(item, "raw_bytes");
+            if (compressed is <= 0 or > GzipLimit || raw is <= 0 or > RawLimit) throw new InvalidDataException();
+            if (!assets.TryGetValue(fileName, out var url)) continue;
+            list.Add(new(new(compressed, raw, Text(item, "sha256"), fileName), locale, url));
+        }
+        return list;
+    }
+
+    private List<AliasArtifact> FindOutdatedOrMissingAliases(List<AliasArtifact> aliases, int remoteRevision)
+    {
+        if (aliases.Count == 0) return [];
+        var directory = ResolveTargetDirectory();
+        if (directory == null) return aliases;
+        var pending = new List<AliasArtifact>();
+        foreach (var alias in aliases)
+        {
+            var path = Path.Combine(directory, alias.Artifact.FileName);
+            if (!File.Exists(path)) { pending.Add(alias); continue; }
+            try
+            {
+                Win32FileMetadata.EnsureNoReparseOrCloud(path);
+                var existing = AliasBundleLoader.LoadFile(path);
+                if (existing.IsLoaded && existing.Revision > remoteRevision) continue;
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var sha = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+                if (!existing.IsLoaded || !string.Equals(sha, alias.Artifact.Hash, StringComparison.OrdinalIgnoreCase))
+                    pending.Add(alias);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                pending.Add(alias);
+            }
+        }
+        return pending;
+    }
+
+    private async Task<RuleUpdateResult> TryInstallAliasAsync(HttpClient client, AliasArtifact alias, int revision, CancellationToken token)
+    {
+        try
+        {
+            return await InstallAliasAsync(client, alias.Url, alias.Artifact, alias.Locale, revision, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        {
+            return new(RuleUpdateStatus.NetworkError, AppLocale.Pick("無法下載中文別名包，請確認網路連線後再試。", "无法下载中文别名包，请确认网络连接后再试。", "Could not download the Chinese alias pack. Check your connection and try again."), revision);
+        }
+    }
+
+    private string? ResolveTargetDirectory()
+    {
+        var directory = _options.TargetRulesDirectory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DirTome", "rules");
+        return Path.IsPathFullyQualified(directory) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)) : null;
+    }
 
     // Releases that do not publish Simplified Chinese rules still update the Traditional Chinese ones.
     private string[] TargetLocales() => _options.TargetLocale == AppLocale.ZhCn
@@ -337,6 +451,113 @@ public sealed class RuleBundleUpdater : IRuleBundleUpdater
         if (BinaryPrimitives.ReadUInt32LittleEndian(trailer) != artifact.Raw) return false;
 
         try { return RuleBundleLoader.ReadGzip(file, path).Revision == revision; }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<RuleUpdateResult> InstallAliasAsync(HttpClient client, Uri url, Artifact artifact,
+        string locale, int revision, CancellationToken token)
+    {
+        string? temporary = null;
+        FolderIdentity? stagedId = null;
+        try
+        {
+            var directory = ResolveTargetDirectory() ?? throw new IOException();
+            var target = Path.Combine(directory, artifact.FileName);
+            Win32FileMetadata.EnsureNoReparseOrCloud(directory);
+            Win32FileMetadata.EnsureNoReparseOrCloud(target);
+            Directory.CreateDirectory(directory);
+            var directoryId = Win32FileMetadata.TryGetFolderIdentity(directory) ?? throw new IOException();
+            var path = Path.Combine(directory, Path.GetRandomFileName());
+            Win32FileMetadata.EnsureNoReparseOrCloud(path);
+            await using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                bufferSize: 65536, useAsync: true))
+            {
+                temporary = path;
+                stagedId = Win32FileMetadata.TryGetHandleIdentity(file.SafeFileHandle) ?? throw new IOException();
+                await DownloadToAsync(client, url, file, artifact.Compressed, token).ConfigureAwait(false);
+            }
+
+            var result = InstallStagedAlias(directory, directoryId, path, stagedId.Value, target, artifact, locale, revision, token);
+            if (result.InstalledNewBundle) temporary = null;
+            return result;
+        }
+        catch (InvalidDataException) { return IntegrityFailure(revision); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return new(RuleUpdateStatus.FileSystemError, AppLocale.Pick("無法儲存中文別名包，請確認資料夾可寫入且有足夠空間。", "无法保存中文别名包，请确认文件夹可写入且空间充足。", "Could not save the Chinese alias pack. Check folder permissions and free space."), revision);
+        }
+        finally
+        {
+            if (temporary != null)
+            {
+                try
+                {
+                    Win32FileMetadata.EnsureNoReparseOrCloud(temporary);
+                    if (stagedId != null && Win32FileMetadata.TryGetItemIdentity(temporary) == stagedId)
+                        File.Delete(temporary);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+    }
+
+    private static RuleUpdateResult InstallStagedAlias(string directory, FolderIdentity directoryId, string path,
+        FolderIdentity stagedId, string target, Artifact artifact, string locale, int revision, CancellationToken token)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(directory.ToUpperInvariant()));
+        using var mutex = new Mutex(false, @"Local\DirTome-RulesUpdate-" + Convert.ToHexString(hash));
+        try
+        {
+            while (!mutex.WaitOne(100)) token.ThrowIfCancellationRequested();
+        }
+        catch (AbandonedMutexException) { }
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (Win32FileMetadata.TryGetFolderIdentity(directory) != directoryId) throw new IOException();
+            Win32FileMetadata.EnsureNoReparseOrCloud(target);
+            if (File.Exists(target))
+            {
+                var existing = AliasBundleLoader.LoadFile(target);
+                if (existing.IsLoaded && existing.Revision > revision)
+                    return UpToDate(revision, existing.Revision.Value);
+            }
+            Win32FileMetadata.EnsureNoReparseOrCloud(path);
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (Win32FileMetadata.TryGetHandleIdentity(file.SafeFileHandle) != stagedId) throw new IOException();
+            if (!ValidateStagedAliasFile(file, path, artifact, locale, revision)) return IntegrityFailure(revision);
+
+            using var renameGuard = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (Win32FileMetadata.TryGetHandleIdentity(renameGuard.SafeFileHandle) != stagedId) throw new IOException();
+            file.Dispose();
+            Win32FileMetadata.EnsureNoReparseOrCloud(target);
+            if (Win32FileMetadata.TryGetFolderIdentity(directory) != directoryId ||
+                renameGuard.Length != artifact.Compressed || Win32FileMetadata.TryGetItemIdentity(path) != stagedId)
+                throw new IOException();
+            token.ThrowIfCancellationRequested();
+            File.Move(path, target, overwrite: true);
+            return new(RuleUpdateStatus.Updated, "", revision, target);
+        }
+        finally { mutex.ReleaseMutex(); }
+    }
+
+    private static bool ValidateStagedAliasFile(FileStream file, string path, Artifact artifact, string locale, int revision)
+    {
+        if (file.Length != artifact.Compressed || file.Length < 18
+            || Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant() != artifact.Hash) return false;
+        Span<byte> trailer = stackalloc byte[4];
+        file.Seek(-4, SeekOrigin.End);
+        file.ReadExactly(trailer);
+        if (BinaryPrimitives.ReadUInt32LittleEndian(trailer) != artifact.Raw) return false;
+
+        try
+        {
+            var loaded = AliasBundleLoader.ReadGzip(file, path);
+            return loaded.IsLoaded && loaded.Locale == locale && loaded.Revision == revision;
+        }
         catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException)
         {
             return false;

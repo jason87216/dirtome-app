@@ -72,6 +72,9 @@ public partial class MainWindow : Window
                 var repository = new SqliteNoteRepository();
                 var options = store.Load();
                 var rules = RuleBundleLoader.LoadDefaultWithInfo(options.CustomRulesFilePath, AppLocale.PreferredRuleLocale);
+                var extraAliasDir = string.IsNullOrWhiteSpace(options.CustomRulesFilePath) ? null
+                    : System.IO.Path.GetDirectoryName(options.CustomRulesFilePath);
+                ChineseDisplayNameMapper.ReloadDefaultAliasPacks(extraAliasDir != null ? [extraAliasDir] : null);
                 var service = new FolderBrowserService(repository, roots, rules.Rules,
                     LocalProbeService.FromWindowsRegistry(roots), repository);
                 return (roots, repository, service, options, rules);

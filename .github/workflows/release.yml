@@ -41,7 +41,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $downloaded = $false
           try {
-            gh release download --repo jason87216/dirtome --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --pattern "rules.windows.en.v1.json.gz" --dir dist --clobber
+            gh release download --repo jason87216/dirtome --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --pattern "rules.windows.en.v1.json.gz" --pattern "aliases.zh-TW.v1.json.gz" --pattern "aliases.zh-CN.v1.json.gz" --dir dist --clobber
             if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/manifest.json") -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz") -and (Test-Path "dist/rules.windows.en.v1.json.gz")) {
               $manifest = Get-Content "dist/manifest.json" -Raw | ConvertFrom-Json
               foreach ($bundleFile in @("rules.windows.zh-TW.v1.json.gz", "rules.windows.en.v1.json.gz")) {
@@ -52,13 +52,25 @@ jobs:
                   throw "Rules bundle integrity check failed for $bundleFile against manifest.json (hash/size mismatch)."
                 }
               }
+              # Alias packs are optional: older releases may not ship them, but any downloaded one must verify.
+              foreach ($aliasFile in @("aliases.zh-TW.v1.json.gz", "aliases.zh-CN.v1.json.gz")) {
+                if (-not (Test-Path "dist/$aliasFile")) { continue }
+                $entry = $manifest.artifacts | Where-Object { $_.file -eq $aliasFile } | Select-Object -First 1
+                $actualHash = (Get-FileHash "dist/$aliasFile" -Algorithm SHA256).Hash.ToLowerInvariant()
+                $actualSize = (Get-Item "dist/$aliasFile").Length
+                if ($null -eq $entry -or $actualHash -ne $entry.sha256 -or $actualSize -ne $entry.gzip_bytes) {
+                  throw "Alias pack integrity check failed for $aliasFile against manifest.json (hash/size mismatch)."
+                }
+              }
               $downloaded = $true
-              Write-Output "Downloaded and verified SHA-256 of zh-TW and en rules bundles from latest dirtome Release."
+              Write-Output "Downloaded and verified SHA-256 of zh-TW and en rules bundles (plus alias packs if present) from latest dirtome Release."
             }
           } catch {
             Write-Output "Skipping release download ($($_.Exception.Message)); falling back to building from dirtome source."
           }
           if (-not $downloaded) {
+            # Drop any unverified alias packs left over from a failed or partial download.
+            Remove-Item "dist/aliases.*.v1.json.gz" -Force -ErrorAction SilentlyContinue
             python -m pip install --upgrade pip
             python -m pip install PyYAML
             python -m validator validate-rules
@@ -75,7 +87,7 @@ jobs:
         working-directory: dirtome-desktop
         shell: pwsh
         run: |
-          $ver = "0.2.4"
+          $ver = "0.2.7"
           if ("${{ github.ref_name }}" -match '^v(\d+\.\d+\.\d+)') {
             $ver = $Matches[1]
           } else {
@@ -108,6 +120,11 @@ jobs:
             if (Test-Path "../dirtome/dist/rules.windows.en.v1.json.gz") {
               Copy-Item "../dirtome/dist/rules.windows.en.v1.json.gz" "$targetDir/rules/"
               Copy-Item "../dirtome/dist/rules.windows.en.v1.json.gz" "$targetDir/cli/rules/"
+            }
+            foreach ($aliasFile in @("aliases.zh-TW.v1.json.gz", "aliases.zh-CN.v1.json.gz")) {
+              if (Test-Path "../dirtome/dist/$aliasFile") {
+                Copy-Item "../dirtome/dist/$aliasFile" "$targetDir/rules/"
+              }
             }
             if (Test-Path "../dirtome/dist/manifest.json") {
               Copy-Item "../dirtome/dist/manifest.json" "$targetDir/rules/"

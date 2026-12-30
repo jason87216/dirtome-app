@@ -126,7 +126,10 @@ public sealed class SettingsViewModel : ObservableObject
     public bool ShowHiddenFiles { get => _draft.ShowHiddenFiles; set => Edit(_draft with { ShowHiddenFiles = value }); }
     public bool IsChineseDisplayNamesAvailable => !AppLocale.IsEnglish;
     public bool HasChineseRulesBundle => _rules.HasChineseRules;
-    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && HasChineseRulesBundle;
+    public bool HasChineseAliasPack => ChineseDisplayNameMapper.HasLoadedAliasPack();
+    public int AliasPackCount => ChineseDisplayNameMapper.GetActiveAliasPack()?.TotalCount ?? 0;
+    public int? AliasPackRevision => ChineseDisplayNameMapper.GetActiveAliasPack()?.Revision;
+    public bool CanEnableChineseDisplayNames => !AppLocale.IsEnglish && (HasChineseRulesBundle || HasChineseAliasPack);
     public bool ShowChineseDisplayNames { get => _draft.ShowChineseDisplayNames; set => Edit(_draft with { ShowChineseDisplayNames = value }); }
     public bool ShowListDescriptions { get => _draft.ShowListDescriptions; set => Edit(_draft with { ShowListDescriptions = value }); }
     public bool ShowListNotes { get => _draft.ShowListNotes; set => Edit(_draft with { ShowListNotes = value }); }
@@ -295,7 +298,7 @@ public sealed class SettingsViewModel : ObservableObject
                 && System.IO.Path.GetFileName(source) != RuleBundleLoader.FileNameForLocale(locale);
             var result = await updater.UpdateAsync(fallback ? null : RulesRevision, update.Token);
             if (_disposed) return;
-            if (!result.InstalledNewBundle)
+            if (!result.ShouldReloadLocalBundles)
             {
                 RuleUpdateSucceeded = result.Succeeded;
                 RuleUpdateMessage = result.Message;
@@ -303,7 +306,13 @@ public sealed class SettingsViewModel : ObservableObject
             }
 
             var customPath = _activeRulesPath;
-            var bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(customPath), update.Token);
+            var bundle = await Task.Run(() =>
+            {
+                var loaded = RuleBundleLoader.LoadDefaultWithInfo(customPath);
+                var extraDir = string.IsNullOrWhiteSpace(customPath) ? null : System.IO.Path.GetDirectoryName(customPath);
+                ChineseDisplayNameMapper.ReloadDefaultAliasPacks(extraDir != null ? [extraDir] : null);
+                return loaded;
+            }, update.Token);
             if (_disposed) return;
             if (!bundle.IsLoaded)
             {
@@ -313,8 +322,8 @@ public sealed class SettingsViewModel : ObservableObject
             SetRules(customPath, bundle);
             if (_disposed) return;
             _apply(null, bundle);
-            RuleUpdateSucceeded = true;
-            RuleUpdateMessage = !string.IsNullOrWhiteSpace(customPath)
+            RuleUpdateSucceeded = result.Succeeded;
+            RuleUpdateMessage = result.Succeeded && !string.IsNullOrWhiteSpace(customPath)
                 ? AppLocale.Pick("新規則已下載到預設位置，載入時仍會優先使用自訂規則檔。", "新规则已下载到默认位置，加载时仍会优先使用自定义规则文件。", "New rules were saved to the default location. Your custom rules file still takes priority.")
                 : result.Message;
         }
@@ -343,6 +352,9 @@ public sealed class SettingsViewModel : ObservableObject
         Changed(nameof(RulesSourcePath));
         Changed(nameof(RulesErrorMessage));
         Changed(nameof(HasChineseRulesBundle));
+        Changed(nameof(HasChineseAliasPack));
+        Changed(nameof(AliasPackCount));
+        Changed(nameof(AliasPackRevision));
         Changed(nameof(CanEnableChineseDisplayNames));
     }
 
@@ -366,7 +378,14 @@ public sealed class SettingsViewModel : ObservableObject
             {
                 var locale = languageChanged
                     ? AppLocale.RuleLocaleFor(AppLocale.Resolve(draft.Language)) : AppLocale.PreferredRuleLocale;
-                bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(draft.CustomRulesFilePath, locale));
+                bundle = await Task.Run(() =>
+                {
+                    var loaded = RuleBundleLoader.LoadDefaultWithInfo(draft.CustomRulesFilePath, locale);
+                    var extraDir = string.IsNullOrWhiteSpace(draft.CustomRulesFilePath) ? null
+                        : System.IO.Path.GetDirectoryName(draft.CustomRulesFilePath);
+                    ChineseDisplayNameMapper.ReloadDefaultAliasPacks(extraDir != null ? [extraDir] : null);
+                    return loaded;
+                });
                 if (_disposed) return;
             }
             if (save)
@@ -411,6 +430,9 @@ public sealed class SettingsViewModel : ObservableObject
             {
                 Changed(nameof(IsChineseDisplayNamesAvailable));
                 Changed(nameof(HasChineseRulesBundle));
+                Changed(nameof(HasChineseAliasPack));
+                Changed(nameof(AliasPackCount));
+                Changed(nameof(AliasPackRevision));
                 Changed(nameof(CanEnableChineseDisplayNames));
                 Changed(string.Empty);
             }
