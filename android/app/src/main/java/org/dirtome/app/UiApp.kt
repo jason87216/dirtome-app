@@ -264,6 +264,11 @@ private fun MainPages(prefs: UiPrefs) {
         folders = grantedFolders(context)
         vm.refreshCatalog(nav.allFiles && needIndex)
     }
+    val checkedShizuku = rememberShizukuStatus(nav.resumed)
+    val shizuku = checkedShizuku ?: ShizukuStatus.NotInstalled
+    LaunchedEffect(checkedShizuku, nav.screen, state.busy, state.awaitsShizuku) {
+        if (checkedShizuku != null) vm.shizukuChanged(checkedShizuku, nav.screen == Screen.Browse)
+    }
     LaunchedEffect(prefs.recentEnabled) { vm.trackRecent = prefs.recentEnabled }
 
     fun showMessage(text: String) {
@@ -333,9 +338,16 @@ private fun MainPages(prefs: UiPrefs) {
             afterPermissionReturn()
         }
 
-    fun pickFolder() {
-        runCatching { folderPicker.launch(null) }
+    fun pickFolder(start: Uri? = null) {
+        runCatching { folderPicker.launch(start) }
             .onFailure { showMessage(context.getString(R.string.nav_this_device_cannot_open_the)) }
+    }
+
+    fun advanceShizuku() {
+        scope.launch {
+            if (!ShizukuBridge.advance(context))
+                showMessage(context.getString(R.string.shizuku_open_failed))
+        }
     }
 
     fun openPermissionPage() {
@@ -528,11 +540,21 @@ private fun MainPages(prefs: UiPrefs) {
                             onInternal = { openInternal() },
                             onDownloads = { openInternal(StorageTarget.Downloads) },
                             allFiles = nav.allFiles,
-                            onPickFolder = ::pickFolder,
+                            onPickFolder = { pickFolder() },
                             onFolder = ::openFolder,
                             onTourTarget = { target, rect -> tourTargets[target] = rect },
                         )
-                    Screen.Browse -> BrowseScreen(state, prefs, actions, vm::jump)
+                    Screen.Browse ->
+                        BrowseScreen(
+                            state,
+                            prefs,
+                            actions,
+                            vm::jump,
+                            shizuku,
+                            ::advanceShizuku,
+                            { pickFolder(folderHint(it)) },
+                            { vm.reload() },
+                        )
                     Screen.Recent -> RecentList(state, prefs, actions)
                     Screen.Favorites ->
                         SavedScreen(
@@ -579,6 +601,8 @@ private fun MainPages(prefs: UiPrefs) {
                                 nav.permissionRetry = false
                                 nav.permissionDialog = true
                             },
+                            shizuku = shizuku,
+                            onShizuku = ::advanceShizuku,
                             onClearIndex = vm::clearIndex,
                             onReplayTour = {
                                 prefs.homeCategory = null

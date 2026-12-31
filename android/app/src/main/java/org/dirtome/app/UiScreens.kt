@@ -620,6 +620,10 @@ internal fun BrowseScreen(
     prefs: UiPrefs,
     actions: EntryActions,
     jump: (Int) -> Unit,
+    shizuku: ShizukuStatus,
+    onShizuku: () -> Unit,
+    onGrantFolder: (Entry) -> Unit,
+    onRetry: () -> Unit = {},
 ) {
     val entries =
         remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
@@ -630,12 +634,27 @@ internal fun BrowseScreen(
                 prefs.descending,
             )
         }
+    val blocked =
+        state.trail.lastOrNull()?.takeIf {
+            !state.busy &&
+                (state.access == Access.Blocked ||
+                    entries.isEmpty() && shizuku != ShizukuStatus.Ready && it.restrictedFolder())
+        }
     Column(Modifier.fillMaxSize()) {
         if (state.trail.size > 1) Trail(state.trail, jump)
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
+            if (blocked != null) {
+                item {
+                    if (shizuku == ShizukuStatus.Ready)
+                        ShizukuRetryCard(onRetry) { onGrantFolder(blocked) }
+                    else ShizukuGuideCard(shizuku, onShizuku) { onGrantFolder(blocked) }
+                }
+            }
             if (entries.isNotEmpty()) {
                 item {
+                    if (state.access == Access.Truncated)
+                        ListCaption(stringResource(R.string.shizuku_truncated, entries.size))
                     ViewOptions(prefs)
                     ListCaption(
                         pluralStringResource(
@@ -647,7 +666,7 @@ internal fun BrowseScreen(
                 }
             }
             entryList(entries, prefs, actions)
-            if (entries.isEmpty() && !state.busy) {
+            if (entries.isEmpty() && !state.busy && blocked == null) {
                 item {
                     EmptyHint(
                         Icons.Rounded.FolderOpen,
@@ -829,6 +848,8 @@ internal fun SettingsScreen(
     aiSettingsOpen: Boolean,
     onAi: () -> Unit,
     onPermission: () -> Unit,
+    shizuku: ShizukuStatus,
+    onShizuku: () -> Unit,
     onClearIndex: () -> Unit,
     onReplayTour: () -> Unit,
 ) {
@@ -1107,6 +1128,14 @@ internal fun SettingsScreen(
                             Text(stringResource(R.string.browse_set_file_access))
                         }
                     }
+                    SettingsCard(stringResource(R.string.shizuku_settings_title)) {
+                        Text(
+                            stringResource(shizukuLabel(shizuku)),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Spacer(Modifier.size(4.dp))
+                        ShizukuStep(shizuku, onShizuku)
+                    }
                     SettingsCard(stringResource(R.string.browse_file_actions)) {
                         SwitchRow(
                             stringResource(R.string.browse_allow_trash),
@@ -1203,7 +1232,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .selectable(selected, role = Role.RadioButton, onClick = onClick)

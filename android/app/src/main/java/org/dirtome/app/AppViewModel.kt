@@ -24,18 +24,31 @@ data class UiState(
     val loadingCatalog: Boolean = false,
     val catalogError: Boolean = false,
     val atRoot: Boolean = true,
+    val access: Access = Access.Complete,
+    /** 目前的受限資料夾是在 Shizuku 還不能用時讀的，可用後要重新讀取一次。 */
+    val awaitsShizuku: Boolean = false,
 )
 
 internal fun UiState.failedRead(): UiState =
-    copy(trail = emptyList(), title = "", items = emptyList(), atRoot = true)
+    copy(
+        trail = emptyList(),
+        title = "",
+        items = emptyList(),
+        atRoot = true,
+        access = Access.Complete,
+        awaitsShizuku = false,
+    )
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel
+@JvmOverloads
+internal constructor(app: Application, private val files: Browser = Browser(app)) :
+    AndroidViewModel(app) {
     private val mutable = MutableStateFlow(UiState())
     val state = mutable.asStateFlow()
     private val db = Room.databaseBuilder(app, LibraryDb::class.java, "library.db").build()
-    private val files = Browser(app)
     private val serial = Mutex()
     private var stack = emptyList<Entry>()
+    @Volatile private var shizukuReady = false
 
     private val history = Recent(app)
     var trackRecent = false
@@ -207,11 +220,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun show(next: List<Entry>) {
         val target = next.last()
-        val rows = files.list(target)
+        val ready = shizukuReady
+        val listing = files.read(target)
+        val rows = listing.items
         val indexed =
             try {
                 val dao = db.library()
-                dao.rememberFolder(target.id, rows)
+                // 沒有完整讀到時，不拿不完整的清單蓋掉先前的紀錄。
+                if (listing.access == Access.Complete) dao.rememberFolder(target.id, rows)
                 val known = (state.value.indexed + rows).associateBy { it.id }
                 dao.history().map { known[it.id] ?: files.describe(it) }
             } catch (_: android.database.sqlite.SQLiteException) {
@@ -227,6 +243,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 items = merge(rows, it.saved),
                 indexed = merge(indexed, it.saved),
                 atRoot = next.size == 1,
+                access = listing.access,
+                awaitsShizuku = !ready && target.restrictedFolder(),
             )
         }
     }
@@ -248,11 +266,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reload() = runIo(browsing = true) { if (stack.isNotEmpty()) show(stack) }
 
+    /** 畫面、狀態或忙碌與否改變時呼叫；停在瀏覽頁且 Shizuku 剛變成可用時，重新讀取一次。 */
+    internal fun shizukuChanged(status: ShizukuStatus, browsing: Boolean) {
+        shizukuReady = status == ShizukuStatus.Ready
+        if (!shizukuReady)
+            mutable.update {
+                if (it.access == Access.Blocked) it.copy(awaitsShizuku = true) else it
+            }
+        else if (browsing && state.value.awaitsShizuku && !state.value.busy) reload()
+    }
+
     fun back() = runIo(browsing = true) { if (stack.size > 1) show(stack.dropLast(1)) }
 
     fun clearError() = mutable.update { it.copy(error = null) }
 
     override fun onCleared() {
+        ShizukuBridge.release()
         db.close()
     }
 }

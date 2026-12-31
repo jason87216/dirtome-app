@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shizuku_guide_title">Android has locked this folder</string>
+    <string name="shizuku_download">Download Shizuku</string>
+    <string name="shizuku_open">Open Shizuku</string>
+    <string name="shizuku_grant">Allow Shizuku access</string>
+    <string name="shizuku_pick_folder">Try granting this folder</string>
+    <string name="shizuku_hint_not_installed">Android doesn’t let ordinary apps look inside other apps’ folders. With the free tool Shizuku installed, DirTome can list the names inside. It only looks; it never changes or deletes anything.</string>
+    <string name="shizuku_hint_not_running">Open Shizuku first and follow its “Wireless debugging” steps to start the service, then come back here. You may need to start it again after restarting your phone.</string>
+    <string name="shizuku_hint_needs_permission">Shizuku is running. Once you allow access, DirTome can list the names in these folders. It only looks; it never changes or deletes anything.</string>
+    <string name="shizuku_hint_ready">DirTome can list the names in Android/data and Android/obb. It only looks; it never changes or deletes anything.</string>
+    <string name="shizuku_open_failed">Couldn’t open it. Please open Shizuku or your browser yourself.</string>
+    <string name="shizuku_settings_title">Browse with Shizuku</string>
+    <string name="shizuku_status_not_installed">Not installed or too old</string>
+    <string name="shizuku_status_not_running">Not running</string>
+    <string name="shizuku_status_needs_permission">Needs permission</string>
+    <string name="shizuku_status_ready">Ready</string>
+    <string name="shizuku_failed_title">Couldn’t read this folder</string>
+    <string name="shizuku_failed_hint">Shizuku didn’t respond, or Android refused. Try again, or grant this folder instead.</string>
+    <string name="shizuku_retry">Try again</string>
+    <string name="shizuku_truncated">Too many items. Showing only the first %1$d.</string>
+</resources>

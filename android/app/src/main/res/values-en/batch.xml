@@ -105,8 +105,11 @@
     <string name="batch_ask_direct">Ask with my AI service</string>
     <string name="batch_level_title">Export &amp; AI scope (3 levels)</string>
     <string name="batch_level_1">Level 1: Item names only (default)</string>
-    <string name="batch_level_2">Level 2: Include child folder &amp; file names</string>
+    <string name="batch_level_2">Level 2: Include names of files and folders inside</string>
     <string name="batch_level_3">Level 3: Also add the start of text files when using my AI service (asks every time)</string>
+    <string name="batch_pick_level_1">Level 1: Item names only</string>
+    <string name="batch_pick_level_2">Level 2: Include names of files and folders inside</string>
+    <string name="batch_pick_level_3">Level 3: Also include the start of text files</string>
     <string name="batch_level_1_short">Names only</string>
     <string name="batch_level_2_short">+ Child names</string>
     <string name="batch_level_3_short">+ Text preview</string>

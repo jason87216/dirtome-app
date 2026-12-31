@@ -16,8 +16,31 @@ private const val FILE = "file:"
 private const val VOLUME = "volume:"
 private const val CHILD_NAME_LIMIT = 100
 
+/** 讓系統的資料夾選擇畫面直接停在這個位置。 */
+internal fun folderHint(entry: Entry): Uri? {
+    val root = Environment.getExternalStorageDirectory().absolutePath
+    val path = entry.id.removePrefix(FILE)
+    if (!entry.id.startsWith(FILE) || !path.startsWith("$root/")) return null
+    return DocumentsContract.buildDocumentUri(LOCAL, "primary:" + path.removePrefix("$root/"))
+}
+
+enum class Access {
+    /** 完整讀到，包含真的沒有內容的資料夾。 */
+    Complete,
+    /** 項目過多，只列出一部分。 */
+    Truncated,
+    /** 沒有權限或服務沒有回應；項目可能是空的或不完整。 */
+    Blocked,
+}
+
+internal class Listing(val items: List<Entry>, val access: Access = Access.Complete)
+
 /** Lists one level of local metadata. Never opens a document stream. */
-internal class Browser(private val context: Context) {
+internal class Browser(
+    private val context: Context,
+    /** 一般方式列不出的位置才會用到；只供瀏覽，回傳 null 代表目前不能用。 */
+    private val privileged: (String) -> List<String>? = { ShizukuBridge.list(context, it) },
+) {
     private val root = Environment.getExternalStorageDirectory().absolutePath
     private var activeTree: Uri? = null
     private val rules by lazy {
@@ -88,13 +111,50 @@ internal class Browser(private val context: Context) {
         return item.copy(description = result.purpose, light = result.light)
     }
 
-    fun list(folder: Entry): List<Entry> =
-        reach(folder, ::local, ::documents)
-            .sortedWith(
+    fun list(folder: Entry): List<Entry> = read(folder).items
+
+    fun read(folder: Entry): Listing {
+        val found =
+            if (folder.restrictedFolder()) restricted(folder)
+            else Listing(reach(folder, ::local, ::documents))
+        val sorted =
+            found.items.sortedWith(
                 compareByDescending<Entry> { it.directory }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
             )
-            .map(::describe)
+        return Listing(sorted.map(::describe), found.access)
+    }
+
+    /** 先用已授權的資料夾，再用 Shizuku；最後的一般方式不保證完整，所以仍標示為沒有權限。 */
+    private fun restricted(folder: Entry): Listing {
+        val granted = attempt { reach(folder, { emptyList() }, ::documents, treeFirst = true) }
+        if (!granted.isNullOrEmpty()) return Listing(granted)
+        val path = folder.id.removePrefix(FILE)
+        privileged(path)?.let { rows ->
+            val items =
+                rows.mapNotNull { row ->
+                    val directory = row.startsWith("D:")
+                    if (!directory && !row.startsWith("F:")) return@mapNotNull null
+                    val name = row.drop(2)
+                    childPath(path, name)?.let { Entry(FILE + it, name, directory) }
+                }
+            return Listing(items, if (TRUNCATED_ROW in rows) Access.Truncated else Access.Complete)
+        }
+        return Listing(attempt { local(path) }.orEmpty(), Access.Blocked)
+    }
+
+    private fun <T> attempt(read: () -> List<T>): List<T>? =
+        try {
+            read()
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: java.nio.file.DirectoryIteratorException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     /** 詢問 AI 時使用：只讀少量名稱，不排序也不查規則。資料夾本身或上層是敏感名稱時不列舉。 */
     fun childNames(
@@ -141,6 +201,7 @@ internal class Browser(private val context: Context) {
         folder: Entry,
         local: (String) -> List<T>,
         documents: (Uri) -> List<T>,
+        treeFirst: Boolean = false,
     ): List<T> {
         val id = documentId(folder.id)
         val grants =
@@ -164,6 +225,8 @@ internal class Browser(private val context: Context) {
             }
         val grant = preferred ?: grants.firstOrNull(::covers)
         return when {
+            treeFirst && grant != null ->
+                documents(DocumentsContract.buildDocumentUriUsingTree(grant, id))
             preferred != null ->
                 documents(DocumentsContract.buildDocumentUriUsingTree(preferred, id))
             folder.id.startsWith(FILE) && Environment.isExternalStorageManager() ->

@@ -5,7 +5,9 @@ import android.content.Intent
 import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,10 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -68,6 +72,9 @@ import org.dirtome.core.maskedName
 import org.dirtome.core.textPreviewAllowed
 
 private const val MAX_BATCH_ANSWER = 20_000
+
+/** 左邊按鈕的字較多，並排時佔較寬。 */
+private const val ADD_SHARE = 1.3f
 
 /** API 批次超過這些數量時提醒用量；超過 [CONFIRM_BATCH_ITEMS] 筆時再確認一次。 */
 private const val WARN_BATCH_ITEMS = 10
@@ -322,6 +329,42 @@ internal class BatchSession(items: List<Entry>, val details: DetailSource? = nul
     fun close() {
         cancelPrepare()
         owner.cancel()
+    }
+}
+
+/** 兩個按鈕並排；窄螢幕加上放大字體而放不下時改成上下排列，文字不裁切。 */
+@Composable
+private fun BatchActions(enabled: Boolean, onEdit: () -> Unit, onAsk: () -> Unit) {
+    val add = stringResource(R.string.batch_add_title)
+    val ask = stringResource(R.string.batch_ask_title)
+    val tight = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val row = maxWidth - 8.dp
+        fun fits(label: String, share: Float): Boolean {
+            val width = with(density) { measurer.measure(label, style).size.width.toDp() }
+            return width + 18.dp <= row * (share / (ADD_SHARE + 1f))
+        }
+        if (fits(add, ADD_SHARE) && fits(ask, 1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onEdit, Modifier.weight(ADD_SHARE), enabled, contentPadding = tight) {
+                    Text(add, maxLines = 1)
+                }
+                OutlinedButton(onAsk, Modifier.weight(1f), enabled, contentPadding = tight) {
+                    Text(ask, maxLines = 1)
+                }
+            }
+        else
+            Column {
+                Button(onEdit, Modifier.fillMaxWidth(), enabled, contentPadding = tight) {
+                    Text(add, textAlign = TextAlign.Center)
+                }
+                OutlinedButton(onAsk, Modifier.fillMaxWidth(), enabled, contentPadding = tight) {
+                    Text(ask, textAlign = TextAlign.Center)
+                }
+            }
     }
 }
 
@@ -1113,22 +1156,7 @@ internal fun BatchPage(
             if (step == BatchStep.Select) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (message.isNotEmpty()) Text(message, Modifier.padding(bottom = 8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            { showEdit = true },
-                            Modifier.weight(1f),
-                            enabled = selected.isNotEmpty(),
-                        ) {
-                            Text(stringResource(R.string.batch_add_title))
-                        }
-                        OutlinedButton(
-                            { showAsk = true },
-                            Modifier.weight(1f),
-                            enabled = selected.isNotEmpty(),
-                        ) {
-                            Text(stringResource(R.string.batch_ask_title))
-                        }
-                    }
+                    BatchActions(selected.isNotEmpty(), { showEdit = true }, { showAsk = true })
                 }
             }
         }
@@ -1196,7 +1224,19 @@ internal fun BatchPage(
                         stringResource(R.string.batch_level_title),
                         style = MaterialTheme.typography.labelLarge,
                     )
-                    ExportLevelBar(askLevel, 3, ::chooseLevel)
+                    // 完整說明較長，直排才不會被截斷。
+                    Column {
+                        listOf(
+                                R.string.batch_pick_level_1,
+                                R.string.batch_pick_level_2,
+                                R.string.batch_pick_level_3,
+                            )
+                            .forEachIndexed { index, label ->
+                                ChoiceRow(stringResource(label), askLevel == index + 1) {
+                                    chooseLevel(index + 1)
+                                }
+                            }
+                    }
                     if (askLevel > MANUAL_MAX_LEVEL)
                         Text(
                             stringResource(R.string.batch_export_limit),
@@ -1427,9 +1467,7 @@ private fun ExportLevelBar(level: Int, max: Int, onSelect: (Int) -> Unit) {
                 selected = level == value,
                 onClick = { onSelect(value) },
                 modifier = Modifier.weight(1f),
-                label = {
-                    Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
+                label = { Text(stringResource(labelRes)) },
             )
         }
     }

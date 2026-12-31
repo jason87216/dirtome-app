@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
     <application android:label="DirTome" android:icon="@drawable/ic_dirtome"
         android:usesCleartextTraffic="false" android:allowBackup="false" android:fullBackupContent="false"
@@ -19,5 +20,10 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <!-- 接收 Shizuku 送來的連線；只有系統與 Shizuku 持有這項權限，其他 App 無法呼叫。 -->
+        <provider android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true" android:exported="true" android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>
