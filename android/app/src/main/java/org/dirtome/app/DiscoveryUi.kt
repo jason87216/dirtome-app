@@ -82,23 +82,27 @@ internal fun Trail(entries: List<Entry>, jump: (Int) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LanguageSettings() {
     val context = LocalContext.current
     val activity = androidx.activity.compose.LocalActivity.current
     val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
     val selected = prefs.getString("language", "")
-    SectionHeading("語言 · Language")
     val choices =
         listOf("" to "跟隨系統 · System", "zh-TW" to "繁體中文", "zh-CN" to "简体中文", "en" to "English")
-    choices.forEach { (tag, label) ->
-        TextButton({
-            if (tag != selected && activity != null) {
-                prefs.edit().putString("language", tag).apply()
-                activity.recreate()
-            }
-        }) {
-            Text(if (tag == selected) "✓ $label" else label)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (tag, label) ->
+            FilterChip(
+                selected = tag == selected,
+                onClick = {
+                    if (tag != selected && activity != null) {
+                        prefs.edit().putString("language", tag).apply()
+                        activity.recreate()
+                    }
+                },
+                label = { Text(label) },
+            )
         }
     }
 }

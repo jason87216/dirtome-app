@@ -14,14 +14,12 @@
     <string name="assistant_question_missing">I can\'t find %1$s on my Android phone. Please tell me step by step where to look.</string>
     <string name="assistant_question_organize">I want to organize %1$s on my Android phone. Please suggest folders and naming, and do not give any delete commands.</string>
     <string name="assistant_title">AI assistant</string>
-    <string name="assistant_find_title">What are you looking for?</string>
     <string name="assistant_any">Any</string>
     <string name="assistant_app_filter">App: %1$s</string>
     <string name="assistant_type_filter">Type: %1$s</string>
     <string name="assistant_change_app">Change app</string>
     <string name="assistant_change_type">Change file type</string>
     <string name="assistant_keyword">Keywords (optional)</string>
-    <string name="assistant_local_title">Find on this phone</string>
     <string name="assistant_local_hint">No AI setup or internet needed. Searches the readable system index and items you have browsed or saved. App sources are only a guide.</string>
     <string name="assistant_loading">Loading items on this phone…</string>
     <string name="assistant_loading_found">Still loading. Items found so far: %1$d</string>
@@ -29,21 +27,15 @@
     <string name="assistant_empty">Nothing to show yet. Browse the folder that holds your files first.</string>
     <string name="assistant_no_match">No matching items. Try fewer filters, or browse the folder that holds your files first.</string>
     <string name="assistant_app_unconfirmed">Can\'t confirm which items came from %1$s. Your files may still be here without a source record.</string>
-    <string name="assistant_clear_app">Clear app filter</string>
     <string name="assistant_collapse">Show less</string>
     <string name="assistant_show_all">Show all (%1$d)</string>
-    <string name="assistant_ask_title">Ask AI</string>
     <string name="assistant_question_too_long">The question is too long. Keep it within %1$d characters.</string>
     <string name="assistant_question_label">Question (you can edit it)</string>
     <string name="assistant_restore">Restore suggested question</string>
-    <string name="assistant_question_hint">Only the text above is used. Search results, notes and tags are never attached. Check that it has no personal information.</string>
     <string name="assistant_copied">Copied. You can paste it into your usual AI app.</string>
-    <string name="assistant_copy">Copy question for another AI</string>
     <string name="assistant_ask">Ask with my AI service</string>
-    <string name="assistant_ask_hint">You will see a preview first. Nothing is sent until you confirm.</string>
     <string name="assistant_stopped">Stopped waiting. A question already sent can\'t be recalled and may still be charged.</string>
     <string name="assistant_answer_title">AI answer</string>
-    <string name="assistant_answer_hint">This is the AI\'s guess. It has not seen your phone. The answer is not kept after you leave this page.</string>
     <string name="assistant_pick_type">Choose a file type</string>
     <string name="assistant_no_service_title">No AI service set up</string>
     <string name="assistant_no_service_text">You can copy the question into your usual AI app. To ask from here, add a service in settings.</string>
@@ -64,7 +56,6 @@
     <string name="assistant_edit">Back to edit</string>
     <string name="ai_add_service">Add AI service</string>
     <string name="ai_edit_service">Edit AI service</string>
-    <string name="ai_optional_hint">Setup is optional. You can copy or share a question from the ask page, then paste the answer back.</string>
     <string name="ai_edit">Edit</string>
     <string name="ai_remove">Remove</string>
     <string name="ai_name">Name (anything you like)</string>
@@ -96,7 +87,6 @@
     <string name="ai_preview_failed">Can\'t preview. Check the app\'s access.</string>
     <string name="ai_add_preview">Add to preview</string>
     <string name="ai_ask_title">Ask AI</string>
-    <string name="ai_ask_hint">Only the name is included by default. Notes and tags are never added automatically. Check the text below for personal information before you send it.</string>
     <string name="ai_prompt">Question preview</string>
     <string name="ai_add_lines">Add first three lines</string>
     <string name="ai_add_names">Add names inside</string>
@@ -124,4 +114,10 @@
     <string name="ai_leave_text">This answer will not be kept.</string>
     <string name="ai_leave">Leave</string>
     <string name="ai_keep_editing">Keep editing</string>
+    <string name="assistant_tab_filter">Find files</string>
+    <string name="assistant_tab_ai">Ask AI</string>
+    <string name="assistant_confirm_filter">Apply filter</string>
+    <string name="assistant_reset_filter">Reset</string>
+    <string name="assistant_ask_ai_instead">Not found? Ask AI</string>
+    <string name="assistant_ai_badge">AI guess</string>
 </resources>

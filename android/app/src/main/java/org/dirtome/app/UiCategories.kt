@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
@@ -340,31 +341,29 @@ private fun GridCell(entry: Entry, prefs: UiPrefs, actions: EntryActions, modifi
 }
 
 @Composable
-internal fun CategoryGrid(friendly: Boolean, onSelect: (Category) -> Unit) {
-    val wide =
-        friendly ||
-            androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f ||
-            androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "en"
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Category.entries.chunked(if (wide) 2 else 3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+internal fun CategoryGrid(friendly: Boolean, minHeight: Dp, onSelect: (Category) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Category.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { category ->
-                    Row(
+                    Column(
                         Modifier.weight(1f)
                             .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(role = Role.Button) { onSelect(category) }
-                            .heightIn(min = 56.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .heightIn(min = minHeight)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        IconBadge(category.icon, category.color, 39.dp)
+                        IconBadge(category.icon, category.color, 28.dp)
                         Text(
                             category.localizedLabel(),
-                            modifier = Modifier.weight(1f),
                             style =
-                                if (friendly) MaterialTheme.typography.titleMedium
+                                if (friendly) MaterialTheme.typography.bodyLarge
                                 else MaterialTheme.typography.bodyMedium,
-                            maxLines = 2,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

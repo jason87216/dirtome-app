@@ -4,34 +4,34 @@
     <string name="friendly_speech_pair">%1$s。%2$s</string>
 
     <string name="friendly_guide_title">欢迎使用 DirTome</string>
-    <string name="friendly_guide_lead">帮你看懂手机里的文件夹，也能记下自己的备注。</string>
-    <string name="friendly_guide_find_title">找文件</string>
-    <string name="friendly_guide_find_text">从首页选择分类或存储空间，就能开始浏览手机里的文件。</string>
-    <string name="friendly_guide_notes_title">看用途、写备注</string>
-    <string name="friendly_guide_notes_text">打开文件夹的详细信息，可以看用途说明，也能加上自己的备注和标签。</string>
-    <string name="friendly_guide_safety_title">先看提醒再整理</string>
-    <string name="friendly_guide_safety_text">指示灯会提醒你哪些项目要小心。不确定的文件，先不要删除。</string>
     <string name="friendly_guide_skip">跳过导览</string>
     <string name="friendly_guide_start">开始使用</string>
-    <string name="friendly_guide_screen_reader">你正在使用屏幕朗读，左右滑动就能逐项听介绍。</string>
 
     <string name="friendly_mode_title">选择你习惯的界面</string>
-    <string name="friendly_mode_text">友好模式或标准模式都可以，之后也能在设置里更换。</string>
     <string name="friendly_mode_friendly">友好模式</string>
-    <string name="friendly_mode_friendly_text">用更简单的步骤和通俗的名称带你找文件。</string>
+    <string name="friendly_mode_friendly_text">更简洁的大字界面，并提供逐步框选的离线语音导览。</string>
     <string name="friendly_mode_standard">标准模式</string>
     <string name="friendly_mode_standard_text">直接浏览文件夹，保留完整的查看选项。</string>
 
-    <string name="friendly_speech_unavailable">这部手机目前没有可离线使用的中文语音，请直接看下方介绍。</string>
-    <string name="friendly_speech_replay">重播介绍</string>
-    <string name="friendly_speech_stop">停止朗读</string>
 
-    <string name="friendly_setting_mode_detail">用更简单的步骤和通俗的名称找文件</string>
     <string name="friendly_setting_aliases">趣味别名</string>
-    <string name="friendly_setting_aliases_detail">只改变显示名称，不会改动文件</string>
     <string name="friendly_setting_thumbnails">图片与视频缩略图</string>
-    <string name="friendly_setting_thumbnails_detail">在列表中显示内容预览</string>
     <string name="friendly_setting_recent">最近浏览</string>
-    <string name="friendly_setting_recent_detail">记住在 DirTome 打开过的项目</string>
     <string name="friendly_setting_replay_guide">重新观看使用导览</string>
+    <string name="friendly_tour_step">%1$d / %2$d</string>
+    <string name="friendly_tour_tap_next">点屏幕任意处继续</string>
+    <string name="friendly_tour_tap_done">点屏幕任意处完成</string>
+    <string name="friendly_tour_search_title">搜索文件与备注</string>
+    <string name="friendly_tour_search_text">点这里可直接搜索文件名、备注或标签。</string>
+    <string name="friendly_tour_storage_title">浏览手机文件夹</string>
+    <string name="friendly_tour_storage_text">点这里进入手机文件夹，查看用途说明并加上备注。</string>
+    <string name="friendly_tour_categories_title">常用分类</string>
+    <string name="friendly_tour_categories_text">按图片、视频、文档或下载快速找文件，不用一层层翻找。</string>
+    <string name="friendly_tour_assistant_title">条件找文件与 AI 助手</string>
+    <string name="friendly_tour_assistant_text">想按 App 找文件，或问 AI 文件可能放在哪里，点这里。</string>
+    <string name="friendly_tour_menu_title">更多功能与设置</string>
+    <string name="friendly_tour_menu_text">打开侧栏可快速切换收藏、备注、标签与分层设置。</string>
+    <string name="friendly_tour_name">使用导览</string>
+    <string name="friendly_tour_next">下一项</string>
+    <string name="friendly_tour_finish">完成导览</string>
 </resources>

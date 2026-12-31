@@ -3,9 +3,15 @@ package org.dirtome.app
 import android.os.Environment
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.*
@@ -140,22 +146,24 @@ internal fun BackupSettings() {
                     busy = false
                 }
         }
-    SectionHeading(context.getString(R.string.nav_backup_and_restore))
-    Text(context.getString(R.string.nav_plain_json_includes_paths_notes))
-    TextButton(
-        { export.launch("DirTome.json") },
-        enabled = !busy && !state.busy && state.saved.isNotEmpty(),
-    ) {
-        Text(context.getString(R.string.nav_export_backup))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = { export.launch("DirTome.json") },
+            enabled = !busy && !state.busy && state.saved.isNotEmpty(),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(context.getString(R.string.nav_export_backup))
+        }
+        OutlinedButton(
+            onClick = { importer.launch(arrayOf("application/json", "text/plain")) },
+            enabled = !busy && !state.busy,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(context.getString(R.string.nav_open_backup))
+        }
     }
-    TextButton(
-        { importer.launch(arrayOf("application/json", "text/plain")) },
-        enabled = !busy && !state.busy,
-    ) {
-        Text(context.getString(R.string.nav_open_backup))
-    }
-    if (busy) LinearProgressIndicator()
-    if (status.isNotEmpty()) Text(status)
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+    if (status.isNotEmpty()) Text(status, Modifier.padding(top = 6.dp))
     pending?.let { rows ->
         val fresh = remember(rows, state.saved) { missingRecords(rows, state.saved) }
         AlertDialog(

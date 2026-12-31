@@ -131,7 +131,6 @@ fun AiSettings(onClose: () -> Unit) {
         ::back,
     ) {
         if (editing == null) {
-            Text(stringResource(R.string.ai_optional_hint))
             profiles.forEach { profile ->
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -460,7 +459,6 @@ internal fun AskAi(draft: UiNav, entry: Entry, onSave: (String) -> Unit, onClose
         },
     ) {
         Text(entry.name, style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.ai_ask_hint))
         OutlinedTextField(
             prompt,
             { if (it.length <= 8000) draft.prompt = it },

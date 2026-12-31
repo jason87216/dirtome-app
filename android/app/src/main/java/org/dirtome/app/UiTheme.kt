@@ -86,6 +86,7 @@ internal class UiPrefs(context: Context) {
     private var notesState by mutableStateOf(store.getBoolean("notes", false))
     private var friendlyState by mutableStateOf(store.getBoolean("friendly", false))
     private var onboardingState by mutableStateOf(store.getBoolean("onboarding", true))
+    private var tourPendingState by mutableStateOf(store.getBoolean("tour_pending", false))
     private var simplifiedState by mutableStateOf(store.getBoolean("alias_cn", false))
     private var aliasesState by mutableStateOf(store.getBoolean("aliases", friendlyState))
     private var thumbnailsState by mutableStateOf(store.getBoolean("thumbnails", true))
@@ -197,6 +198,14 @@ internal class UiPrefs(context: Context) {
         set(value) {
             onboardingState = value
             store.edit().putBoolean("onboarding", value).apply()
+        }
+
+    /** 友善模式首次進入首頁時，是否自動展開實景語音導覽。 */
+    var tourPending: Boolean
+        get() = tourPendingState
+        set(value) {
+            tourPendingState = value
+            store.edit().putBoolean("tour_pending", value).apply()
         }
 
     /** 趣味別名，只影響顯示。 */

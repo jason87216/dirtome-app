@@ -14,14 +14,12 @@
     <string name="assistant_question_missing">我在 Android 手機上找不到%1$s，請一步一步告訴我可以去哪裡找。</string>
     <string name="assistant_question_organize">我想整理 Android 手機上%1$s，請建議資料夾分類和命名方式，不要提供刪除指令。</string>
     <string name="assistant_title">AI 助理</string>
-    <string name="assistant_find_title">想找什麼？</string>
     <string name="assistant_any">不限</string>
     <string name="assistant_app_filter">App：%1$s</string>
     <string name="assistant_type_filter">類型：%1$s</string>
     <string name="assistant_change_app">更換 App</string>
     <string name="assistant_change_type">更換檔案類型</string>
     <string name="assistant_keyword">關鍵字（可不填）</string>
-    <string name="assistant_local_title">在這支手機找</string>
     <string name="assistant_local_hint">不需要設定 AI，也不會連網。搜尋可讀的系統索引及瀏覽、保存過的項目。App 來源僅供參考。</string>
     <string name="assistant_loading">正在載入手機裡的項目…</string>
     <string name="assistant_loading_found">還在載入，目前找到 %1$d 個項目</string>
@@ -29,21 +27,15 @@
     <string name="assistant_empty">目前沒有可顯示的項目。請先瀏覽檔案所在的資料夾。</string>
     <string name="assistant_no_match">找不到符合的項目。可以放寬條件，或先瀏覽檔案所在的資料夾。</string>
     <string name="assistant_app_unconfirmed">無法確認哪些項目來自「%1$s」。檔案可能還在，只是沒有來源紀錄。</string>
-    <string name="assistant_clear_app">取消 App 篩選</string>
     <string name="assistant_collapse">收合</string>
     <string name="assistant_show_all">顯示全部 %1$d 個</string>
-    <string name="assistant_ask_title">問 AI</string>
     <string name="assistant_question_too_long">問題太長，請縮短到 %1$d 字以內。</string>
     <string name="assistant_question_label">問題（可以直接修改）</string>
     <string name="assistant_restore">恢復預設問題</string>
-    <string name="assistant_question_hint">只會使用上面這段文字，不會附上搜尋結果、備註或標籤。請先確認沒有個人資料。</string>
     <string name="assistant_copied">已複製，可以貼到你常用的 AI App。</string>
-    <string name="assistant_copy">複製問題，貼到其他 AI</string>
     <string name="assistant_ask">用我的 AI 服務詢問</string>
-    <string name="assistant_ask_hint">按下後會先預覽，確認才送出。</string>
     <string name="assistant_stopped">已停止等待。已送出的問題無法收回，仍可能計費。</string>
     <string name="assistant_answer_title">AI 的回答</string>
-    <string name="assistant_answer_hint">這是 AI 的推測，它沒有看過你的手機。離開這一頁後不會保留。</string>
     <string name="assistant_pick_type">選擇檔案類型</string>
     <string name="assistant_no_service_title">還沒有設定 AI 服務</string>
     <string name="assistant_no_service_text">你可以先複製問題，貼到常用的 AI App。想在這裡直接詢問，再到設定加入服務。</string>
@@ -64,7 +56,6 @@
     <string name="assistant_edit">返回修改</string>
     <string name="ai_add_service">新增 AI 服務</string>
     <string name="ai_edit_service">修改 AI 服務</string>
-    <string name="ai_optional_hint">不設定也能使用：在提問頁複製或分享問題，再把回答貼回來即可。</string>
     <string name="ai_edit">修改</string>
     <string name="ai_remove">移除</string>
     <string name="ai_name">名稱（自己看得懂就好）</string>
@@ -96,7 +87,6 @@
     <string name="ai_preview_failed">無法預覽，請檢查授權。</string>
     <string name="ai_add_preview">加入預覽</string>
     <string name="ai_ask_title">詢問 AI</string>
-    <string name="ai_ask_hint">預設只提供名稱，不會自動加入備註或標籤。請確認下方內容沒有個人資料，再決定是否送出。</string>
     <string name="ai_prompt">提問預覽</string>
     <string name="ai_add_lines">加入前三行</string>
     <string name="ai_add_names">加入子項名稱</string>
@@ -124,4 +114,10 @@
     <string name="ai_leave_text">這次的回答不會留下。</string>
     <string name="ai_leave">離開</string>
     <string name="ai_keep_editing">繼續編輯</string>
+    <string name="assistant_tab_filter">條件找檔</string>
+    <string name="assistant_tab_ai">問 AI</string>
+    <string name="assistant_confirm_filter">確定篩選</string>
+    <string name="assistant_reset_filter">重設</string>
+    <string name="assistant_ask_ai_instead">找不到？改問 AI</string>
+    <string name="assistant_ai_badge">AI 推測</string>
 </resources>

@@ -16,13 +16,12 @@
     <string name="batch_answer_missing">No usable answer was found, or the code appears more than once. Nothing will be saved.</string>
     <string name="batch_answer_too_long">The answer is too long and was not used.</string>
 
-    <string name="batch_export_button">Export and copy (%1$d) · No AI setup needed</string>
-    <string name="batch_export_notice">Only names and the question are listed, with no paths, notes, tags or file contents. Check for private information and remove it first. Keep the code at the start of each line.</string>
+    <string name="batch_export_button">Export questions for another AI</string>
+    <string name="batch_export_notice">Remove private details, keep the line numbers</string>
     <string name="batch_copied">Copied. You can paste it into another app.</string>
     <string name="batch_copy_failed">Couldn’t copy. Choose fewer items, or select the text in parts.</string>
-    <string name="batch_copy_all">Copy all text</string>
-    <string name="batch_paste_title">Paste the AI reply</string>
-    <string name="batch_paste_hint">Keep this screen open and come back to paste the reply. The codes stop working once you leave this page.</string>
+    <string name="batch_copy_all">Copy questions</string>
+    <string name="batch_paste_title">2. Paste the AI\'s reply</string>
     <string name="batch_paste_field">Paste the reply here</string>
     <string name="batch_check_answers">Check answers</string>
 
@@ -31,7 +30,7 @@
         <item quantity="one">%1$d other line was not used. If an answer was split across lines, go back and join it into one line.</item>
         <item quantity="other">%1$d other lines were not used. If an answer was split across lines, go back and join it into one line.</item>
     </plurals>
-    <string name="batch_keep_hint">Check the answers you want to save. Saving replaces the item’s previous AI answer and doesn’t affect your notes.</string>
+    <string name="batch_keep_hint">Saving replaces the previous AI answer.</string>
     <string name="batch_current_answer">Current AI answer</string>
     <string name="batch_no_answer">(None yet)</string>
     <string name="batch_pasted_answer">Pasted answer</string>
@@ -48,10 +47,8 @@
     <string name="batch_select_all">Select all</string>
     <string name="batch_select_none">Select none</string>
     <string name="batch_add_title">Add tags or notes</string>
-    <string name="batch_tags_field">Tags to add</string>
-    <string name="batch_tags_hint">Separate with spaces or commas. Existing tags are kept.</string>
+    <string name="batch_tags_field">Tags to add (separate with spaces)</string>
     <string name="batch_note_field">Note to add</string>
-    <string name="batch_note_hint">Added after any existing note. Nothing is overwritten.</string>
     <plurals name="batch_apply_to">
         <item quantity="one">Apply to %1$d item</item>
         <item quantity="other">Apply to %1$d items</item>
@@ -70,13 +67,9 @@
     <string name="batch_apply">Apply</string>
     <string name="batch_cancel">Cancel</string>
 
-    <string name="batch_ask_title">Ask AI what items are for</string>
+    <string name="batch_ask_title">Ask AI</string>
     <string name="batch_ai_setup">Set up AI service</string>
-    <plurals name="batch_preview_questions">
-        <item quantity="one">Preview %1$d question</item>
-        <item quantity="other">Preview %1$d questions</item>
-    </plurals>
-    <string name="batch_preview_notice">Only the text below will be sent, without your notes, tags or file contents. Personal details in names are hidden where possible, but some may be missed, so please check first.</string>
+    <string name="batch_preview_notice">Only the text below is sent. Names may contain personal details, so check first.</string>
     <string name="batch_destination">Sending to: %1$s\n%2$s\nModel: %3$s</string>
     <plurals name="batch_send_summary">
         <item quantity="one">This will send %1$d question, about %2$d characters in total.</item>
@@ -108,4 +101,6 @@
     <string name="batch_leave_results_text">Any questions still in progress will stop, and unsaved answers will be lost.</string>
     <string name="batch_leave">Leave</string>
     <string name="batch_stay">Keep viewing</string>
+    <string name="batch_export_step">1. Copy the questions</string>
+    <string name="batch_ask_direct">Ask with my AI service</string>
 </resources>

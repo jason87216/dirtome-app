@@ -52,13 +52,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -133,7 +138,32 @@ internal class UiNav : ViewModel() {
 
     var shared by mutableStateOf<String?>(null)
     var assistant by mutableStateOf(false)
+    var assistantTab by mutableStateOf(0)
+    var tourStep by mutableStateOf<Int?>(null)
     var resumed by mutableStateOf(0)
+
+    fun openAssistant(tab: Int) {
+        assistantTab = tab.coerceIn(0, 1)
+        assistant = true
+    }
+
+    fun startTour() {
+        go(Screen.Home)
+        assistant = false
+        batch = false
+        aiSettings = false
+        selected = null
+        tourStep = 0
+    }
+
+    fun advanceTour() {
+        tourStep = nextTourStep(tourStep)
+    }
+
+    fun skipTour() {
+        tourStep = null
+    }
+
     private var activeBatch: BatchSession? = null
     private var showingBatch by mutableStateOf(false)
     var batch: Boolean
@@ -182,7 +212,10 @@ private fun grantedFolders(context: Context): List<Pair<Uri, String>> =
 @Composable
 internal fun DirTomeApp(prefs: UiPrefs) {
     if (prefs.onboarding) {
-        WelcomePage(prefs) { prefs.onboarding = false }
+        WelcomePage(prefs) { startTour ->
+            prefs.tourPending = startTour
+            prefs.onboarding = false
+        }
         return
     }
     val context = LocalContext.current
@@ -210,6 +243,14 @@ private fun MainPages(prefs: UiPrefs) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val snackbar = remember { SnackbarHostState() }
     var folders by remember { mutableStateOf(grantedFolders(context)) }
+    val tourTargets = remember { mutableStateMapOf<TourTarget, Rect>() }
+
+    LaunchedEffect(prefs.tourPending, prefs.friendly) {
+        if (prefs.tourPending) {
+            prefs.tourPending = false
+            if (prefs.friendly) nav.startTour()
+        }
+    }
 
     val needIndex = nav.assistant || nav.screen == Screen.Search || prefs.homeCategory != null
     LaunchedEffect(nav.allFiles, nav.resumed, needIndex) {
@@ -350,7 +391,21 @@ private fun MainPages(prefs: UiPrefs) {
     BackHandler(enabled = nav.screen != Screen.Home) { goBack() }
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
 
+    val tourStep =
+        nav.tourStep?.takeIf {
+            nav.screen == Screen.Home &&
+                prefs.homeCategory == null &&
+                !nav.assistant &&
+                !nav.batch &&
+                !nav.aiSettings &&
+                !nav.permissionDialog &&
+                nav.shared == null &&
+                nav.selected == null
+        }
+
     ModalNavigationDrawer(
+        // 導覽時底下的首頁只供觀看，螢幕報讀只會讀到導覽內容。
+        modifier = if (tourStep != null) Modifier.clearAndSetSemantics {} else Modifier,
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen || nav.screen == Screen.Home,
         drawerContent = {
@@ -380,7 +435,13 @@ private fun MainPages(prefs: UiPrefs) {
                     },
                     navigationIcon = {
                         if (nav.screen == Screen.Home) {
-                            IconButton(onClick = { scope.launch { drawer.open() } }) {
+                            IconButton(
+                                onClick = { scope.launch { drawer.open() } },
+                                modifier =
+                                    Modifier.onGloballyPositioned {
+                                        tourTargets[TourTarget.Menu] = it.boundsInRoot()
+                                    },
+                            ) {
                                 Icon(Icons.Rounded.Menu, context.getString(R.string.nav_menu))
                             }
                         } else {
@@ -399,14 +460,20 @@ private fun MainPages(prefs: UiPrefs) {
                             }
                         }
                         if (nav.screen == Screen.Home) {
-                            TextButton(onClick = { nav.assistant = true }) {
+                            TextButton(
+                                onClick = { nav.openAssistant(1) },
+                                modifier =
+                                    Modifier.onGloballyPositioned {
+                                        tourTargets[TourTarget.Assistant] = it.boundsInRoot()
+                                    },
+                            ) {
                                 Icon(
                                     Icons.Rounded.AutoAwesome,
                                     if (prefs.friendly) null
                                     else context.getString(R.string.nav_ai_assistant),
                                 )
                                 if (prefs.friendly)
-                                    Text(" AI", style = MaterialTheme.typography.titleLarge)
+                                    Text(" AI", style = MaterialTheme.typography.titleMedium)
                             }
                         }
                         if (nav.screen != Screen.Search && nav.screen != Screen.Home) {
@@ -437,16 +504,13 @@ private fun MainPages(prefs: UiPrefs) {
                             folders = folders,
                             canContinue = nav.opened,
                             onGo = nav::go,
-                            onAssistant = { nav.assistant = true },
-                            hasService =
-                                remember(nav.aiSettings, prefs.friendly) {
-                                    prefs.friendly && AiStore(context).active() != null
-                                },
+                            onFindByApp = { nav.openAssistant(0) },
                             onInternal = { openInternal() },
                             onDownloads = { openInternal(StorageTarget.Downloads) },
                             allFiles = nav.allFiles,
                             onPickFolder = ::pickFolder,
                             onFolder = ::openFolder,
+                            onTourTarget = { target, rect -> tourTargets[target] = rect },
                         )
                     Screen.Browse -> BrowseScreen(state, prefs, actions, vm::jump)
                     Screen.Recent -> RecentList(state, prefs, actions)
@@ -474,12 +538,18 @@ private fun MainPages(prefs: UiPrefs) {
                         SearchScreen(state, nav.query, { nav.query = it }, prefs, actions)
                     Screen.Settings ->
                         SettingsScreen(
-                            onClearIndex = vm::clearIndex,
                             prefs = prefs,
+                            allFiles = nav.allFiles,
+                            aiSettingsOpen = nav.aiSettings,
                             onAi = { nav.aiSettings = true },
                             onPermission = {
                                 nav.openAfterGrant = null
                                 nav.permissionDialog = true
+                            },
+                            onClearIndex = vm::clearIndex,
+                            onReplayTour = {
+                                prefs.homeCategory = null
+                                nav.startTour()
                             },
                         )
                 }
@@ -487,18 +557,31 @@ private fun MainPages(prefs: UiPrefs) {
         }
     }
 
+    if (tourStep != null) {
+        HomeTourOverlay(
+            step = tourStep,
+            targets = tourTargets,
+            speak = prefs.friendly,
+            onAdvance = nav::advanceTour,
+            onSkip = nav::skipTour,
+        )
+    }
+
     if (nav.assistant) {
         FullPage(onBack = { nav.assistant = false }) {
             AssistantPage(
-                remember(state.items, state.saved, state.indexed, state.catalog) {
-                    knownEntries(state)
-                },
-                remember(state.apps, state.items, state.indexed, state.saved) {
-                    knownSources(state)
-                },
-                actions,
-                { nav.aiSettings = true },
-                { nav.assistant = false },
+                entries =
+                    remember(state.items, state.saved, state.indexed, state.catalog) {
+                        knownEntries(state)
+                    },
+                apps =
+                    remember(state.apps, state.items, state.indexed, state.saved) {
+                        knownSources(state)
+                    },
+                actions = actions,
+                initialTab = nav.assistantTab,
+                onSettings = { nav.aiSettings = true },
+                onClose = { nav.assistant = false },
                 loading = state.loadingCatalog,
             )
         }

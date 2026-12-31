@@ -1,5 +1,6 @@
 package org.dirtome.app
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -35,6 +38,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,6 +194,8 @@ internal fun BatchPage(
     var saved by session.saved
     var asking by remember { mutableStateOf<Job?>(null) }
 
+    var showEdit by rememberSaveable { mutableStateOf(false) }
+    var showAsk by rememberSaveable { mutableStateOf(false) }
     var confirmText by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmLarge by remember { mutableStateOf(false) }
@@ -268,6 +274,47 @@ internal fun BatchPage(
             keep = emptySet()
             message = ""
         }
+    }
+
+    fun startExport() {
+        val codes = newBatchIds(selected.size)
+        exported = codes.zip(selected.map { it.id }).toMap()
+        exportText = exportQuestions(context, selected.map { it.name }, codes)
+        copied = false
+        replyText = ""
+        message = ""
+        step = BatchStep.Export
+    }
+
+    fun copyExport() {
+        message =
+            runCatching {
+                    val clipboard =
+                        context.getSystemService(android.content.ClipboardManager::class.java)
+                    requireNotNull(clipboard)
+                        .setPrimaryClip(
+                            android.content.ClipData.newPlainText("DirTome", exportText)
+                        )
+                    copied = true
+                    context.getString(R.string.batch_copied)
+                }
+                .getOrDefault(context.getString(R.string.batch_copy_failed))
+    }
+
+    fun shareExport() {
+        message =
+            runCatching {
+                    val send =
+                        Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, exportText)
+                    context.startActivity(
+                        Intent.createChooser(send, context.getString(R.string.ai_share_title))
+                    )
+                    copied = true
+                    ""
+                }
+                .getOrDefault(context.getString(R.string.ai_share_failed))
     }
 
     fun matchReplies() {
@@ -400,20 +447,26 @@ internal fun BatchPage(
             }
 
             if (step == BatchStep.Select) {
-                OutlinedButton(
-                    onClick = {
-                        val codes = newBatchIds(selected.size)
-                        exported = codes.zip(selected.map { it.id }).toMap()
-                        exportText = exportQuestions(context, selected.map { it.name }, codes)
-                        copied = false
-                        replyText = ""
-                        message = ""
-                        step = BatchStep.Export
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    enabled = selected.isNotEmpty(),
-                ) {
-                    Text(stringResource(R.string.batch_export_button, selected.size))
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.batch_selected, selected.size, entries.size),
+                            Modifier.weight(1f),
+                        )
+                        TextButton({
+                            picked = entries.map { it.id }.toSet()
+                            message = ""
+                        }) {
+                            Text(stringResource(R.string.batch_select_all))
+                        }
+                        TextButton({ picked = emptySet() }) {
+                            Text(stringResource(R.string.batch_select_none))
+                        }
+                    }
+                    if (picked.size == 2)
+                        TextButton({ picked = selectRange(entries, picked) }) {
+                            Text(stringResource(R.string.list_range))
+                        }
                 }
             }
             // 每個步驟各自從頂端開始捲動。
@@ -425,71 +478,69 @@ internal fun BatchPage(
                     when (step) {
                         BatchStep.Export -> {
                             item {
-                                Text(stringResource(R.string.batch_export_notice))
-                                OutlinedTextField(
-                                    value = exportText,
-                                    onValueChange = {
-                                        exportText = it
-                                        message = ""
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    minLines = 4,
-                                    maxLines = 10,
-                                )
-                                Button(
-                                    onClick = {
-                                        message =
-                                            runCatching {
-                                                    val clip =
-                                                        android.content.ClipData.newPlainText(
-                                                            "DirTome",
-                                                            exportText,
-                                                        )
-                                                    requireNotNull(
-                                                            context.getSystemService(
-                                                                android.content
-                                                                        .ClipboardManager::class
-                                                                    .java
-                                                            )
-                                                        )
-                                                        .setPrimaryClip(clip)
-                                                    copied = true
-                                                    context.getString(R.string.batch_copied)
-                                                }
-                                                .getOrDefault(
-                                                    context.getString(R.string.batch_copy_failed)
-                                                )
-                                    },
-                                    enabled = exportText.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.batch_copy_all))
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        stringResource(R.string.batch_export_step),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    OutlinedTextField(
+                                        value = exportText,
+                                        onValueChange = {
+                                            exportText = it
+                                            message = ""
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = {
+                                            Text(stringResource(R.string.batch_export_notice))
+                                        },
+                                        minLines = 4,
+                                        maxLines = 10,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = ::copyExport,
+                                            enabled = exportText.isNotBlank(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(stringResource(R.string.batch_copy_all))
+                                        }
+                                        OutlinedButton(
+                                            onClick = ::shareExport,
+                                            enabled = exportText.isNotBlank(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(stringResource(R.string.ai_share))
+                                        }
+                                    }
+                                    if (message.isNotEmpty()) Text(message)
                                 }
-                                if (message.isNotEmpty()) Text(message)
                             }
                             item {
-                                Text(
-                                    stringResource(R.string.batch_paste_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(stringResource(R.string.batch_paste_hint))
-                                OutlinedTextField(
-                                    value = replyText,
-                                    onValueChange = {
-                                        replyText = it
-                                        message = ""
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.batch_paste_field)) },
-                                    minLines = 4,
-                                    maxLines = 10,
-                                )
-                                Button(
-                                    onClick = ::matchReplies,
-                                    enabled = replyText.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.batch_check_answers))
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        stringResource(R.string.batch_paste_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    OutlinedTextField(
+                                        value = replyText,
+                                        onValueChange = {
+                                            replyText = it
+                                            message = ""
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = {
+                                            Text(stringResource(R.string.batch_paste_field))
+                                        },
+                                        minLines = 4,
+                                        maxLines = 10,
+                                    )
+                                    Button(
+                                        onClick = ::matchReplies,
+                                        enabled = replyText.isNotBlank(),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(stringResource(R.string.batch_check_answers))
+                                    }
                                 }
                             }
                         }
@@ -593,34 +644,7 @@ internal fun BatchPage(
                                 }
                             }
                         }
-                        BatchStep.Select -> {
-                            item {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        stringResource(
-                                            R.string.batch_selected,
-                                            selected.size,
-                                            entries.size,
-                                        ),
-                                        Modifier.weight(1f),
-                                    )
-                                    TextButton({
-                                        picked = entries.map { it.id }.toSet()
-                                        message = ""
-                                    }) {
-                                        Text(stringResource(R.string.batch_select_all))
-                                    }
-                                    TextButton({ picked = emptySet() }) {
-                                        Text(stringResource(R.string.batch_select_none))
-                                    }
-                                }
-                            }
-                            if (picked.size == 2)
-                                item {
-                                    TextButton({ picked = selectRange(entries, picked) }) {
-                                        Text(stringResource(R.string.list_range))
-                                    }
-                                }
+                        BatchStep.Select ->
                             items(entries, key = { "pick:${it.id}" }) { entry ->
                                 CheckRow(
                                     entry.id in picked,
@@ -633,93 +657,6 @@ internal fun BatchPage(
                                     Text(entry.name, Modifier.weight(1f).padding(start = 12.dp))
                                 }
                             }
-                            item {
-                                Text(
-                                    stringResource(R.string.batch_add_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                            item {
-                                OutlinedTextField(
-                                    tagText,
-                                    {
-                                        tagText = it
-                                        message = ""
-                                    },
-                                    Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.batch_tags_field)) },
-                                    supportingText = {
-                                        Text(stringResource(R.string.batch_tags_hint))
-                                    },
-                                    singleLine = true,
-                                )
-                            }
-                            item {
-                                OutlinedTextField(
-                                    noteText,
-                                    {
-                                        noteText = it
-                                        message = ""
-                                    },
-                                    Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.batch_note_field)) },
-                                    supportingText = {
-                                        Text(stringResource(R.string.batch_note_hint))
-                                    },
-                                    minLines = 3,
-                                )
-                            }
-                            item {
-                                Button(
-                                    { confirmText = true },
-                                    Modifier.fillMaxWidth(),
-                                    enabled = changes.isNotEmpty(),
-                                ) {
-                                    Text(
-                                        pluralStringResource(
-                                            R.plurals.batch_apply_to,
-                                            changes.size,
-                                            changes.size,
-                                        )
-                                    )
-                                }
-                            }
-                            if (message.isNotEmpty()) item { Text(message) }
-                            item {
-                                Text(
-                                    stringResource(R.string.batch_ask_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                            item {
-                                if (profile == null) {
-                                    OutlinedButton(
-                                        { showSettings = true },
-                                        Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(stringResource(R.string.batch_ai_setup))
-                                    }
-                                } else {
-                                    OutlinedButton(
-                                        {
-                                            plan = AskPlan(profile, selected)
-                                            message = ""
-                                            step = BatchStep.Preview
-                                        },
-                                        Modifier.fillMaxWidth(),
-                                        enabled = selected.isNotEmpty(),
-                                    ) {
-                                        Text(
-                                            pluralStringResource(
-                                                R.plurals.batch_preview_questions,
-                                                selected.size,
-                                                selected.size,
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        }
 
                         BatchStep.Preview ->
                             plan?.let { current ->
@@ -897,7 +834,126 @@ internal fun BatchPage(
                     }
                 }
             }
+            if (step == BatchStep.Select) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    if (message.isNotEmpty()) Text(message, Modifier.padding(bottom = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            { showEdit = true },
+                            Modifier.weight(1f),
+                            enabled = selected.isNotEmpty(),
+                        ) {
+                            Text(stringResource(R.string.batch_add_title))
+                        }
+                        OutlinedButton(
+                            { showAsk = true },
+                            Modifier.weight(1f),
+                            enabled = selected.isNotEmpty(),
+                        ) {
+                            Text(stringResource(R.string.batch_ask_title))
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    if (showEdit) {
+        AlertDialog(
+            onDismissRequest = { showEdit = false },
+            title = { Text(stringResource(R.string.batch_add_title)) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedTextField(
+                        tagText,
+                        {
+                            tagText = it
+                            message = ""
+                        },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.batch_tags_field)) },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        noteText,
+                        {
+                            noteText = it
+                            message = ""
+                        },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.batch_note_field)) },
+                        minLines = 3,
+                        maxLines = 6,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    {
+                        showEdit = false
+                        confirmText = true
+                    },
+                    enabled = changes.isNotEmpty(),
+                ) {
+                    Text(pluralStringResource(R.plurals.batch_apply_to, changes.size, changes.size))
+                }
+            },
+            dismissButton = {
+                TextButton({ showEdit = false }) { Text(stringResource(R.string.batch_cancel)) }
+            },
+        )
+    }
+
+    if (showAsk) {
+        AlertDialog(
+            onDismissRequest = { showAsk = false },
+            title = { Text(stringResource(R.string.batch_ask_title)) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        {
+                            showAsk = false
+                            startExport()
+                        },
+                        Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.batch_export_button))
+                    }
+                    if (profile == null) {
+                        OutlinedButton(
+                            {
+                                showAsk = false
+                                showSettings = true
+                            },
+                            Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.batch_ai_setup))
+                        }
+                    } else {
+                        OutlinedButton(
+                            {
+                                showAsk = false
+                                plan = AskPlan(profile, selected)
+                                message = ""
+                                step = BatchStep.Preview
+                            },
+                            Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.batch_ask_direct))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton({ showAsk = false }) { Text(stringResource(R.string.batch_cancel)) }
+            },
+        )
     }
 
     if (confirmText) {
@@ -953,7 +1009,12 @@ internal fun BatchPage(
                 }
             },
             dismissButton = {
-                TextButton({ confirmText = false }) { Text(stringResource(R.string.batch_cancel)) }
+                TextButton({
+                    confirmText = false
+                    showEdit = true
+                }) {
+                    Text(stringResource(R.string.batch_edit))
+                }
             },
         )
     }
