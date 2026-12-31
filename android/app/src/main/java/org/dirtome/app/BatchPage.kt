@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Environment
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -218,10 +220,13 @@ private val replyPrefix = Regex("""[\s>*•`\[(【-]*(?:\d+[.)、])?[\s*`\[(【]
 private val detailIndent = Regex("""^(?:>[ \u00a0]?)*(?:[ \u00a0]{2}|[ \u00a0]?[\t\u3000])""")
 
 /** 逐行配對「編號: 回答」。編號不屬於這批、重複出現、縮排的明細行，或同一行有多個編號（含其他批）時，一律不採用。 */
-internal fun parseReplies(text: String, ids: List<String>): Map<String, String> {
+internal fun parseReplies(text: String, ids: List<String>): Map<String, String> =
+    parseReplyLines(text.lineSequence(), ids)
+
+internal fun parseReplyLines(lines: Sequence<String>, ids: List<String>): Map<String, String> {
     val known = ids.associateBy { it.lowercase() }
     val found = mutableMapOf<String, MutableList<String>>()
-    for (line in text.lineSequence()) {
+    for (line in lines) {
         val markers = replyMarker.findAll(line).toList()
         val clear =
             markers.size == 1 &&
@@ -312,6 +317,7 @@ internal class BatchSession(
     val exportText = mutableStateOf("")
     val exported = mutableStateOf(emptyMap<String, String>())
     val copied = mutableStateOf(false)
+    val reviewLines = mutableIntStateOf(0)
     val replyText = mutableStateOf("")
     val step = mutableStateOf(BatchStep.Select)
     val plan = mutableStateOf<AskPlan?>(null)
@@ -692,20 +698,12 @@ internal fun BatchPage(
                 .getOrDefault(context.getString(R.string.ai_share_failed))
     }
 
-    fun matchReplies() {
-        val answers = parseReplies(replyText, exported.keys.toList())
-        if (answers.isEmpty()) {
-            val other =
-                parts.indexOfFirst { parseReplies(replyText, it.codes.keys.toList()).isNotEmpty() }
-            message =
-                if (other < 0) context.getString(R.string.batch_no_match)
-                else context.getString(R.string.batch_part_other, other + 1)
-            return
-        }
+    fun reviewAnswers(codes: Map<String,String>, answers: Map<String,String>, lines: Int) {
+        session.reviewLines.intValue = lines
         val stored = records.associateBy { it.id }
         deep = deep.map { it.withRecord(stored[it.id]) }
         results =
-            exported.entries.associate { (code, id) ->
+            codes.entries.associate { (code, id) ->
                 val answer = answers[code]
                 id to
                     when {
@@ -720,6 +718,57 @@ internal fun BatchPage(
         saved = emptySet()
         message = ""
         step = BatchStep.Review
+    }
+
+    fun matchReplies() {
+        val answers = parseReplies(replyText, exported.keys.toList())
+        if (answers.isEmpty()) {
+            val other =
+                parts.indexOfFirst { parseReplies(replyText, it.codes.keys.toList()).isNotEmpty() }
+            message =
+                if (other < 0) context.getString(R.string.batch_no_match)
+                else context.getString(R.string.batch_part_other, other + 1)
+            return
+        }
+        reviewAnswers(exported, answers, replyText.lineSequence().count { it.isNotBlank() })
+    }
+
+    val saveFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null && parts.isNotEmpty()) {
+            val pages = session.currentParts().map { it.text }
+            session.prepare({
+                runCatching {
+                    val stream = requireNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+                    writeQuestions(stream, pages)
+                }.isSuccess
+            }) { ok ->
+                if (ok) copied = true
+                message = context.getString(if (ok) R.string.batch_file_saved else R.string.batch_file_error)
+            }
+        }
+    }
+    val loadFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && parts.isNotEmpty()) {
+            val pages = session.currentParts()
+            session.prepare({
+                runCatching {
+                    val codes = pages.flatMap { it.codes.entries }.associate { it.key to it.value }
+                    var lines = 0
+                    val answers = requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                        readReplies(input, codes.keys.toList()) { lines = it }
+                    }
+                    Triple(codes, answers, lines)
+                }.getOrNull()
+            }) { result ->
+                when {
+                    result == null -> message = context.getString(R.string.batch_file_error)
+                    result.second.isEmpty() -> message = context.getString(R.string.batch_no_match)
+                    else -> reviewAnswers(result.first, result.second, result.third)
+                }
+            }
+        }
     }
 
     fun stopAsking() {
@@ -879,6 +928,17 @@ internal fun BatchPage(
                                             Text(stringResource(R.string.batch_cancel))
                                         }
                                     } else ExportSummary(tree, parts)
+                                    if (!preparing && parts.isNotEmpty()) {
+                                        Button({
+                                            runCatching { saveFile.launch("DirTome.txt") }
+                                                .onFailure { message = context.getString(R.string.batch_file_error) }
+                                        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.batch_file_save, parts.size)) }
+                                        OutlinedButton({
+                                            runCatching { loadFile.launch(arrayOf("text/plain", "text/markdown")) }
+                                                .onFailure { message = context.getString(R.string.batch_file_error) }
+                                        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.batch_file_load)) }
+                                        Text(stringResource(R.string.batch_file_hint), style = MaterialTheme.typography.bodySmall)
+                                    }
                                     if (parts.size > 1) PartSwitcher(partIndex, parts, ::openPart)
                                     OutlinedTextField(
                                         value = exportText,
@@ -953,7 +1013,7 @@ internal fun BatchPage(
                                 }
                             val matched = results.values.count { it.answer.isNotEmpty() }
                             val unused =
-                                replyText.lineSequence().count { it.isNotBlank() } - matched
+                                session.reviewLines.intValue - matched
                             item {
                                 Text(stringResource(R.string.batch_matched, matched, targets.size))
                                 if (unused > 0)

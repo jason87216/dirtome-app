@@ -162,4 +162,9 @@
     <string name="batch_part_previous">Previous</string>
     <string name="batch_part_next">Next batch</string>
     <string name="batch_part_other">This reply belongs to batch %1$d. Switch to that batch, then check again.</string>
+    <string name="batch_file_save">Save all batches (%1$d) as one TXT</string>
+    <string name="batch_file_load">Open AI reply file</string>
+    <string name="batch_file_hint">Includes edits from every preview. Keep this page open. Ask for one answer per ID per line, then open the UTF-8 TXT (up to 16 MiB).</string>
+    <string name="batch_file_saved">All batches saved</string>
+    <string name="batch_file_error">Check file format, size and access.</string>
 </resources>

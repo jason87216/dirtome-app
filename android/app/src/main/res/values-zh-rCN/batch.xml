@@ -148,4 +148,9 @@
     <string name="batch_part_previous">上一批</string>
     <string name="batch_part_next">下一批</string>
     <string name="batch_part_other">这是第 %1$d 批的回复，请先切换到那一批再核对。</string>
+    <string name="batch_file_save">全部 %1$d 批存为一个 TXT</string>
+    <string name="batch_file_load">读取 AI 回复文件</string>
+    <string name="batch_file_hint">保存所有批次的预览文字，包括你的修改。请保留此页，让 AI 按编号每行回复一项，再读回 UTF-8 TXT（最多 16 MiB）。</string>
+    <string name="batch_file_saved">已保存全部批次</string>
+    <string name="batch_file_error">文件操作失败，请检查格式、大小和权限。</string>
 </resources>
