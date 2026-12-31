@@ -180,8 +180,8 @@ internal class UiNav : ViewModel() {
         activeBatch?.close()
     }
 
-    fun batchSession(items: List<Entry>): BatchSession =
-        activeBatch ?: BatchSession(items).also { activeBatch = it }
+    fun batchSession(items: List<Entry>, canAsk: Boolean = true): BatchSession =
+        activeBatch ?: BatchSession(items, canAsk = canAsk).also { activeBatch = it }
 
     fun dismissDraft(): Boolean {
         val item = selected ?: return true
@@ -655,7 +655,16 @@ private fun MainPages(prefs: UiPrefs) {
                 remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
                     sortEntries(state.items, prefs.sort, prefs.foldersFirst, prefs.descending)
                 }
-            BatchPage(nav.batchSession(ordered), ordered, vm::saveAll, prefs) { nav.batch = false }
+            BatchPage(
+                nav.batchSession(ordered, canAsk = state.access != Access.InstalledOnly),
+                ordered,
+                vm::saveAll,
+                prefs,
+                // 這份清單等於手機裝了哪些 App，不提供整批詢問或匯出。
+                canAsk = state.access != Access.InstalledOnly,
+            ) {
+                nav.batch = false
+            }
         }
     }
     val selected = nav.selected

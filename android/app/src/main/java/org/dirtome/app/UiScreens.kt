@@ -655,6 +655,8 @@ internal fun BrowseScreen(
                 item {
                     if (state.access == Access.Truncated)
                         ListCaption(stringResource(R.string.shizuku_truncated, entries.size))
+                    if (state.access == Access.InstalledOnly)
+                        ListCaption(stringResource(R.string.shizuku_installed_only))
                     ViewOptions(prefs)
                     ListCaption(
                         pluralStringResource(

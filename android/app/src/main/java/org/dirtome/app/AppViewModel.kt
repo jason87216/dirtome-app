@@ -271,7 +271,9 @@ internal constructor(app: Application, private val files: Browser = Browser(app)
         shizukuReady = status == ShizukuStatus.Ready
         if (!shizukuReady)
             mutable.update {
-                if (it.access == Access.Blocked) it.copy(awaitsShizuku = true) else it
+                if (it.access == Access.Blocked || it.access == Access.InstalledOnly)
+                    it.copy(awaitsShizuku = true)
+                else it
             }
         else if (browsing && state.value.awaitsShizuku && !state.value.busy) reload()
     }

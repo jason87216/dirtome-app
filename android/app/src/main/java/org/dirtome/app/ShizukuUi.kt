@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +73,7 @@ private fun shizukuHint(status: ShizukuStatus): Int =
         ShizukuStatus.Ready -> R.string.shizuku_hint_ready
     }
 
-/** 說明與下一步按鈕，瀏覽頁和設定頁共用。 */
+/** 設定頁的說明與下一步按鈕。 */
 @Composable
 internal fun ShizukuStep(status: ShizukuStatus, onAction: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -88,30 +88,43 @@ internal fun ShizukuStep(status: ShizukuStatus, onAction: () -> Unit) {
     }
 }
 
+/** 先提供系統的資料夾授權，Shizuku 是備選。 */
 @Composable
 internal fun ShizukuGuideCard(
     status: ShizukuStatus,
     onAction: () -> Unit,
     onPickFolder: () -> Unit,
-) = LockedCard(R.string.shizuku_guide_title, onPickFolder) { ShizukuStep(status, onAction) }
+) =
+    LockedCard(R.string.shizuku_guide_title, R.string.shizuku_pick_hint, onPickFolder) {
+        shizukuAction(status)?.let { label ->
+            CardText(R.string.shizuku_optional_hint)
+            OutlinedButton(onAction, Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+        }
+    }
 
 /** Shizuku 已就緒但這次沒有讀到；不能說成空資料夾。 */
 @Composable
 internal fun ShizukuRetryCard(onRetry: () -> Unit, onPickFolder: () -> Unit) =
-    LockedCard(R.string.shizuku_failed_title, onPickFolder) {
-        Text(
-            stringResource(R.string.shizuku_failed_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(onRetry, Modifier.fillMaxWidth()) { Text(stringResource(R.string.shizuku_retry)) }
+    LockedCard(R.string.shizuku_failed_title, R.string.shizuku_failed_hint, onPickFolder) {
+        OutlinedButton(onRetry, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.shizuku_retry))
+        }
     }
+
+@Composable
+private fun CardText(@StringRes text: Int) =
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
 @Composable
 private fun LockedCard(
     @StringRes title: Int,
+    @StringRes hint: Int,
     onPickFolder: () -> Unit,
-    content: @Composable () -> Unit,
+    alternative: @Composable () -> Unit,
 ) {
     Surface(
         Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -125,10 +138,11 @@ private fun LockedCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            content()
-            TextButton(onPickFolder, Modifier.fillMaxWidth()) {
+            CardText(hint)
+            Button(onPickFolder, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.shizuku_pick_folder))
             }
+            alternative()
         }
     }
 }

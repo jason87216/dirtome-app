@@ -4,7 +4,7 @@
     <string name="shizuku_download">下载 Shizuku</string>
     <string name="shizuku_open">打开 Shizuku</string>
     <string name="shizuku_grant">授权 Shizuku 权限</string>
-    <string name="shizuku_pick_folder">尝试授权此文件夹</string>
+    <string name="shizuku_pick_folder">授权此文件夹</string>
     <string name="shizuku_hint_not_installed">Android 不让普通 App 查看其他 App 的文件夹。安装免费工具 Shizuku 后，DirTome 就能列出里面的名称。只会查看，不会修改或删除。</string>
     <string name="shizuku_hint_not_running">请先打开 Shizuku，按画面上的“无线调试”步骤启动服务，再回到这里。手机重新开机后可能需要再启动一次。</string>
     <string name="shizuku_hint_needs_permission">Shizuku 已启动。同意后就能查看这类文件夹里的名称。只会查看，不会修改或删除。</string>
@@ -19,4 +19,7 @@
     <string name="shizuku_failed_hint">Shizuku 没有响应，或系统拒绝读取。可以重试，或改为授权这个文件夹。</string>
     <string name="shizuku_retry">重试</string>
     <string name="shizuku_truncated">项目过多，仅显示前 %1$d 项</string>
+    <string name="shizuku_installed_only">目前只显示部分文件夹；完整列表可到设置用 Shizuku</string>
+    <string name="shizuku_pick_hint">可以先试着单独授权这个文件夹；部分手机的系统可能不允许。</string>
+    <string name="shizuku_optional_hint">需要免逐一授权或系统挡住时，可选用 Shizuku。</string>
 </resources>

@@ -279,7 +279,11 @@ private fun Entry.withBatchText(addedTags: List<String>, addedNote: String): Ent
 }
 
 // Survives activity recreation, never serialized to the system state bundle.
-internal class BatchSession(items: List<Entry>, val details: DetailSource? = null) {
+internal class BatchSession(
+    items: List<Entry>,
+    val details: DetailSource? = null,
+    val canAsk: Boolean = true,
+) {
     val entries = mutableStateOf(items.distinctBy { it.id })
     val picked = mutableStateOf(emptySet<String>())
     val tagText = mutableStateOf("")
@@ -334,8 +338,12 @@ internal class BatchSession(items: List<Entry>, val details: DetailSource? = nul
 
 /** 兩個按鈕並排；窄螢幕加上放大字體而放不下時改成上下排列，文字不裁切。 */
 @Composable
-private fun BatchActions(enabled: Boolean, onEdit: () -> Unit, onAsk: () -> Unit) {
+private fun BatchActions(enabled: Boolean, onEdit: () -> Unit, onAsk: (() -> Unit)?) {
     val add = stringResource(R.string.batch_add_title)
+    if (onAsk == null) {
+        Button(onEdit, Modifier.fillMaxWidth(), enabled) { Text(add, textAlign = TextAlign.Center) }
+        return
+    }
     val ask = stringResource(R.string.batch_ask_title)
     val tight = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     val measurer = rememberTextMeasurer()
@@ -374,6 +382,7 @@ internal fun BatchPage(
     items: List<Entry>,
     onChange: (List<Pair<Entry, Entry>>, (Boolean) -> Unit) -> Unit,
     prefs: UiPrefs? = null,
+    canAsk: Boolean = true,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -400,6 +409,7 @@ internal fun BatchPage(
     var asking by remember { mutableStateOf<Job?>(null) }
     val preparing by session.preparing
     val source = remember(session) { session.details ?: deviceDetails(context) }
+    val allowAsk = session.canAsk && canAsk
     var exportLevel by session.exportLevel
     var askLevel by rememberSaveable { mutableIntStateOf(prefs?.aiLevel ?: 1) }
     val previewLines = prefs?.previewLines ?: 3
@@ -494,6 +504,7 @@ internal fun BatchPage(
     }
 
     fun buildExport(targets: List<Entry>, requested: Int) {
+        if (!allowAsk) return
         session.cancelPrepare()
         val level = requested.coerceIn(1, MANUAL_MAX_LEVEL)
         exportLevel = level
@@ -537,6 +548,7 @@ internal fun BatchPage(
         lines: Int = previewLines,
         readable: Set<String> = emptySet(),
     ) {
+        if (!allowAsk) return
         session.cancelPrepare()
         message = ""
         val questions = targets.associate { it.id to itemQuestion(context, it.name) }
@@ -567,6 +579,7 @@ internal fun BatchPage(
 
     /** 預設層級不等於同意：每次真的要讀文件開頭前都先問。 */
     fun requestDirectPreview(activeProfile: AiProfile) {
+        if (!allowAsk) return
         val targets = selected
         val readable =
             if (askLevel < 3) emptySet()
@@ -686,7 +699,7 @@ internal fun BatchPage(
     }
 
     fun send(current: AskPlan) {
-        if (asking != null || preparing || !current.ready) return
+        if (!allowAsk || asking != null || preparing || !current.ready) return
         results = emptyMap()
         keep = emptySet()
         saved = emptySet()
@@ -1156,7 +1169,11 @@ internal fun BatchPage(
             if (step == BatchStep.Select) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (message.isNotEmpty()) Text(message, Modifier.padding(bottom = 8.dp))
-                    BatchActions(selected.isNotEmpty(), { showEdit = true }, { showAsk = true })
+                    BatchActions(
+                        selected.isNotEmpty(),
+                        { showEdit = true },
+                        if (allowAsk) ({ showAsk = true }) else null,
+                    )
                 }
             }
         }

@@ -4,7 +4,7 @@
     <string name="shizuku_download">Download Shizuku</string>
     <string name="shizuku_open">Open Shizuku</string>
     <string name="shizuku_grant">Allow Shizuku access</string>
-    <string name="shizuku_pick_folder">Try granting this folder</string>
+    <string name="shizuku_pick_folder">Allow this folder</string>
     <string name="shizuku_hint_not_installed">Android doesn’t let ordinary apps look inside other apps’ folders. With the free tool Shizuku installed, DirTome can list the names inside. It only looks; it never changes or deletes anything.</string>
     <string name="shizuku_hint_not_running">Open Shizuku first and follow its “Wireless debugging” steps to start the service, then come back here. You may need to start it again after restarting your phone.</string>
     <string name="shizuku_hint_needs_permission">Shizuku is running. Once you allow access, DirTome can list the names in these folders. It only looks; it never changes or deletes anything.</string>
@@ -19,4 +19,7 @@
     <string name="shizuku_failed_hint">Shizuku didn’t respond, or Android refused. Try again, or grant this folder instead.</string>
     <string name="shizuku_retry">Try again</string>
     <string name="shizuku_truncated">Too many items. Showing only the first %1$d.</string>
+    <string name="shizuku_installed_only">Showing partial folders only. For all, use Shizuku in Settings.</string>
+    <string name="shizuku_pick_hint">Try allowing just this folder first. Some phones may not permit it.</string>
+    <string name="shizuku_optional_hint">If Android blocks this, or you’d rather not allow folders one by one, you can use Shizuku instead.</string>
 </resources>

@@ -1,0 +1,342 @@
+package org.dirtome.app
+
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.os.Environment
+import android.os.Looper
+import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import java.io.File
+import java.nio.file.Files
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", shadows = [AccessShadow::class])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class InstalledAppsTest {
+    private val app
+        get() = RuntimeEnvironment.getApplication()
+
+    private val root
+        get() = Environment.getExternalStorageDirectory().absolutePath
+
+    private fun folder(path: String) = Entry("file:$root/$path", path.substringAfterLast('/'), true)
+
+    @Before
+    fun setUp() {
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        // 沒有一般讀取權限，等同系統擋住目錄列舉。
+        AccessShadow.allowed = false
+    }
+
+    @After
+    fun tearDown() {
+        AccessShadow.allowed = false
+    }
+
+    private fun install(vararg names: String) {
+        for (name in names) {
+            val info =
+                PackageInfo().apply {
+                    packageName = name
+                    applicationInfo = ApplicationInfo().apply { packageName = name }
+                }
+            Shadows.shadowOf(app.packageManager).installPackage(info)
+        }
+    }
+
+    @Test
+    fun containerMatchesOnlyTheTwoFoldersThemselves() {
+        val base = "/storage/emulated/0"
+        for (path in
+            listOf("Android/data", "Android/obb", "android/DATA", "ANDROID/Obb")) assertTrue(
+            path,
+            isAppContainerDir("$base/$path", base),
+        )
+        for (path in
+            listOf(
+                "Android",
+                "Android/data/com.foo",
+                "Android/obb/com.foo",
+                "Android/media",
+                "Android/data/",
+                "Android/data/..",
+                "Download",
+                "Download/Android/data",
+            )) assertFalse(path, isAppContainerDir("$base/$path", base))
+        assertFalse(isAppContainerDir(base, base))
+        assertFalse(isAppContainerDir("/data/Android/data", base))
+    }
+
+    @Test
+    fun onlyRealFoldersAreListedUnderTheirExactNames() {
+        val top = Files.createTempDirectory("dt-apps").toRealPath()
+        try {
+            val data = Files.createDirectories(top.resolve("Android/data"))
+            val outside = Files.createDirectories(top.resolve("outside/com.inner"))
+            Files.createDirectory(data.resolve("com.Real"))
+            Files.createFile(data.resolve("com.file"))
+            Files.createSymbolicLink(data.resolve("com.link"), outside)
+            Files.createSymbolicLink(data.resolve("com.dangling"), top.resolve("none"))
+            val names =
+                listOf(
+                    "com.Real",
+                    "com.Real",
+                    "com.missing",
+                    "com.file",
+                    "com.link",
+                    "com.dangling",
+                    "..",
+                    ".",
+                    "",
+                    "../../outside",
+                    "com.Real/../com.Real",
+                    "bad\u0000name",
+                )
+            assertEquals(
+                listOf(Entry("file:$data/com.Real", "com.Real", true)),
+                installedAppFolders("$data", names),
+            )
+
+            // 容器本身或上層是連結時不穿透。
+            Files.createSymbolicLink(top.resolve("Android/obb"), outside.parent)
+            assertTrue(installedAppFolders("$top/Android/obb", listOf("com.inner")).isEmpty())
+            Files.createSymbolicLink(top.resolve("Linked"), top.resolve("Android"))
+            assertTrue(installedAppFolders("$top/Linked/data", names).isEmpty())
+        } finally {
+            top.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun blockedContainerListsInstalledAppsWithRules() {
+        install("com.demo", "com.absent")
+        File(root, "Android/data/com.demo").mkdirs()
+        File(root, "Android/data/com.leftover").mkdirs()
+        val browser = Browser(app) { null }
+        val listing = browser.read(folder("Android/data"))
+        assertEquals(Access.InstalledOnly, listing.access)
+        assertEquals(listOf("com.demo"), listing.items.map { it.name })
+        assertEquals("file:$root/Android/data/com.demo", listing.items[0].id)
+        assertEquals("", listing.items[0].note)
+        assertEquals(browser.describe(folder("Android/data/com.demo")), listing.items[0])
+
+        // 找不到任何一個時不假裝有內容；更深一層也不套用。
+        File(root, "Android/obb").mkdirs()
+        assertEquals(Access.Blocked, browser.read(folder("Android/obb")).access)
+        File(root, "Android/data/com.demo/com.demo").mkdirs()
+        val inside = browser.read(folder("Android/data/com.demo"))
+        assertEquals(Access.Blocked, inside.access)
+        assertTrue(inside.items.isEmpty())
+    }
+
+    @Test
+    fun shizukuStillWinsAndPartialRowsAreKept() {
+        install("com.demo")
+        File(root, "Android/data/com.demo").mkdirs()
+        val full = Browser(app) { listOf("D:com.leftover") }.read(folder("Android/data"))
+        assertEquals(Access.Complete, full.access)
+        assertEquals(listOf("com.leftover"), full.items.map { it.name })
+
+        val empty = Browser(app) { emptyList() }.read(folder("Android/data"))
+        assertEquals(Access.InstalledOnly, empty.access)
+
+        AccessShadow.allowed = true
+        File(root, "Android/data/extra").mkdirs()
+        val merged = Browser(app) { null }.read(folder("Android/data"))
+        assertEquals(Access.InstalledOnly, merged.access)
+        assertEquals(listOf("com.demo", "extra"), merged.items.map { it.name })
+        // 詢問 AI 用的名稱不受影響。
+        assertTrue(Browser(app) { null }.childNames(folder("Android/data")).isEmpty())
+    }
+
+    @Test
+    fun installedOnlyListingKeepsTheSearchIndex() {
+        install("com.demo")
+        File(root, "Android/data/com.demo").mkdirs()
+        var answer: List<String>? = listOf("D:com.demo", "D:com.leftover")
+        val store = ViewModelStore()
+        val factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    AppViewModel(app, Browser(app) { answer }) as T
+            }
+        val vm = ViewModelProvider(store, factory)[AppViewModel::class.java]
+        fun settle() {
+            repeat(1_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                if (!vm.state.value.busy) return
+                Thread.sleep(5)
+            }
+            fail("busy")
+        }
+        fun indexed() = vm.state.value.indexed.map { it.name }.toSet()
+        try {
+            settle()
+            vm.shizukuChanged(ShizukuStatus.Ready, true)
+            vm.enter(folder("Android/data"))
+            settle()
+            assertEquals(setOf("com.demo", "com.leftover"), indexed())
+
+            answer = null
+            vm.reload()
+            settle()
+            assertEquals(Access.InstalledOnly, vm.state.value.access)
+            assertEquals(listOf("com.demo"), vm.state.value.items.map { it.name })
+            assertEquals(setOf("com.demo", "com.leftover"), indexed())
+
+            // Shizuku 中斷後再次可用時，換回完整清單。
+            vm.shizukuChanged(ShizukuStatus.NotRunning, true)
+            assertTrue(vm.state.value.awaitsShizuku)
+            answer = listOf("D:com.demo", "D:com.leftover")
+            vm.shizukuChanged(ShizukuStatus.Ready, true)
+            settle()
+            assertEquals(Access.Complete, vm.state.value.access)
+        } finally {
+            settle()
+            store.clear()
+        }
+    }
+
+    private fun ComposeProbe.show(
+        state: UiState,
+        status: ShizukuStatus,
+        onShizuku: () -> Unit = {},
+        onPick: (Entry) -> Unit = {},
+    ) {
+        activity.setContent {
+            DirTomeTheme(false) {
+                BrowseScreen(
+                    state,
+                    UiPrefs(activity),
+                    EntryActions({}, {}, {}),
+                    {},
+                    status,
+                    onShizuku,
+                    onPick,
+                )
+            }
+        }
+        idle()
+    }
+
+    @Test
+    fun installedOnlyScreenShowsRowsAndOneCaption() = withApp {
+        val state =
+            UiState(
+                trail = listOf(folder("Android/data")),
+                items = listOf(folder("Android/data/com.demo")),
+                access = Access.InstalledOnly,
+            )
+        for (status in ShizukuStatus.entries) {
+            show(state, status)
+            assertNotNull(find("com.demo"))
+            assertNotNull(find(text(R.string.shizuku_installed_only)))
+            for (id in
+                listOf(
+                    R.string.browse_folder_empty,
+                    R.string.shizuku_guide_title,
+                    R.string.shizuku_failed_title,
+                    R.string.shizuku_pick_folder,
+                )) assertNull(find(text(id)))
+        }
+        show(state.copy(access = Access.Complete), ShizukuStatus.Ready)
+        assertNull(find(text(R.string.shizuku_installed_only)))
+    }
+
+    private fun blockedFolderOffersBothWays(language: String) =
+        withApp(language) {
+            for (path in
+                listOf("Android/data/com.example", "Android/data", "Android/obb")) for (status in
+                ShizukuStatus.entries) {
+                val target = folder(path)
+                var picked: Entry? = null
+                var used = 0
+                show(
+                    UiState(trail = listOf(target), access = Access.Blocked),
+                    status,
+                    { used++ },
+                    { picked = it },
+                )
+                assertNull(find(text(R.string.browse_folder_empty)))
+                val pick = text(R.string.shizuku_pick_folder)
+                val other = text(shizukuAction(status) ?: R.string.shizuku_retry)
+                fun top(label: String) =
+                    nodes()
+                        .first { label in labels(it) && SemanticsActions.OnClick in it.config }
+                        .boundsInRoot
+                        .top
+                assertTrue("folder access comes first", top(pick) < top(other))
+                click(pick)
+                assertEquals(target, picked)
+                if (status != ShizukuStatus.Ready) {
+                    assertNotNull(find(text(R.string.shizuku_optional_hint)))
+                    click(other)
+                    assertEquals(1, used)
+                }
+            }
+        }
+
+    @Test fun blockedFolderTraditional() = blockedFolderOffersBothWays("zh-TW")
+
+    @Test fun blockedFolderSimplified() = blockedFolderOffersBothWays("zh-CN")
+
+    @Test fun blockedFolderEnglish() = blockedFolderOffersBothWays("en")
+
+    @Test
+    fun installedAppListCannotBeSentInBulk() = withApp {
+        val items = listOf(folder("Android/data/com.demo"))
+        for (canAsk in listOf(true, false)) {
+            activity.setContent {
+                DirTomeTheme(false) {
+                    BatchPage(
+                        BatchSession(items),
+                        items,
+                        { _, done -> done(true) },
+                        UiPrefs(activity),
+                        canAsk,
+                    ) {}
+                }
+            }
+            idle()
+            assertNotNull(find(text(R.string.batch_add_title)))
+            assertEquals(canAsk, find(text(R.string.batch_ask_title)) != null)
+        }
+    }
+
+    @Test
+    fun restrictedBatchSessionStaysBlockedEvenAfterAccessChanges() = withApp {
+        val items = listOf(folder("Android/data/com.demo"))
+        val session = BatchSession(items, canAsk = false)
+        activity.setContent {
+            DirTomeTheme(false) {
+                BatchPage(
+                    session,
+                    items,
+                    { _, done -> done(true) },
+                    UiPrefs(activity),
+                    canAsk = true,
+                ) {}
+            }
+        }
+        idle()
+        assertNotNull(find(text(R.string.batch_add_title)))
+        assertNull(find(text(R.string.batch_ask_title)))
+    }
+}

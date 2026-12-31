@@ -29,11 +29,80 @@ enum class Access {
     Complete,
     /** 項目過多，只列出一部分。 */
     Truncated,
+    /** 系統擋住完整清單，只列出已安裝且資料夾確實存在的 App；不含已移除 App 的殘留。 */
+    InstalledOnly,
     /** 沒有權限或服務沒有回應；項目可能是空的或不完整。 */
     Blocked,
 }
 
 internal class Listing(val items: List<Entry>, val access: Access = Access.Complete)
+
+/** 只有 Android/data 與 Android/obb 本身，不含更深的資料夾。 */
+internal fun isAppContainerDir(path: String, root: String): Boolean =
+    isRestrictedAndroidPath(path, root) && path.removePrefix("$root/").count { it == '/' } == 1
+
+private fun realDirectory(path: String): Boolean =
+    try {
+        val metadata =
+            Files.readAttributes(
+                File(path).toPath(),
+                BasicFileAttributes::class.java,
+                NOFOLLOW_LINKS,
+            )
+        metadata.isDirectory && !metadata.isSymbolicLink
+    } catch (_: java.io.IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+
+/** 逐一確認資料夾真的存在才列出；從上層以 SecureDirectoryStream 逐層開啟、不跟隨連結。名稱一律保留原本的套件名稱。 */
+internal fun installedAppFolders(dirPath: String, packages: List<String>): List<Entry> {
+    val containerFile = File(dirPath)
+    val androidFile = containerFile.parentFile ?: return emptyList()
+    val containerName = containerFile.name
+    if (containerName.isEmpty() || !realDirectory(androidFile.path)) return emptyList()
+    return try {
+        Files.newDirectoryStream(androidFile.toPath()).use { parent ->
+            val secureParent =
+                parent as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
+                    ?: return emptyList()
+            secureParent
+                .newDirectoryStream(java.nio.file.Paths.get(containerName), NOFOLLOW_LINKS)
+                .use { container ->
+                    val secureContainer =
+                        container as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
+                            ?: return emptyList()
+                    packages.distinct().mapNotNull { name ->
+                        val full = childPath(dirPath, name) ?: return@mapNotNull null
+                        val attrs =
+                            try {
+                                secureContainer
+                                    .getFileAttributeView(
+                                        java.nio.file.Paths.get(name),
+                                        java.nio.file.attribute.BasicFileAttributeView::class.java,
+                                        NOFOLLOW_LINKS,
+                                    )
+                                    ?.readAttributes()
+                            } catch (_: java.io.IOException) {
+                                null
+                            } catch (_: SecurityException) {
+                                null
+                            }
+                        if (attrs != null && attrs.isDirectory && !attrs.isSymbolicLink) {
+                            Entry(FILE + full, name, true)
+                        } else null
+                    }
+                }
+        }
+    } catch (_: java.io.IOException) {
+        emptyList()
+    } catch (_: SecurityException) {
+        emptyList()
+    }
+}
 
 /** Lists one level of local metadata. Never opens a document stream. */
 internal class Browser(
@@ -115,7 +184,7 @@ internal class Browser(
 
     fun read(folder: Entry): Listing {
         val found =
-            if (folder.restrictedFolder()) restricted(folder)
+            if (folder.restrictedFolder()) withInstalledApps(folder, restricted(folder))
             else Listing(reach(folder, ::local, ::documents))
         val sorted =
             found.items.sortedWith(
@@ -127,9 +196,13 @@ internal class Browser(
 
     /** 先用已授權的資料夾，再用 Shizuku；最後的一般方式不保證完整，所以仍標示為沒有權限。 */
     private fun restricted(folder: Entry): Listing {
-        val granted = attempt { reach(folder, { emptyList() }, ::documents, treeFirst = true) }
-        if (!granted.isNullOrEmpty()) return Listing(granted)
         val path = folder.id.removePrefix(FILE)
+        coveringGrant(folder)?.let { (grant, id) ->
+            val docs = attempt { documents(DocumentsContract.buildDocumentUriUsingTree(grant, id)) }
+            if (docs != null && (docs.isNotEmpty() || !isAppContainerDir(path, root))) {
+                return Listing(docs, Access.Complete)
+            }
+        }
         privileged(path)?.let { rows ->
             val items =
                 rows.mapNotNull { row ->
@@ -142,6 +215,24 @@ internal class Browser(
         }
         return Listing(attempt { local(path) }.orEmpty(), Access.Blocked)
     }
+
+    /** 受阻或讀不到任何項目時，補上已安裝 App 的真實資料夾；一個都找不到就維持原本的結果。 */
+    private fun withInstalledApps(folder: Entry, found: Listing): Listing {
+        val path = folder.id.removePrefix(FILE)
+        if (found.access != Access.Blocked && found.items.isNotEmpty()) return found
+        if (!isAppContainerDir(path, root)) return found
+        val apps = installedAppFolders(path, installedPackages())
+        if (apps.isEmpty()) return found
+        return Listing((found.items + apps).distinctBy { it.id }, Access.InstalledOnly)
+    }
+
+    private fun installedPackages(): List<String> =
+        try {
+            context.packageManager.getInstalledApplications(0).map { it.packageName }
+        } catch (_: RuntimeException) {
+            // 系統服務中斷或回應過大時，當作沒有這份清單。
+            emptyList()
+        }
 
     private fun <T> attempt(read: () -> List<T>): List<T>? =
         try {
@@ -195,6 +286,31 @@ internal class Browser(
                 }
             },
         )
+    }
+
+    private fun coveringGrant(folder: Entry): Pair<Uri, String>? {
+        val id = documentId(folder.id)
+        val grants =
+            context.contentResolver.persistedUriPermissions
+                .filter { it.isReadPermission }
+                .map { it.uri }
+        fun covers(uri: Uri): Boolean {
+            if (uri.authority != LOCAL || !DocumentsContract.isTreeUri(uri)) return false
+            val base = DocumentsContract.getTreeDocumentId(uri)
+            return id == base || id.startsWith(if (base.endsWith(':')) base else "$base/")
+        }
+        val preferred =
+            activeTree?.takeIf {
+                covers(it) &&
+                    context.checkUriPermission(
+                        it,
+                        android.os.Process.myPid(),
+                        android.os.Process.myUid(),
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+        val grant = preferred ?: grants.firstOrNull(::covers) ?: return null
+        return grant to id
     }
 
     private fun <T> reach(
