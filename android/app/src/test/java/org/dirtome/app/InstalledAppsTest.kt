@@ -126,23 +126,79 @@ class InstalledAppsTest {
     @Test
     fun blockedContainerListsInstalledAppsWithRules() {
         install("com.demo", "com.absent")
+        val headlessSystem =
+            PackageInfo().apply {
+                packageName = "com.android.headless.sys"
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = "com.android.headless.sys"
+                        flags = ApplicationInfo.FLAG_SYSTEM
+                    }
+            }
+        Shadows.shadowOf(app.packageManager).installPackage(headlessSystem)
         File(root, "Android/data/com.demo").mkdirs()
         File(root, "Android/data/com.leftover").mkdirs()
         val browser = Browser(app) { null }
         val listing = browser.read(folder("Android/data"))
         assertEquals(Access.InstalledOnly, listing.access)
-        assertEquals(listOf("com.demo"), listing.items.map { it.name })
-        assertEquals("file:$root/Android/data/com.demo", listing.items[0].id)
-        assertEquals("", listing.items[0].note)
-        assertEquals(browser.describe(folder("Android/data/com.demo")), listing.items[0])
+        // 使用者 App 即使被 Android 15 FUSE 隱藏（ENOENT）也會列出；無桌面入口的系統服務不會塞入清單。
+        assertEquals(listOf("com.absent", "com.demo"), listing.items.map { it.name })
+        assertEquals("file:$root/Android/data/com.demo", listing.items[1].id)
+        assertEquals("", listing.items[1].note)
+        assertEquals(browser.describe(folder("Android/data/com.demo")), listing.items[1])
 
-        // 找不到任何一個時不假裝有內容；更深一層也不套用。
+        // Android/obb 同樣可列出已安裝使用者 App，不會因為 FUSE 隱藏而卡在鎖定頁；更深一層不套用。
         File(root, "Android/obb").mkdirs()
-        assertEquals(Access.Blocked, browser.read(folder("Android/obb")).access)
+        val obb = browser.read(folder("Android/obb"))
+        assertEquals(Access.InstalledOnly, obb.access)
+        assertEquals(listOf("com.absent", "com.demo"), obb.items.map { it.name })
         File(root, "Android/data/com.demo/com.demo").mkdirs()
         val inside = browser.read(folder("Android/data/com.demo"))
         assertEquals(Access.Blocked, inside.access)
         assertTrue(inside.items.isEmpty())
+    }
+
+    @Test
+    fun appContainerEntriesStillRejectSymlinksRegularFilesAndSymlinkContainers() {
+        val top = Files.createTempDirectory("dt-zarchiver-fallback").toRealPath()
+        try {
+            val data = Files.createDirectories(top.resolve("Android/data"))
+            val outside = Files.createDirectories(top.resolve("outside/com.inner"))
+            Files.createDirectory(data.resolve("com.sys.real"))
+            Files.createFile(data.resolve("com.user.file"))
+            Files.createSymbolicLink(data.resolve("com.user.link"), outside)
+            Files.createSymbolicLink(data.resolve("com.user.dangling"), top.resolve("none"))
+            val result =
+                appContainerEntries(
+                    "$data",
+                    allPackages = listOf("com.sys.real", "com.sys.hidden", "com.user.hidden"),
+                    userPackages =
+                        setOf(
+                            "com.user.hidden",
+                            "com.user.file",
+                            "com.user.link",
+                            "com.user.dangling",
+                            "..",
+                            "bad/name",
+                        ),
+                )
+            assertEquals(
+                listOf("com.sys.real", "com.user.hidden"),
+                result.map { it.name },
+            )
+            // 容器本身是符號連結時一律拒絕。
+            Files.createSymbolicLink(top.resolve("Android/obb"), outside.parent)
+            assertTrue(
+                appContainerEntries(
+                        "$top/Android/obb",
+                        allPackages = listOf("com.inner"),
+                        userPackages = setOf("com.inner", "com.user.hidden"),
+                    )
+                    .isEmpty()
+            )
+        } finally {
+            top.toFile().deleteRecursively()
+        }
     }
 
     @Test

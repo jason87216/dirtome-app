@@ -11,6 +11,34 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
 import org.dirtome.core.*
 
+internal const val APP_LIST_PERMISSION = "com.android.permission.GET_INSTALLED_APPS"
+private const val MIUI_SECURITY_PACKAGE = "com.lbe.security.miui"
+
+// T/TAF 108-2022 §5.2.2 + 小米 MIUI / HyperOS（由 com.lbe.security.miui 提供動態權限）
+internal fun needsAppListPermission(context: Context): Boolean =
+    try {
+        val pm = context.packageManager
+        val owner = pm.getPermissionInfo(APP_LIST_PERMISSION, 0).packageName
+        val isSystemOwner =
+            pm.getApplicationInfo(owner, 0).flags and
+                android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+        val enabled =
+            owner == MIUI_SECURITY_PACKAGE ||
+                android.provider.Settings.Secure.getInt(
+                    context.contentResolver,
+                    "oem_installed_apps_runtime_permission_enable",
+                    0,
+                ) == 1
+        isSystemOwner &&
+            enabled &&
+            context.checkSelfPermission(APP_LIST_PERMISSION) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+    } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+        false
+    } catch (_: RuntimeException) {
+        false
+    }
+
 private const val LOCAL = "com.android.externalstorage.documents"
 private const val FILE = "file:"
 private const val VOLUME = "volume:"
@@ -117,6 +145,53 @@ internal fun installedAppFolders(dirPath: String, packages: List<String>): List<
     }
 }
 
+private fun symlinkOrNonDirectory(path: String): Boolean =
+    try {
+        val metadata =
+            Files.readAttributes(
+                File(path).toPath(),
+                BasicFileAttributes::class.java,
+                NOFOLLOW_LINKS,
+            )
+        metadata.isSymbolicLink || !metadata.isDirectory
+    } catch (_: java.io.IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        true
+    }
+
+/**
+ * 結合實際可確認的資料夾與已安裝使用者／桌面 App（比照 ZArchiver 在 Android 14/15 被系統隱藏
+ * 第三方 App 資料夾時的顯示方式）：
+ * - 容器本身與上層 Android 必須是非符號連結的實體目錄。
+ * - 先保留所有可確認真實存在的資料夾（含系統放行的內建程式）。
+ * - 再補上使用者安裝或有桌面入口的 App；若該路徑實際上是符號連結或一般檔案，一律拒列。
+ */
+internal fun appContainerEntries(
+    dirPath: String,
+    allPackages: List<String>,
+    userPackages: Set<String>,
+): List<Entry> {
+    val containerFile = File(dirPath)
+    val androidFile = containerFile.parentFile ?: return emptyList()
+    val containerName = containerFile.name
+    if (containerName.isEmpty() || !realDirectory(androidFile.path) || !realDirectory(dirPath))
+        return emptyList()
+    val confirmed = installedAppFolders(dirPath, allPackages)
+    val seen = confirmed.mapTo(hashSetOf()) { it.name }
+    val extras =
+        userPackages.mapNotNull { name ->
+            if (name in seen) return@mapNotNull null
+            val full = childPath(dirPath, name) ?: return@mapNotNull null
+            if (symlinkOrNonDirectory(full)) return@mapNotNull null
+            seen += name
+            Entry(FILE + full, name, true)
+        }
+    return confirmed + extras
+}
+
 /** Lists one level of local metadata. Never opens a document stream. */
 internal class Browser(
     private val context: Context,
@@ -218,13 +293,23 @@ internal class Browser(
     /** 先用已授權的資料夾，再用 Shizuku；最後的一般方式不保證完整，所以仍標示為沒有權限。 */
     private fun restricted(folder: Entry): Listing {
         val path = folder.id.removePrefix(FILE)
-        coveringGrant(folder)?.let { (grant, id) ->
+        val grantInfo = try {
+            coveringGrant(folder)
+        } catch (_: SecurityException) {
+            null
+        }
+        grantInfo?.let { (grant, id) ->
             val docs = attempt { documents(DocumentsContract.buildDocumentUriUsingTree(grant, id)) }
             if (docs != null && (docs.isNotEmpty() || !isAppContainerDir(path, root))) {
                 return Listing(docs, Access.Complete)
             }
         }
-        privileged(path)?.let { rows ->
+        val serviceRows = try {
+            privileged(path)
+        } catch (_: SecurityException) {
+            null
+        }
+        serviceRows?.let { rows ->
             val items =
                 rows.mapNotNull { row ->
                     val directory = row.startsWith("D:")
@@ -237,33 +322,59 @@ internal class Browser(
         return Listing(attempt { local(path) }.orEmpty(), Access.Blocked)
     }
 
-    /** 受阻或讀不到任何項目時，補上已安裝 App 的真實資料夾；一個都找不到就維持原本的結果。 */
+    /** 受阻或讀不到任何項目時，補上可確認的資料夾與已安裝使用者 App；一個都沒有就維持原本結果。 */
     private fun withInstalledApps(folder: Entry, found: Listing): Listing {
         val path = folder.id.removePrefix(FILE)
         if (found.access != Access.Blocked && found.items.isNotEmpty()) return found
         if (!isAppContainerDir(path, root)) return found
-        val labels = installedAppLabels()
+        val (labels, userPackages) = installedAppInventory()
         val apps =
-            installedAppFolders(path, labels.keys.toList()).map { entry ->
+            appContainerEntries(path, labels.keys.toList(), userPackages).map { entry ->
                 val label = labels[entry.name].orEmpty()
                 if (label.isNotBlank() && label != entry.name) entry.copy(description = label)
                 else entry
             }
         if (apps.isEmpty()) return found
-        return Listing((found.items + apps).distinctBy { it.id }, Access.InstalledOnly)
+        return Listing((apps + found.items).distinctBy { it.id }, Access.InstalledOnly)
     }
 
-    private fun installedAppLabels(): Map<String, String> =
-        try {
-            val pm = context.packageManager
-            pm.getInstalledApplications(0).associate { info ->
-                val label = runCatching { pm.getApplicationLabel(info).toString().trim() }.getOrDefault("")
-                info.packageName to label
+    private fun installedAppInventory(): Pair<Map<String, String>, Set<String>> {
+        val pm = context.packageManager
+        val labels = linkedMapOf<String, String>()
+        val userPackages = linkedSetOf<String>()
+        val self = context.packageName
+        // 系統服務中斷或回應過大時，個別來源失敗仍保留另一來源。
+        runCatching {
+            for (info in pm.getInstalledApplications(0)) {
+                val label =
+                    runCatching { pm.getApplicationLabel(info).toString().trim() }.getOrDefault("")
+                labels[info.packageName] = label
+                val isSystem =
+                    info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+                if (!isSystem && info.packageName != self) {
+                    userPackages += info.packageName
+                }
             }
-        } catch (_: RuntimeException) {
-            // 系統服務中斷或回應過大時，當作沒有這份清單。
-            emptyMap()
         }
+        runCatching {
+            val launcher =
+                android.content.Intent(android.content.Intent.ACTION_MAIN)
+                    .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            for (resolved in pm.queryIntentActivities(launcher, 0)) {
+                val info = resolved.activityInfo?.applicationInfo ?: continue
+                if (info.packageName !in labels) {
+                    val label =
+                        runCatching { pm.getApplicationLabel(info).toString().trim() }
+                            .getOrDefault("")
+                    labels[info.packageName] = label
+                }
+                if (info.packageName != self) {
+                    userPackages += info.packageName
+                }
+            }
+        }
+        return labels to userPackages
+    }
 
     private fun <T> attempt(read: () -> List<T>): List<T>? =
         try {
@@ -393,7 +504,7 @@ internal class Browser(
 
     private fun local(path: String): List<Entry> =
         Files.newDirectoryStream(localDirectory(path)).use { stream ->
-            stream.mapNotNull { child ->
+            val rows = stream.mapNotNull { child ->
                 val name = child.fileName.toString()
                 val key = childPath(path, name) ?: return@mapNotNull null
                 val metadata =
@@ -401,9 +512,17 @@ internal class Browser(
                         Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                     } catch (_: java.io.IOException) {
                         return@mapNotNull null
+                    } catch (_: SecurityException) {
+                        return@mapNotNull null
                     }
                 if (metadata.isSymbolicLink || metadata.isOther) null
                 else Entry(FILE + key, name, metadata.isDirectory)
+            }
+            if (path != "$root/Android") return@use rows
+            rows + listOf("data", "obb").mapNotNull { name ->
+                val key = "$path/$name"
+                if (rows.any { it.name == name } || !realDirectory(key)) null
+                else Entry(FILE + key, name, true)
             }
         }
 

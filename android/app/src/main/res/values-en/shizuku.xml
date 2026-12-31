@@ -19,7 +19,9 @@
     <string name="shizuku_failed_hint">Shizuku didn’t respond, or Android refused. Try again, or grant this folder instead.</string>
     <string name="shizuku_retry">Try again</string>
     <string name="shizuku_truncated">Too many items. Showing only the first %1$d.</string>
-    <string name="shizuku_installed_only">Showing partial folders only. For all, use Shizuku in Settings.</string>
+    <string name="shizuku_installed_only">Listed from installed apps. For the full folder list, use Shizuku in Settings.</string>
     <string name="shizuku_pick_hint">Try allowing just this folder first. Some phones may not permit it.</string>
     <string name="shizuku_optional_hint">If Android blocks this, or you’d rather not allow folders one by one, you can use Shizuku instead.</string>
+    <string name="allow_app_list">Allow app list access to show more folders</string>
+    <string name="app_list_settings">Open app info to allow app list access</string>
 </resources>

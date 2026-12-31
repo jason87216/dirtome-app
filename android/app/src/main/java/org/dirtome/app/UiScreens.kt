@@ -624,6 +624,8 @@ internal fun BrowseScreen(
     onShizuku: () -> Unit,
     onGrantFolder: (Entry) -> Unit,
     onRetry: () -> Unit = {},
+    appListDenied: Boolean = false,
+    requestAppList: (() -> Unit)? = null,
 ) {
     val entries =
         remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
@@ -644,6 +646,16 @@ internal fun BrowseScreen(
         if (state.trail.size > 1) Trail(state.trail, jump)
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
+            if (!state.busy && requestAppList != null) {
+                item {
+                    Button(
+                        onClick = requestAppList,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ) {
+                        Text(stringResource(if (appListDenied) R.string.app_list_settings else R.string.allow_app_list))
+                    }
+                }
+            }
             if (blocked != null) {
                 item {
                     if (shizuku == ShizukuStatus.Ready)

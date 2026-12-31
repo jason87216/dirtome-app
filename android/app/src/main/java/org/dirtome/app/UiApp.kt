@@ -264,6 +264,34 @@ private fun MainPages(prefs: UiPrefs) {
         folders = grantedFolders(context)
         vm.refreshCatalog(nav.allFiles && needIndex)
     }
+    val container = state.trail.lastOrNull()?.takeIf {
+        nav.screen == Screen.Browse && it.restrictedFolder() &&
+            isAppContainerDir(it.id.removePrefix("file:"), android.os.Environment.getExternalStorageDirectory().absolutePath) &&
+            (state.access == Access.Blocked || state.access == Access.InstalledOnly || state.items.isEmpty())
+    }
+    var denied by remember(container) { mutableStateOf(false) }
+    var refreshPermission by remember { mutableStateOf(0) }
+    val needsPermission = remember(container, nav.resumed, refreshPermission) {
+        container != null && needsAppListPermission(context)
+    }
+    var awaitedAppList by remember(container) { mutableStateOf(false) }
+    LaunchedEffect(container, needsPermission, state.busy) {
+        if (container != null && needsPermission) awaitedAppList = true
+        else if (container != null && awaitedAppList && !state.busy) {
+            awaitedAppList = false
+            vm.reload()
+        }
+    }
+    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        refreshPermission++
+        if (container != null) vm.reload()
+    }
+    val appPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        denied = !it
+        refreshPermission++
+        if (container != null && it) vm.reload()
+    }
+
     val checkedShizuku = rememberShizukuStatus(nav.resumed)
     val shizuku = checkedShizuku ?: ShizukuStatus.NotInstalled
     LaunchedEffect(checkedShizuku, nav.screen, state.busy, state.awaitsShizuku) {
@@ -554,6 +582,14 @@ private fun MainPages(prefs: UiPrefs) {
                             ::advanceShizuku,
                             { pickFolder(folderHint(it)) },
                             { vm.reload() },
+                            appListDenied = denied,
+                            requestAppList = if (!needsPermission) null else ({
+                                if (!denied) appPermission.launch(APP_LIST_PERMISSION)
+                                else appSettings.launch(
+                                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}"))
+                                )
+                            }),
                         )
                     Screen.Recent -> RecentList(state, prefs, actions)
                     Screen.Favorites ->

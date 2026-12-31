@@ -19,7 +19,9 @@
     <string name="shizuku_failed_hint">Shizuku 沒有回應，或系統拒絕讀取。可以重試，或改為授權這個資料夾。</string>
     <string name="shizuku_retry">重試</string>
     <string name="shizuku_truncated">項目過多，僅顯示前 %1$d 項</string>
-    <string name="shizuku_installed_only">目前只顯示部分資料夾；完整清單可到設定用 Shizuku</string>
+    <string name="shizuku_installed_only">依已安裝 App 列出；完整真實清單可到設定用 Shizuku</string>
     <string name="shizuku_pick_hint">可以先試著單獨授權這個資料夾；部分手機的系統可能不允許。</string>
     <string name="shizuku_optional_hint">需要免逐一授權或系統擋住時，可選用 Shizuku。</string>
+    <string name="allow_app_list">允許讀取應用程式清單以顯示更多資料夾</string>
+    <string name="app_list_settings">到應用程式資訊開啟清單權限</string>
 </resources>

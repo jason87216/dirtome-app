@@ -19,7 +19,9 @@
     <string name="shizuku_failed_hint">Shizuku 没有响应，或系统拒绝读取。可以重试，或改为授权这个文件夹。</string>
     <string name="shizuku_retry">重试</string>
     <string name="shizuku_truncated">项目过多，仅显示前 %1$d 项</string>
-    <string name="shizuku_installed_only">目前只显示部分文件夹；完整列表可到设置用 Shizuku</string>
+    <string name="shizuku_installed_only">按已安装应用列出；完整真实列表可到设置用 Shizuku</string>
     <string name="shizuku_pick_hint">可以先试着单独授权这个文件夹；部分手机的系统可能不允许。</string>
     <string name="shizuku_optional_hint">需要免逐一授权或系统挡住时，可选用 Shizuku。</string>
+    <string name="allow_app_list">允许获取应用列表以显示更多文件夹</string>
+    <string name="app_list_settings">到应用信息开启列表权限</string>
 </resources>
