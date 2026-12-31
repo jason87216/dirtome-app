@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.google.devtools.ksp'
+}
+android {
+    namespace 'org.dirtome.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.dirtome.app'
+        minSdk 30
+        targetSdk 36
+        versionCode 5
+        versionName '0.0.5-dev'
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    buildFeatures { compose true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+dependencies {
+    implementation project(':core')
+    implementation platform('androidx.compose:compose-bom:2025.05.01')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0'
+    implementation 'androidx.room:room-runtime:2.7.1'
+    implementation 'androidx.room:room-ktx:2.7.1'
+    ksp 'androidx.room:room-compiler:2.7.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
+def rulePack = file('../../../dirtome/dist/rules.android.zh-TW.v1.json.gz')
+def offlineDir = layout.buildDirectory.dir('generated/offlineRules')
+def bundle = tasks.register('bundleRules', Sync) {
+    inputs.file(rulePack)
+    // aapt strips .gz suffixes and inflates assets. Keep the original compressed bytes.
+    from(rulePack) { rename { 'android-rules.pack' } }
+    into offlineDir
+}
+android.sourceSets.main.assets.srcDir(offlineDir)
+tasks.named('preBuild') { dependsOn bundle }
+
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+    maxHeapSize = '2g'
+    testLogging { events 'passed', 'failed' }
+}

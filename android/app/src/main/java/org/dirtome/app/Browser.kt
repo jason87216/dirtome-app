@@ -1,0 +1,179 @@
+package org.dirtome.app
+
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.attribute.BasicFileAttributes
+import org.dirtome.core.*
+
+private const val LOCAL = "com.android.externalstorage.documents"
+private const val FILE = "file:"
+private const val VOLUME = "volume:"
+
+/** Lists one level of local metadata. Never opens a document stream. */
+internal class Browser(private val context: Context) {
+    private val root = Environment.getExternalStorageDirectory().absolutePath
+    private var activeTree: Uri? = null
+    private val rules by lazy {
+        try {
+            context.assets.open("android-rules.pack").use { Rules.load(it, root) }
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    fun internal(): Entry {
+        activeTree = null
+        return Entry(FILE + root, "內部儲存空間", true)
+    }
+
+    // Only the platform local storage provider has a known volume + relative path contract.
+    private fun identity(id: String): String {
+        val volume = id.substringBefore(':')
+        require(volume.matches(Regex("[a-zA-Z0-9_-]+")) && ':' in id)
+        val relative = id.substringAfter(':')
+        if (relative.isNotEmpty()) require(relative.split('/').all { childPath("/", it) != null })
+        return documentPath(id, root)?.let { FILE + it } ?: VOLUME + id
+    }
+
+    private fun documentId(key: String): String {
+        if (key.startsWith(VOLUME)) return key.removePrefix(VOLUME)
+        val path = key.removePrefix(FILE)
+        require(path == root || path.startsWith("$root/"))
+        return "primary:" + path.removePrefix(root).removePrefix("/")
+    }
+
+    fun tree(uri: Uri): Entry {
+        if (uri.scheme != "content" || uri.authority != LOCAL || !DocumentsContract.isTreeUri(uri))
+            throw SecurityException()
+        val id = DocumentsContract.getTreeDocumentId(uri)
+        require(id.substringBefore(':').isNotBlank() && ':' in id)
+        val name =
+            id.substringAfter(':').substringAfterLast('/').ifBlank { id.substringBefore(':') }
+        val key = identity(id)
+        activeTree = uri
+        return Entry(key, name, true)
+    }
+
+    internal fun mediaVerdict(path: String) =
+        rules?.forMutation(path) { dir ->
+            if (!dir.startsWith("$root/") && dir != root) null
+            else local(dir).mapTo(hashSetOf()) { it.name }
+        }
+
+    fun describe(item: Entry): Entry {
+        val path =
+            when {
+                item.id.startsWith(FILE) -> item.id.removePrefix(FILE)
+                else -> null
+            } ?: return item
+        val result = rules?.evaluate(path) ?: return item
+        return item.copy(description = result.purpose, light = result.light)
+    }
+
+    fun list(folder: Entry): List<Entry> {
+        val id = documentId(folder.id)
+        val grants =
+            context.contentResolver.persistedUriPermissions
+                .filter { it.isReadPermission }
+                .map { it.uri }
+        fun covers(uri: Uri): Boolean {
+            if (uri.authority != LOCAL || !DocumentsContract.isTreeUri(uri)) return false
+            val base = DocumentsContract.getTreeDocumentId(uri)
+            return id == base || id.startsWith(if (base.endsWith(':')) base else "$base/")
+        }
+        val preferred =
+            activeTree?.takeIf {
+                covers(it) &&
+                    context.checkUriPermission(
+                        it,
+                        android.os.Process.myPid(),
+                        android.os.Process.myUid(),
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+        val grant = preferred ?: grants.firstOrNull(::covers)
+        val items =
+            when {
+                preferred != null ->
+                    documents(DocumentsContract.buildDocumentUriUsingTree(preferred, id))
+                folder.id.startsWith(FILE) && Environment.isExternalStorageManager() ->
+                    local(folder.id.removePrefix(FILE))
+                grant != null -> documents(DocumentsContract.buildDocumentUriUsingTree(grant, id))
+                else -> throw SecurityException()
+            }
+        return items
+            .sortedWith(
+                compareByDescending<Entry> { it.directory }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+            )
+            .map(::describe)
+    }
+
+    private fun local(path: String): List<Entry> {
+        if (!Environment.isExternalStorageManager()) throw SecurityException()
+        val dir = File(path)
+        require(path == root || path.startsWith("$root/"))
+        require(dir.canonicalPath == path && Files.isDirectory(dir.toPath(), NOFOLLOW_LINKS))
+        return Files.newDirectoryStream(dir.toPath()).use { stream ->
+            stream.mapNotNull { child ->
+                val name = child.fileName.toString()
+                val key = childPath(path, name) ?: return@mapNotNull null
+                val metadata =
+                    try {
+                        Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    } catch (_: java.io.IOException) {
+                        return@mapNotNull null
+                    }
+                if (metadata.isSymbolicLink || metadata.isOther) null
+                else Entry(FILE + key, name, metadata.isDirectory)
+            }
+        }
+    }
+
+    private fun documents(uri: Uri): List<Entry> {
+        if (uri.authority != LOCAL || uri.scheme != "content") throw SecurityException()
+        val parent = DocumentsContract.getDocumentId(uri)
+        val tree = DocumentsContract.getTreeDocumentId(uri)
+        val prefix = if (tree.endsWith(':')) tree else "$tree/"
+        require(parent == tree || parent.startsWith(prefix))
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, parent)
+        val columns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_MIME_TYPE,
+                Document.COLUMN_FLAGS,
+            )
+        val cursor =
+            context.contentResolver.query(children, columns, null, null, null)
+                ?: throw SecurityException()
+        return cursor.use {
+            buildList {
+                    while (it.moveToNext()) {
+                        val id = it.getString(0) ?: continue
+                        if (
+                            !directChild(parent, id) ||
+                                it.getInt(3) and Document.FLAG_VIRTUAL_DOCUMENT != 0
+                        )
+                            continue
+                        add(
+                            Entry(
+                                identity(id),
+                                it.getString(1) ?: continue,
+                                it.getString(2) == Document.MIME_TYPE_DIR,
+                            )
+                        )
+                    }
+                }
+                .distinctBy { it.id }
+        }
+    }
+}

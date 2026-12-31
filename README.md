@@ -9,7 +9,7 @@
 | 平台 | 目錄 | 技術棧 | 目前狀態 | 專屬文件 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Windows** | `windows/` | C# / .NET 8 (LTS) + WPF + CLI + SQLite | **v0.2.7**（已發佈安裝檔、免安裝版與 CLI） | [README](windows/README.md) · [PLAN](windows/PLAN.md) |
-| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | 規劃與專案骨架初始化 | [README](android/README.md) · [PLAN](android/PLAN.md) |
+| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | 0.0.5-dev 原生開發版 · [互動原型](android/prototype/index.html) | [README](android/README.md) · [PLAN](android/PLAN.md) |
 | **Linux** | `linux/` | 待定（於 `PLAN.md` 拍板） | 規劃與專案骨架初始化 | [README](linux/README.md) · [PLAN](linux/PLAN.md) |
 
 ## 下載與安裝
@@ -19,7 +19,7 @@
   - 一般使用者（推薦）：下載最新 Windows Release 內的 `DirTome-Setup-win-x64.exe`（免系統管理員權限，解除安裝保留個人備註）。
   - 免安裝版：下載 `DirTome-Portable-win-x64.zip`，解壓後執行 `DirTome.exe`。
   - 完整使用、CLI 指令與安全說明見 [windows/README.md](windows/README.md)。
-- **Android / Linux**：開發規劃中，尚無發佈檔。
+- **Android**：已有本機開發版，尚未公開發行。Linux 仍在規劃中。
 
 ## 與獨立資料夾知識庫的分工（雙倉架構）
 
