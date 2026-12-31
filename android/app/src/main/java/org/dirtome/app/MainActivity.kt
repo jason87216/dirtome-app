@@ -13,7 +13,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        val tag = base.getSharedPreferences("ui", MODE_PRIVATE).getString("language", "").orEmpty()
+        if (tag.isEmpty()) super.attachBaseContext(base)
+        else {
+            val config = android.content.res.Configuration(base.resources.configuration)
+            config.setLocale(java.util.Locale.forLanguageTag(tag))
+            super.attachBaseContext(base.createConfigurationContext(config))
+        }
+    }
+
     private val nav by viewModels<UiNav>()
+
+    override fun onResume() {
+        super.onResume()
+        nav.refreshAccess()
+        nav.resumed++
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

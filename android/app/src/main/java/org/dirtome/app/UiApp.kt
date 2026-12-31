@@ -3,14 +3,15 @@ package org.dirtome.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings as SystemSettings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -65,17 +66,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
-internal enum class Screen(val title: String) {
-    Home("DirTome"),
-    Browse("瀏覽"),
-    Favorites("我的收藏"),
-    Notes("我的備註"),
-    Tags("標籤"),
-    Search("搜尋"),
-    Settings("設定"),
+internal enum class Screen(val title: Int) {
+    Home(R.string.nav_home_title),
+    Browse(R.string.nav_browse),
+    Recent(R.string.nav_recently_opened),
+    Favorites(R.string.nav_favorites),
+    Notes(R.string.nav_notes),
+    Tags(R.string.nav_tags),
+    Search(R.string.nav_search),
+    Settings(R.string.nav_settings),
 }
 
 /** 導覽與編輯草稿放在這裡，旋轉螢幕時才不會遺失。 */
+internal enum class StorageTarget {
+    Internal,
+    Downloads,
+}
+
 internal class UiNav : ViewModel() {
     var stack by mutableStateOf(listOf(Screen.Home))
         private set
@@ -89,7 +96,14 @@ internal class UiNav : ViewModel() {
     var askingAi by mutableStateOf(false)
     var aiSettings by mutableStateOf(false)
     var permissionDialog by mutableStateOf(false)
-    var openAfterGrant by mutableStateOf(false)
+    var openAfterGrant by mutableStateOf<StorageTarget?>(null)
+    var allFiles by mutableStateOf(false)
+        private set
+
+    fun refreshAccess() {
+        allFiles =
+            runCatching { android.os.Environment.isExternalStorageManager() }.getOrDefault(false)
+    }
 
     val screen
         get() = stack.last()
@@ -107,8 +121,8 @@ internal class UiNav : ViewModel() {
     var discard by mutableStateOf(false)
     var prompt by mutableStateOf("")
 
-    fun startAsk(item: Entry) {
-        prompt = org.dirtome.core.promptFor(item.name)
+    fun startAsk(item: Entry, question: String = org.dirtome.core.promptFor(item.name)) {
+        prompt = question
         askingAi = true
     }
 
@@ -118,7 +132,19 @@ internal class UiNav : ViewModel() {
     }
 
     var shared by mutableStateOf<String?>(null)
-    var batch by mutableStateOf(false)
+    var assistant by mutableStateOf(false)
+    var resumed by mutableStateOf(0)
+    private var activeBatch: BatchSession? = null
+    private var showingBatch by mutableStateOf(false)
+    var batch: Boolean
+        get() = showingBatch
+        set(value) {
+            if (!value) activeBatch = null
+            showingBatch = value
+        }
+
+    fun batchSession(items: List<Entry>): BatchSession =
+        activeBatch ?: BatchSession(items).also { activeBatch = it }
 
     fun dismissDraft(): Boolean {
         val item = selected ?: return true
@@ -149,12 +175,33 @@ private fun grantedFolders(context: Context): List<Pair<Uri, String>> =
             val id =
                 runCatching { DocumentsContract.getTreeDocumentId(permission.uri) }.getOrDefault("")
             val name = id.substringAfter(':', "").trimEnd('/').substringAfterLast('/')
-            permission.uri to name.ifBlank { "已選擇的儲存空間" }
+            permission.uri to name.ifBlank { context.getString(R.string.nav_selected_storage) }
         }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DirTomeApp(prefs: UiPrefs) {
+    if (prefs.onboarding) {
+        WelcomePage(prefs) { prefs.onboarding = false }
+        return
+    }
+    val context = LocalContext.current
+    var aliases by remember { mutableStateOf(Aliases()) }
+    LaunchedEffect(prefs.aliases, prefs.simplifiedAliases) {
+        if (prefs.aliases)
+            aliases =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    readAliases(context, prefs.simplifiedAliases)
+                }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAliases provides aliases) {
+        MainPages(prefs)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainPages(prefs: UiPrefs) {
     val context = LocalContext.current
     val vm: AppViewModel = viewModel()
     val nav: UiNav = viewModel()
@@ -163,6 +210,13 @@ internal fun DirTomeApp(prefs: UiPrefs) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val snackbar = remember { SnackbarHostState() }
     var folders by remember { mutableStateOf(grantedFolders(context)) }
+
+    val needIndex = nav.assistant || nav.screen == Screen.Search || prefs.homeCategory != null
+    LaunchedEffect(nav.allFiles, nav.resumed, needIndex) {
+        folders = grantedFolders(context)
+        vm.refreshCatalog(nav.allFiles && needIndex)
+    }
+    LaunchedEffect(prefs.recentEnabled) { vm.trackRecent = prefs.recentEnabled }
 
     fun showMessage(text: String) {
         scope.launch { snackbar.showSnackbar(text) }
@@ -174,13 +228,13 @@ internal fun DirTomeApp(prefs: UiPrefs) {
         nav.go(Screen.Browse)
     }
 
-    fun openInternal() {
-        if (Environment.isExternalStorageManager()) {
-            vm.openInternal()
+    fun openInternal(target: StorageTarget = StorageTarget.Internal) {
+        if (nav.allFiles) {
+            vm.openInternal(target == StorageTarget.Downloads)
             nav.opened = true
             nav.go(Screen.Browse)
         } else {
-            nav.openAfterGrant = true
+            nav.openAfterGrant = target
             nav.permissionDialog = true
         }
     }
@@ -199,21 +253,27 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                         .isSuccess
                 folders = grantedFolders(context)
                 openFolder(uri)
-                if (!kept) showMessage("這個資料夾下次需要重新選擇")
+                if (!kept)
+                    showMessage(context.getString(R.string.nav_select_this_folder_again_next))
             }
         }
 
     val permissionPage =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (nav.openAfterGrant) {
-                nav.openAfterGrant = false
-                if (Environment.isExternalStorageManager()) openInternal()
-                else showMessage("尚未開啟權限，你仍可改為選擇單一資料夾")
+            nav.refreshAccess()
+            nav.openAfterGrant?.let { target ->
+                nav.openAfterGrant = null
+                if (nav.allFiles) openInternal(target)
+                else {
+                    nav.openAfterGrant = target
+                    nav.permissionDialog = true
+                }
             }
         }
 
     fun pickFolder() {
-        runCatching { folderPicker.launch(null) }.onFailure { showMessage("這台裝置無法開啟資料夾選擇畫面") }
+        runCatching { folderPicker.launch(null) }
+            .onFailure { showMessage(context.getString(R.string.nav_this_device_cannot_open_the)) }
     }
 
     fun openPermissionPage() {
@@ -229,14 +289,33 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                 )
             }
             .onFailure {
-                nav.openAfterGrant = false
-                showMessage("無法開啟權限設定，請改為選擇單一資料夾")
+                nav.openAfterGrant = null
+                showMessage(context.getString(R.string.nav_cannot_open_permissions_try_selecting))
             }
     }
 
     fun enter(entry: Entry) {
         if (state.busy) return
         nav.selected = null
+        if (!entry.directory) {
+            scope.launch {
+                try {
+                    viewFile(context, entry)
+                    vm.opened(entry)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.nav_cannot_open_this_file_check),
+                            android.widget.Toast.LENGTH_LONG,
+                        )
+                        .show()
+                }
+            }
+            return
+        }
+        nav.assistant = false
         vm.enter(entry)
         nav.opened = true
         nav.go(Screen.Browse)
@@ -254,7 +333,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
         EntryActions(
             details = { entry ->
                 if (state.saved.any { it.id == entry.id && it.directory != entry.directory }) {
-                    showMessage("這個位置的項目類型已變更，請先把原本的備註移到新位置。")
+                    showMessage(context.getString(R.string.nav_the_item_type_changed_move))
                 } else nav.select(entry)
             },
             open = ::enter,
@@ -292,8 +371,8 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                     title = {
                         Text(
                             if (nav.screen == Screen.Browse)
-                                state.title.ifBlank { nav.screen.title }
-                            else nav.screen.title,
+                                state.title.ifBlank { context.getString(nav.screen.title) }
+                            else context.getString(nav.screen.title),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -302,33 +381,45 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                     navigationIcon = {
                         if (nav.screen == Screen.Home) {
                             IconButton(onClick = { scope.launch { drawer.open() } }) {
-                                Icon(Icons.Rounded.Menu, "選單")
+                                Icon(Icons.Rounded.Menu, context.getString(R.string.nav_menu))
                             }
                         } else {
                             IconButton(onClick = ::goBack) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回")
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowBack,
+                                    context.getString(R.string.nav_back),
+                                )
                             }
                         }
                     },
                     actions = {
                         if (nav.screen == Screen.Browse && state.items.isNotEmpty()) {
                             TextButton(enabled = !state.busy, onClick = { nav.batch = true }) {
-                                Text("批次")
+                                Text(context.getString(R.string.nav_batch))
                             }
                         }
                         if (nav.screen == Screen.Home) {
-                            IconButton(onClick = { nav.aiSettings = true }) {
-                                Icon(Icons.Rounded.AutoAwesome, "AI 設定")
+                            TextButton(onClick = { nav.assistant = true }) {
+                                Icon(
+                                    Icons.Rounded.AutoAwesome,
+                                    if (prefs.friendly) null
+                                    else context.getString(R.string.nav_ai_assistant),
+                                )
+                                if (prefs.friendly)
+                                    Text(" AI", style = MaterialTheme.typography.titleLarge)
                             }
                         }
                         if (nav.screen != Screen.Search && nav.screen != Screen.Home) {
                             IconButton(onClick = { nav.go(Screen.Search) }) {
-                                Icon(Icons.Rounded.Search, "搜尋")
+                                Icon(Icons.Rounded.Search, context.getString(R.string.nav_search))
                             }
                         }
                         if (nav.screen != Screen.Settings) {
                             IconButton(onClick = { nav.go(Screen.Settings) }) {
-                                Icon(Icons.Rounded.Settings, "設定")
+                                Icon(
+                                    Icons.Rounded.Settings,
+                                    context.getString(R.string.nav_settings),
+                                )
                             }
                         }
                     },
@@ -346,19 +437,27 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                             folders = folders,
                             canContinue = nav.opened,
                             onGo = nav::go,
-                            onInternal = ::openInternal,
+                            onAssistant = { nav.assistant = true },
+                            hasService =
+                                remember(nav.aiSettings, prefs.friendly) {
+                                    prefs.friendly && AiStore(context).active() != null
+                                },
+                            onInternal = { openInternal() },
+                            onDownloads = { openInternal(StorageTarget.Downloads) },
+                            allFiles = nav.allFiles,
                             onPickFolder = ::pickFolder,
                             onFolder = ::openFolder,
                         )
-                    Screen.Browse -> BrowseScreen(state, prefs, actions)
+                    Screen.Browse -> BrowseScreen(state, prefs, actions, vm::jump)
+                    Screen.Recent -> RecentList(state, prefs, actions)
                     Screen.Favorites ->
                         SavedScreen(
                             state.saved.filter { it.favorite },
                             prefs,
                             actions,
                             Icons.Rounded.Star,
-                            "還沒有收藏",
-                            "點項目右側的星星，就會出現在這裡。",
+                            context.getString(R.string.nav_no_favorites_yet),
+                            context.getString(R.string.nav_tap_the_star_next_to),
                         )
                     Screen.Notes ->
                         SavedScreen(
@@ -366,8 +465,8 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                             prefs,
                             actions,
                             Icons.Rounded.EditNote,
-                            "還沒有備註",
-                            "點檔案或資料夾的圖示，就能寫下備註。",
+                            context.getString(R.string.nav_no_notes_yet),
+                            context.getString(R.string.nav_tap_a_file_or_folder),
                         )
                     Screen.Tags ->
                         TagsScreen(state.saved, nav.tag, { nav.tag = it }, prefs, actions)
@@ -379,7 +478,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                             prefs = prefs,
                             onAi = { nav.aiSettings = true },
                             onPermission = {
-                                nav.openAfterGrant = false
+                                nav.openAfterGrant = null
                                 nav.permissionDialog = true
                             },
                         )
@@ -388,9 +487,29 @@ internal fun DirTomeApp(prefs: UiPrefs) {
         }
     }
 
+    if (nav.assistant) {
+        FullPage(onBack = { nav.assistant = false }) {
+            AssistantPage(
+                remember(state.items, state.saved, state.indexed, state.catalog) {
+                    knownEntries(state)
+                },
+                remember(state.apps, state.items, state.indexed, state.saved) {
+                    knownSources(state)
+                },
+                actions,
+                { nav.aiSettings = true },
+                { nav.assistant = false },
+                loading = state.loadingCatalog,
+            )
+        }
+    }
     if (nav.batch) {
         FullPage(onBack = { nav.batch = false }) {
-            BatchPage(state.items, vm::saveAll) { nav.batch = false }
+            val ordered =
+                remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
+                    sortEntries(state.items, prefs.sort, prefs.foldersFirst, prefs.descending)
+                }
+            BatchPage(nav.batchSession(ordered), ordered, vm::saveAll) { nav.batch = false }
         }
     }
     val selected = nav.selected
@@ -408,7 +527,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                 }
             },
             onOpen = { if (nav.dismissDraft()) enter(selected) },
-            onAskAi = { nav.startAsk(selected) },
+            onAskAi = { nav.startAsk(selected, itemQuestion(context, selected.name)) },
             media = {
                 if (nav.screen == Screen.Browse && selected in state.items) {
                     Rebind(selected, state) { old ->
@@ -417,7 +536,9 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                             else
                                 android.widget.Toast.makeText(
                                         context,
-                                        "紀錄未移動，請確認是否已有同名紀錄",
+                                        context.getString(
+                                            R.string.nav_could_not_move_records_check
+                                        ),
                                         android.widget.Toast.LENGTH_LONG,
                                     )
                                     .show()
@@ -436,7 +557,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                     if (!ok)
                         android.widget.Toast.makeText(
                                 context,
-                                "儲存失敗，已保留草稿",
+                                context.getString(R.string.nav_save_failed_your_draft_is),
                                 android.widget.Toast.LENGTH_LONG,
                             )
                             .show()
@@ -461,7 +582,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                         } else if (!ok)
                             android.widget.Toast.makeText(
                                     context,
-                                    "無法保存回答，請重試",
+                                    context.getString(R.string.nav_cannot_save_the_answer_try),
                                     android.widget.Toast.LENGTH_LONG,
                                 )
                                 .show()
@@ -481,16 +602,20 @@ internal fun DirTomeApp(prefs: UiPrefs) {
     if (nav.discard) {
         AlertDialog(
             onDismissRequest = { nav.discard = false },
-            title = { Text("放棄還沒儲存的修改？") },
+            title = { Text(context.getString(R.string.nav_discard_unsaved_changes)) },
             confirmButton = {
                 TextButton({
                     nav.discard = false
                     nav.selected = null
                 }) {
-                    Text("放棄修改")
+                    Text(context.getString(R.string.nav_discard))
                 }
             },
-            dismissButton = { TextButton({ nav.discard = false }) { Text("繼續編輯") } },
+            dismissButton = {
+                TextButton({ nav.discard = false }) {
+                    Text(context.getString(R.string.nav_keep_editing))
+                }
+            },
         )
     }
     nav.shared?.let { answer ->
@@ -507,7 +632,7 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                     } else
                         android.widget.Toast.makeText(
                                 context,
-                                "回答尚未儲存，請重試",
+                                context.getString(R.string.nav_answer_not_saved_try_again),
                                 android.widget.Toast.LENGTH_LONG,
                             )
                             .show()
@@ -516,17 +641,26 @@ internal fun DirTomeApp(prefs: UiPrefs) {
         }
     }
     if (nav.permissionDialog) {
-        val granted = Environment.isExternalStorageManager()
+        val granted = nav.allFiles
         AlertDialog(
             onDismissRequest = {
                 nav.permissionDialog = false
-                nav.openAfterGrant = false
+                nav.openAfterGrant = null
             },
-            title = { Text(if (granted) "已可瀏覽內部儲存空間" else "要瀏覽整個內部儲存空間嗎？") },
+            title = {
+                Text(
+                    if (granted) context.getString(R.string.nav_internal_storage_access_enabled)
+                    else if (nav.openAfterGrant == StorageTarget.Downloads)
+                        context.getString(R.string.nav_open_downloads)
+                    else context.getString(R.string.nav_allow_file_access)
+                )
+            },
             text = {
                 Text(
-                    if (granted) "你可以隨時到系統設定關閉「所有檔案」權限。"
-                    else "這需要在系統設定開啟「所有檔案」權限。預設只用來瀏覽。刪除功能需要另外開啟。\n\n" + "不想開啟的話，也可以只選擇一個資料夾。"
+                    if (granted) context.getString(R.string.nav_you_can_turn_off_all)
+                    else
+                        context.getString(R.string.nav_find_dirtome_in_system_settings) +
+                            context.getString(R.string.nav_if_sensitive_permissions_are_blocked)
                 )
             },
             confirmButton = {
@@ -536,18 +670,21 @@ internal fun DirTomeApp(prefs: UiPrefs) {
                         openPermissionPage()
                     }
                 ) {
-                    Text("前往系統設定")
+                    Text(context.getString(R.string.nav_open_system_settings))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         nav.permissionDialog = false
-                        nav.openAfterGrant = false
+                        nav.openAfterGrant = null
                         if (!granted) pickFolder()
                     }
                 ) {
-                    Text(if (granted) "關閉" else "選擇資料夾")
+                    Text(
+                        if (granted) context.getString(R.string.nav_close)
+                        else context.getString(R.string.nav_select_folder)
+                    )
                 }
             },
         )
@@ -584,23 +721,58 @@ private fun AppDrawer(current: Screen, onAction: (DrawerAction) -> Unit) {
             modifier = Modifier.padding(horizontal = 12.dp),
         )
 
-    ModalDrawerSheet(Modifier.verticalScroll(rememberScrollState())) {
-        Text(
-            "DirTome",
-            Modifier.padding(horizontal = 28.dp, vertical = 22.dp),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Item("首頁", Icons.Rounded.Home, DrawerAction.Go(Screen.Home))
-        Item("內部儲存空間", Icons.Rounded.PhoneAndroid, DrawerAction.Internal)
-        Item("選擇資料夾", Icons.Rounded.CreateNewFolder, DrawerAction.Pick)
-        HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 10.dp))
-        Item("我的收藏", Icons.Rounded.Star, DrawerAction.Go(Screen.Favorites))
-        Item("我的備註", Icons.Rounded.EditNote, DrawerAction.Go(Screen.Notes))
-        Item("標籤", Icons.Rounded.Sell, DrawerAction.Go(Screen.Tags))
-        HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 10.dp))
-        Item("AI 設定", Icons.Rounded.AutoAwesome, DrawerAction.Ai)
-        Item("設定", Icons.Rounded.Settings, DrawerAction.Go(Screen.Settings))
+    val context = LocalContext.current
+    ModalDrawerSheet(Modifier.fillMaxHeight()) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                "DirTome",
+                Modifier.padding(horizontal = 28.dp, vertical = 22.dp),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Item(
+                context.getString(R.string.nav_home),
+                Icons.Rounded.Home,
+                DrawerAction.Go(Screen.Home),
+            )
+            Item(
+                context.getString(R.string.nav_internal_storage),
+                Icons.Rounded.PhoneAndroid,
+                DrawerAction.Internal,
+            )
+            Item(
+                context.getString(R.string.nav_select_folder),
+                Icons.Rounded.CreateNewFolder,
+                DrawerAction.Pick,
+            )
+            HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 10.dp))
+            Item(
+                context.getString(R.string.nav_favorites),
+                Icons.Rounded.Star,
+                DrawerAction.Go(Screen.Favorites),
+            )
+            Item(
+                context.getString(R.string.nav_notes),
+                Icons.Rounded.EditNote,
+                DrawerAction.Go(Screen.Notes),
+            )
+            Item(
+                context.getString(R.string.nav_tags),
+                Icons.Rounded.Sell,
+                DrawerAction.Go(Screen.Tags),
+            )
+            HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 10.dp))
+            Item(
+                context.getString(R.string.nav_ai_settings),
+                Icons.Rounded.AutoAwesome,
+                DrawerAction.Ai,
+            )
+            Item(
+                context.getString(R.string.nav_settings),
+                Icons.Rounded.Settings,
+                DrawerAction.Go(Screen.Settings),
+            )
+        }
     }
 }

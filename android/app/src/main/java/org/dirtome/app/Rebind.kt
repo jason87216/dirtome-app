@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 /** The user chooses a new location before any annotation changes. No disk edits. */
 @Composable
 internal fun Rebind(target: Entry, state: UiState, onConfirm: (Entry) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var visible by remember(target.id) { mutableStateOf(false) }
     var from by remember(target.id) { mutableStateOf<Entry?>(null) }
     val possible =
@@ -24,7 +25,9 @@ internal fun Rebind(target: Entry, state: UiState, onConfirm: (Entry) -> Unit) {
             }
         }
     if (possible.isEmpty() || state.saved.any { it.id == target.id }) return
-    TextButton({ visible = true }) { Text("把舊位置的備註移到這裡") }
+    TextButton({ visible = true }) {
+        Text(context.getString(R.string.nav_move_notes_here_from_another))
+    }
     if (!visible) return
     val old = from
     val changes =
@@ -40,18 +43,28 @@ internal fun Rebind(target: Entry, state: UiState, onConfirm: (Entry) -> Unit) {
             visible = false
             from = null
         },
-        title = { Text(if (old == null) "選擇原本的位置" else "確認移動紀錄") },
+        title = {
+            Text(
+                if (old == null) context.getString(R.string.nav_select_previous_location)
+                else context.getString(R.string.nav_confirm_record_transfer)
+            )
+        },
         text = {
             LazyColumn(Modifier.heightIn(max = 380.dp)) {
                 if (old == null) {
-                    item { Text("若你已在其他 App 搬移或改名，可在這裡更新紀錄。只會移動備註、標籤、收藏和 AI 介紹，不會更動檔案。") }
+                    item { Text(context.getString(R.string.nav_if_you_moved_or_renamed)) }
                     items(possible, key = { it.id }) { item ->
                         TextButton({ from = item }) { Text(item.id, Modifier.fillMaxWidth()) }
                     }
                 } else {
-                    item { Text("共 ${changes.size} 筆。請先確認新位置與所有子項正確。") }
+                    item { Text(context.getString(R.string.nav_move_count, changes.size)) }
                     if (conflict)
-                        item { Text("新位置已有紀錄，無法覆蓋。", color = MaterialTheme.colorScheme.error) }
+                        item {
+                            Text(
+                                context.getString(R.string.nav_records_already_exist_here_and),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     items(changes, key = { it.id }) { item ->
                         Text(item.id + "\n→ " + target.id + item.id.removePrefix(old.id))
                         HorizontalDivider()
@@ -68,7 +81,7 @@ internal fun Rebind(target: Entry, state: UiState, onConfirm: (Entry) -> Unit) {
                     },
                     enabled = !state.busy && !conflict,
                 ) {
-                    Text("更新紀錄")
+                    Text(context.getString(R.string.nav_update_records))
                 }
         },
         dismissButton = {
@@ -76,7 +89,7 @@ internal fun Rebind(target: Entry, state: UiState, onConfirm: (Entry) -> Unit) {
                 visible = false
                 from = null
             }) {
-                Text("取消")
+                Text(context.getString(R.string.nav_cancel))
             }
         },
     )

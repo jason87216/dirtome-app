@@ -84,6 +84,12 @@ internal class UiPrefs(context: Context) {
     private var introState by mutableStateOf(store.getBoolean("intro", true))
     private var aiState by mutableStateOf(store.getBoolean("ai_first", true))
     private var notesState by mutableStateOf(store.getBoolean("notes", false))
+    private var friendlyState by mutableStateOf(store.getBoolean("friendly", false))
+    private var onboardingState by mutableStateOf(store.getBoolean("onboarding", true))
+    private var simplifiedState by mutableStateOf(store.getBoolean("alias_cn", false))
+    private var aliasesState by mutableStateOf(store.getBoolean("aliases", friendlyState))
+    private var thumbnailsState by mutableStateOf(store.getBoolean("thumbnails", true))
+    private var recentState by mutableStateOf(store.getBoolean("recent_enabled", true))
 
     var allowTrash by mutableStateOf(store.getBoolean("allow_trash", false))
         private set
@@ -101,6 +107,14 @@ internal class UiPrefs(context: Context) {
         allowErase = allowTrash && value
         store.edit().putBoolean("allow_erase", allowErase).apply()
     }
+
+    private var reverseState by mutableStateOf(store.getBoolean("descending", false))
+    var descending: Boolean
+        get() = reverseState
+        set(value) {
+            reverseState = value
+            store.edit().putBoolean("descending", value).apply()
+        }
 
     private var sortState by mutableStateOf(store.getString("sort", "name") ?: "name")
     private var foldersState by mutableStateOf(store.getBoolean("folders_first", true))
@@ -166,6 +180,54 @@ internal class UiPrefs(context: Context) {
         set(value) {
             notesState = value
             store.edit().putBoolean("notes", value).apply()
+        }
+
+    /** 友善模式，只改變呈現方式，不影響資料與防護。 */
+    var friendly: Boolean
+        get() = friendlyState
+        set(value) {
+            if (!store.contains("aliases")) aliasesState = value
+            friendlyState = value
+            store.edit().putBoolean("friendly", value).apply()
+        }
+
+    /** 是否還要顯示首次導覽；關閉導覽時由呼叫端設為 false。 */
+    var onboarding: Boolean
+        get() = onboardingState
+        set(value) {
+            onboardingState = value
+            store.edit().putBoolean("onboarding", value).apply()
+        }
+
+    /** 趣味別名，只影響顯示。 */
+    var simplifiedAliases: Boolean
+        get() = simplifiedState
+        set(value) {
+            simplifiedState = value
+            store.edit().putBoolean("alias_cn", value).apply()
+        }
+
+    var aliases: Boolean
+        get() = aliasesState
+        set(value) {
+            aliasesState = value
+            store.edit().putBoolean("aliases", value).apply()
+        }
+
+    /** 是否載入本機圖片與影片縮圖。 */
+    var thumbnails: Boolean
+        get() = thumbnailsState
+        set(value) {
+            thumbnailsState = value
+            store.edit().putBoolean("thumbnails", value).apply()
+        }
+
+    /** 是否記錄並顯示最近瀏覽。 */
+    var recentEnabled: Boolean
+        get() = recentState
+        set(value) {
+            recentState = value
+            store.edit().putBoolean("recent_enabled", value).apply()
         }
 
     fun showsLight(light: String) =

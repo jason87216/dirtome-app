@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -51,13 +52,18 @@ private val tagSeparators = Regex("[\\s,，、]+")
 internal fun Entry.tagList(): List<String> =
     tags.split(tagSeparators).filter { it.isNotBlank() }.distinct()
 
+@Composable
 internal fun lightLabel(light: String) =
     when (light) {
-        "red" -> "高風險"
-        "yellow" -> "請先確認"
-        "green" -> "風險較低"
-        else -> "尚無安全資訊"
+        "red" -> stringResource(R.string.browse_light_red)
+        "yellow" -> stringResource(R.string.browse_light_yellow)
+        "green" -> stringResource(R.string.browse_light_green)
+        else -> stringResource(R.string.browse_light_unknown)
     }
+
+@Composable
+internal fun Entry.openLabel(): String =
+    stringResource(if (directory) R.string.browse_open_folder else R.string.browse_open_file)
 
 internal fun lightColor(light: String) =
     when (light) {
@@ -168,6 +174,7 @@ internal fun EntryRow(
     onFavorite: () -> Unit,
 ) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val detailsLabel = stringResource(R.string.browse_entry_details, entry.name)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -175,23 +182,25 @@ internal fun EntryRow(
         Box(
             Modifier.size(48.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .clickable(onClickLabel = "查看詳細資料", role = Role.Button, onClick = onDetails)
-                .semantics { contentDescription = "${entry.name} 詳細資料" },
+                .clickable(
+                    onClickLabel = stringResource(R.string.browse_view_details),
+                    role = Role.Button,
+                    onClick = onDetails,
+                )
+                .semantics { contentDescription = detailsLabel },
             contentAlignment = Alignment.Center,
         ) {
-            EntryIcon(entry)
+            PreviewIcon(entry, prefs)
         }
         Column(
             Modifier.weight(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(
-                    onClickLabel = if (entry.directory) "進入資料夾" else "查看詳細資料",
-                    onClick = if (entry.directory) onOpen else onDetails,
-                )
+                .clickable(onClickLabel = entry.openLabel(), onClick = onOpen)
                 .heightIn(min = 52.dp)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.Center,
         ) {
+            AliasLine(entry, prefs)
             Text(
                 entry.name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -212,7 +221,7 @@ internal fun EntryRow(
             }
             if (prefs.notes && entry.note.isNotBlank()) {
                 Text(
-                    "備註 · ${entry.note}",
+                    stringResource(R.string.browse_note_line, entry.note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -230,7 +239,9 @@ internal fun FavoriteButton(favorite: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-            contentDescription = if (favorite) "取消收藏" else "加入收藏",
+            contentDescription =
+                if (favorite) stringResource(R.string.browse_favorite_remove)
+                else stringResource(R.string.browse_favorite_add),
             tint = if (favorite) Color(0xFFE29A0C) else MaterialTheme.colorScheme.outline,
         )
     }

@@ -28,6 +28,7 @@ internal fun sharedAnswer(intent: Intent): String? =
 
 @Composable
 internal fun ImportAnswer(text: String, state: UiState, close: () -> Unit, save: (Entry) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var target by remember(text) { mutableStateOf<Entry?>(null) }
     var query by remember(text) { mutableStateOf("") }
     BackHandler { if (target == null) close() else target = null }
@@ -42,14 +43,17 @@ internal fun ImportAnswer(text: String, state: UiState, close: () -> Unit, save:
         }
     val current = target
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("匯入 AI 回答", style = MaterialTheme.typography.titleLarge)
-        TextButton(onClick = close) { Text("取消匯入") }
+        Text(
+            context.getString(R.string.nav_import_ai_answer),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        TextButton(onClick = close) { Text(context.getString(R.string.nav_cancel_import)) }
         if (current == null) {
-            Text("請選擇要保存回答的項目。只會顯示已瀏覽或已記錄的檔案。")
+            Text(context.getString(R.string.nav_select_a_previously_browsed_or))
             OutlinedTextField(
                 query,
                 { query = it },
-                label = { Text("搜尋名稱或路徑") },
+                label = { Text(context.getString(R.string.nav_search_name_or_path)) },
                 modifier = Modifier.fillMaxWidth(),
             )
             LazyColumn {
@@ -58,16 +62,20 @@ internal fun ImportAnswer(text: String, state: UiState, close: () -> Unit, save:
                         Text(item.name + "\n" + item.id, Modifier.fillMaxWidth())
                     }
                 }
-                if (candidates.isEmpty()) item { Text("沒有符合的項目。可以先瀏覽目標資料夾，再分享或貼上回答。") }
+                if (candidates.isEmpty())
+                    item { Text(context.getString(R.string.nav_no_match_browse_the_folder)) }
             }
         } else {
             Text(current.name, style = MaterialTheme.typography.titleMedium)
             Text(current.id)
-            TextButton({ target = null }) { Text("改選其他項目") }
-            if (current.ai.isNotBlank()) Text("保存後將取代這筆原有的 AI 介紹。")
+            TextButton({ target = null }) {
+                Text(context.getString(R.string.nav_choose_another_item))
+            }
+            if (current.ai.isNotBlank())
+                Text(context.getString(R.string.nav_saving_replaces_the_previous_ai))
             LazyColumn(Modifier.weight(1f)) { item { Text(text) } }
             Button({ save(current) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                Text("確認保存這則回答")
+                Text(context.getString(R.string.nav_save_this_answer))
             }
         }
     }

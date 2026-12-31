@@ -31,7 +31,16 @@ internal class Browser(private val context: Context) {
 
     fun internal(): Entry {
         activeTree = null
-        return Entry(FILE + root, "內部儲存空間", true)
+        return Entry(FILE + root, context.getString(R.string.nav_internal_storage), true)
+    }
+
+    fun downloads(): Entry {
+        activeTree = null
+        return Entry(
+            FILE + File(root, Environment.DIRECTORY_DOWNLOADS).absolutePath,
+            Environment.DIRECTORY_DOWNLOADS,
+            true,
+        )
     }
 
     // Only the platform local storage provider has a known volume + relative path contract.

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 朗讀語音的語言，必須和本檔文字的語言一致。 -->
+    <string name="friendly_speech_locale">zh-TW</string>
+    <!-- 朗讀時把標題和內文接成一段，只用於語音。 -->
+    <string name="friendly_speech_pair">%1$s。%2$s</string>
+
+    <string name="friendly_guide_title">歡迎使用 DirTome</string>
+    <string name="friendly_guide_lead">幫你看懂手機裡的資料夾，也能記下自己的備註。</string>
+    <string name="friendly_guide_find_title">找檔案</string>
+    <string name="friendly_guide_find_text">從首頁選擇分類或儲存空間，就能開始瀏覽手機裡的檔案。</string>
+    <string name="friendly_guide_notes_title">看用途、寫備註</string>
+    <string name="friendly_guide_notes_text">打開資料夾的詳細資料，可以看用途說明，也能加上自己的備註和標籤。</string>
+    <string name="friendly_guide_safety_title">先看提醒再整理</string>
+    <string name="friendly_guide_safety_text">燈號會提醒你哪些項目要小心。不確定的檔案，先不要刪除。</string>
+    <string name="friendly_guide_skip">跳過導覽</string>
+    <string name="friendly_guide_start">開始使用</string>
+    <string name="friendly_guide_screen_reader">你正在使用螢幕報讀，左右滑動就能逐項聽介紹。</string>
+
+    <string name="friendly_mode_title">選擇你習慣的畫面</string>
+    <string name="friendly_mode_text">友善模式或標準模式都可以，之後也能在設定裡更換。</string>
+    <string name="friendly_mode_friendly">友善模式</string>
+    <string name="friendly_mode_friendly_text">用更簡單的步驟和白話名稱帶你找檔案。</string>
+    <string name="friendly_mode_standard">標準模式</string>
+    <string name="friendly_mode_standard_text">直接瀏覽資料夾，保留完整的檢視選項。</string>
+
+    <string name="friendly_speech_unavailable">這支手機目前沒有可離線使用的中文語音，請直接看下方介紹。</string>
+    <string name="friendly_speech_replay">重播介紹</string>
+    <string name="friendly_speech_stop">停止朗讀</string>
+
+    <string name="friendly_setting_mode_detail">用更簡單的步驟和白話名稱找檔案</string>
+    <string name="friendly_setting_aliases">趣味別名</string>
+    <string name="friendly_setting_aliases_detail">只改變顯示名稱，不會改動檔案</string>
+    <string name="friendly_setting_thumbnails">圖片與影片縮圖</string>
+    <string name="friendly_setting_thumbnails_detail">在清單中顯示內容預覽</string>
+    <string name="friendly_setting_recent">最近瀏覽</string>
+    <string name="friendly_setting_recent_detail">記住在 DirTome 開過的項目</string>
+    <string name="friendly_setting_replay_guide">重新觀看使用導覽</string>
+</resources>

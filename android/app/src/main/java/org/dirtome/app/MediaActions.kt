@@ -112,7 +112,8 @@ internal fun MediaActions(
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             result ->
             waiting = false
-            if (result.resultCode == Activity.RESULT_OK) refresh() else feedback = "已取消系統操作。"
+            if (result.resultCode == Activity.RESULT_OK) refresh()
+            else feedback = context.getString(R.string.nav_system_action_canceled)
         }
 
     fun request(op: Mutation, confirmations: Int = 0) {
@@ -174,15 +175,20 @@ internal fun MediaActions(
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                feedback = "無法確認檔案或系統不支援這項操作，已停止。"
+                feedback = context.getString(R.string.nav_stopped_could_not_verify_this)
                 waiting = false
             }
         }
     }
-    TextButton({ request(Mutation.TRASH) }, enabled = !waiting) { Text("移到系統回收筒") }
+    TextButton({ request(Mutation.TRASH) }, enabled = !waiting) {
+        Text(context.getString(R.string.nav_move_to_system_trash))
+    }
     if (prefs.allowErase)
         TextButton({ request(Mutation.ERASE) }, enabled = !waiting) {
-            Text("永久刪除…", color = MaterialTheme.colorScheme.error)
+            Text(
+                context.getString(R.string.nav_delete_permanently),
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     if (feedback.isNotBlank()) Text(feedback)
     action?.let { op ->
@@ -190,24 +196,36 @@ internal fun MediaActions(
         AlertDialog(
             onDismissRequest = { action = null },
             title = {
-                Text(if (!permanent) "移到系統回收筒？" else if (step == 1) "要永久刪除？" else "最後確認，無法復原")
+                Text(
+                    if (!permanent) context.getString(R.string.nav_trash_question)
+                    else if (step == 1) context.getString(R.string.nav_erase_question)
+                    else context.getString(R.string.nav_final_confirmation_this_cannot_be)
+                )
             },
             text = {
                 Text(
                     path +
                         "\n\n" +
                         when (entry.light) {
-                            "white" -> "用途尚未確認。"
-                            "yellow" -> "可能需要手動重建，請確認已備份。"
+                            "white" -> context.getString(R.string.nav_purpose_unknown)
+                            "yellow" ->
+                                context.getString(R.string.nav_manual_recovery_may_be_required)
                             else -> ""
                         } +
-                        if (permanent) "這個操作會略過回收筒。" else "可在系統相簿的保留期限內復原。"
+                        if (permanent) context.getString(R.string.nav_this_bypasses_the_trash)
+                        else context.getString(R.string.nav_restore_in_the_gallery_before)
                 )
             },
-            dismissButton = { TextButton({ action = null }) { Text("取消") } },
+            dismissButton = {
+                TextButton({ action = null }) { Text(context.getString(R.string.nav_cancel)) }
+            },
             confirmButton = {
                 TextButton({ if (permanent && step == 1) step = 2 else request(op, step) }) {
-                    Text(if (!permanent) "交由系統確認" else if (step == 1) "繼續確認" else "確認永久刪除")
+                    Text(
+                        if (!permanent) context.getString(R.string.nav_confirm_with_system)
+                        else if (step == 1) context.getString(R.string.nav_continue)
+                        else context.getString(R.string.nav_erase_confirm)
+                    )
                 }
             },
         )

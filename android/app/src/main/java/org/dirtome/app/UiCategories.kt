@@ -3,10 +3,10 @@ package org.dirtome.app
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,14 +99,22 @@ internal enum class Category(
         setOf("apk", "apks", "apkm", "xapk"),
     );
 
-    fun matches(entry: Entry): Boolean =
-        if (this == Downloads) {
-            // 位於 Download 資料夾底下的項目，不含該資料夾本身。
-            entry.pathText().split('/').dropLast(1).any { it.equals("Download", ignoreCase = true) }
-        } else {
-            !entry.directory && entry.extension() in extensions
-        }
+    fun matches(entry: Entry): Boolean = !entry.directory && entry.extension() in extensions
 }
+
+/** 依介面語言顯示的分類名稱；label 保留給非 Compose 的呼叫端。 */
+@Composable
+internal fun Category.localizedLabel(): String =
+    stringResource(
+        when (this) {
+            Category.Pictures -> R.string.browse_category_pictures
+            Category.Videos -> R.string.browse_category_videos
+            Category.Audio -> R.string.browse_category_audio
+            Category.Documents -> R.string.browse_category_documents
+            Category.Downloads -> R.string.browse_category_downloads
+            Category.Installers -> R.string.browse_category_installers
+        }
+    )
 
 /** 識別碼裡代表路徑的部分，去掉前綴與手機儲存空間根目錄。 */
 internal fun Entry.pathText(): String =
@@ -120,9 +128,17 @@ private fun Entry.extension(): String =
     if (directory) "" else name.substringAfterLast('.', "").lowercase(Locale.ROOT)
 
 /** 目前資料夾、瀏覽過與已保存的項目，依識別碼去重；個人資料以已保存的內容為準。 */
+internal fun knownSources(state: UiState): Map<String, String> {
+    val labels = state.apps.toMutableMap()
+    for (entry in state.items + state.indexed + state.saved) {
+        if (entry.id !in labels) sourceFolder(entry.pathText())?.let { labels[entry.id] = it }
+    }
+    return labels
+}
+
 internal fun knownEntries(state: UiState): List<Entry> {
     val stored = state.saved.associateBy { it.id }
-    return (state.items + state.indexed + state.saved)
+    return (state.items + state.catalog + state.indexed + state.saved)
         .distinctBy { it.id }
         .map { entry ->
             val mine = stored[entry.id]?.takeIf { it.directory == entry.directory }
@@ -135,7 +151,12 @@ internal fun knownEntries(state: UiState): List<Entry> {
         }
 }
 
-internal fun sortEntries(entries: List<Entry>, sort: String, foldersFirst: Boolean): List<Entry> {
+internal fun sortEntries(
+    entries: List<Entry>,
+    sort: String,
+    foldersFirst: Boolean,
+    descending: Boolean = false,
+): List<Entry> {
     val byName = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
     val chosen: Comparator<Entry> =
         when (sort) {
@@ -143,27 +164,47 @@ internal fun sortEntries(entries: List<Entry>, sort: String, foldersFirst: Boole
             "noted" -> compareByDescending<Entry> { it.note.isNotBlank() }.then(byName)
             else -> byName
         }
+    val direction = if (descending) chosen.reversed() else chosen
     val order =
-        if (foldersFirst) compareByDescending<Entry> { it.directory }.then(chosen) else chosen
+        if (foldersFirst) compareByDescending<Entry> { it.directory }.then(direction) else direction
     return entries.sortedWith(order)
 }
 
 /** 排序與顯示方式，所有列表共用同一組設定。 */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun ViewOptions(prefs: UiPrefs) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilterChip(prefs.sort == "name", { prefs.sort = "name" }, { Text("名稱") })
-        FilterChip(prefs.sort == "extension", { prefs.sort = "extension" }, { Text("副檔名") })
-        FilterChip(prefs.sort == "noted", { prefs.sort = "noted" }, { Text("有備註優先") })
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            prefs.sort == "name",
+            { prefs.sort = "name" },
+            { Text(stringResource(R.string.browse_sort_name)) },
+        )
+        FilterChip(
+            prefs.sort == "extension",
+            { prefs.sort = "extension" },
+            { Text(stringResource(R.string.browse_sort_extension)) },
+        )
+        FilterChip(
+            prefs.sort == "noted",
+            { prefs.sort = "noted" },
+            { Text(stringResource(R.string.browse_sort_noted)) },
+        )
         FilterChip(
             prefs.foldersFirst,
             { prefs.foldersFirst = !prefs.foldersFirst },
-            { Text("資料夾優先") },
+            { Text(stringResource(R.string.browse_folders_first)) },
         )
-        FilterChip(prefs.grid, { prefs.grid = !prefs.grid }, { Text("網格顯示") })
+        FilterChip(
+            prefs.descending,
+            { prefs.descending = !prefs.descending },
+            { Text(stringResource(R.string.list_reverse)) },
+        )
+        FilterChip(
+            prefs.grid,
+            { prefs.grid = !prefs.grid },
+            { Text(stringResource(R.string.browse_grid_view)) },
+        )
     }
 }
 
@@ -186,8 +227,7 @@ internal fun LazyListScope.entryList(entries: List<Entry>, prefs: UiPrefs, actio
     }
 }
 
-private fun openOrDetails(entry: Entry, actions: EntryActions) =
-    if (entry.directory) actions.open(entry) else actions.details(entry)
+private fun openOrDetails(entry: Entry, actions: EntryActions) = actions.open(entry)
 
 @Composable
 private fun CompactRow(entry: Entry, prefs: UiPrefs, actions: EntryActions) {
@@ -197,21 +237,25 @@ private fun CompactRow(entry: Entry, prefs: UiPrefs, actions: EntryActions) {
     ) {
         Box(
             Modifier.clip(RoundedCornerShape(14.dp))
-                .clickable(onClickLabel = "查看詳細資料", role = Role.Button) { actions.details(entry) }
+                .clickable(
+                    onClickLabel = stringResource(R.string.browse_view_details),
+                    role = Role.Button,
+                ) {
+                    actions.details(entry)
+                }
                 .padding(3.dp)
         ) {
-            EntryIcon(entry)
+            PreviewIcon(entry, prefs)
         }
         Column(
             Modifier.weight(1f)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(onClickLabel = if (entry.directory) "進入資料夾" else "查看詳細資料") {
-                    openOrDetails(entry, actions)
-                }
+                .clickable(onClickLabel = entry.openLabel()) { openOrDetails(entry, actions) }
                 .heightIn(min = 48.dp)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.Center,
         ) {
+            AliasLine(entry, prefs)
             Text(
                 entry.name,
                 fontWeight = FontWeight.Medium,
@@ -222,7 +266,8 @@ private fun CompactRow(entry: Entry, prefs: UiPrefs, actions: EntryActions) {
             val intro = if (useAi) "AI · ${entry.ai}" else entry.description
             val line =
                 when {
-                    prefs.notes && entry.note.isNotBlank() -> "備註 · ${entry.note}"
+                    prefs.notes && entry.note.isNotBlank() ->
+                        stringResource(R.string.browse_note_line, entry.note)
                     prefs.intro -> intro
                     else -> ""
                 }
@@ -253,7 +298,7 @@ private fun GridCell(entry: Entry, prefs: UiPrefs, actions: EntryActions, modifi
             IconButton(onClick = { actions.details(entry) }) {
                 Icon(
                     Icons.Rounded.Info,
-                    "${entry.name} 詳細資料",
+                    stringResource(R.string.browse_entry_details, entry.name),
                     tint = MaterialTheme.colorScheme.outline,
                 )
             }
@@ -261,13 +306,12 @@ private fun GridCell(entry: Entry, prefs: UiPrefs, actions: EntryActions, modifi
         }
         Column(
             Modifier.fillMaxWidth()
-                .clickable(onClickLabel = if (entry.directory) "進入資料夾" else "查看詳細資料") {
-                    openOrDetails(entry, actions)
-                }
+                .clickable(onClickLabel = entry.openLabel()) { openOrDetails(entry, actions) }
                 .padding(start = 6.dp, end = 6.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            EntryIcon(entry)
+            PreviewIcon(entry, prefs)
+            AliasLine(entry, prefs)
             Text(
                 entry.name,
                 Modifier.padding(top = 6.dp),
@@ -285,7 +329,7 @@ private fun GridCell(entry: Entry, prefs: UiPrefs, actions: EntryActions, modifi
                 if (prefs.showsLight(entry.light)) LightDot(entry.light)
                 if (prefs.notes && entry.note.isNotBlank()) {
                     Text(
-                        "有備註",
+                        stringResource(R.string.browse_has_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -295,11 +339,14 @@ private fun GridCell(entry: Entry, prefs: UiPrefs, actions: EntryActions, modifi
     }
 }
 
-/** 三欄的分類按鈕。 */
 @Composable
-internal fun CategoryGrid(onSelect: (Category) -> Unit) {
+internal fun CategoryGrid(friendly: Boolean, onSelect: (Category) -> Unit) {
+    val wide =
+        friendly ||
+            androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f ||
+            androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "en"
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Category.entries.chunked(3).forEach { row ->
+        Category.entries.chunked(if (wide) 2 else 3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 row.forEach { category ->
                     Row(
@@ -312,9 +359,12 @@ internal fun CategoryGrid(onSelect: (Category) -> Unit) {
                     ) {
                         IconBadge(category.icon, category.color, 39.dp)
                         Text(
-                            category.label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
+                            category.localizedLabel(),
+                            modifier = Modifier.weight(1f),
+                            style =
+                                if (friendly) MaterialTheme.typography.titleMedium
+                                else MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

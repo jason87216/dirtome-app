@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friendly_speech_locale">en-US</string>
+    <string name="friendly_speech_pair">%1$s. %2$s</string>
+
+    <string name="friendly_guide_title">Welcome to DirTome</string>
+    <string name="friendly_guide_lead">Understand the folders on your phone and keep your own notes about them.</string>
+    <string name="friendly_guide_find_title">Find files</string>
+    <string name="friendly_guide_find_text">Pick a category or storage location on the home screen to start browsing the files on your phone.</string>
+    <string name="friendly_guide_notes_title">See what it\'s for, add notes</string>
+    <string name="friendly_guide_notes_text">Open a folder\'s details to see what it\'s for and add your own notes and tags.</string>
+    <string name="friendly_guide_safety_title">Check the warnings before you tidy up</string>
+    <string name="friendly_guide_safety_text">Colored lights show which items need care. If you\'re not sure about a file, don\'t delete it yet.</string>
+    <string name="friendly_guide_skip">Skip tour</string>
+    <string name="friendly_guide_start">Get started</string>
+    <string name="friendly_guide_screen_reader">You\'re using a screen reader. Swipe left or right to hear each part of the tour.</string>
+
+    <string name="friendly_mode_title">Choose the view that suits you</string>
+    <string name="friendly_mode_text">Pick Easy mode or Standard mode. You can change it later in Settings.</string>
+    <string name="friendly_mode_friendly">Easy mode</string>
+    <string name="friendly_mode_friendly_text">Find files with simpler steps and plain names.</string>
+    <string name="friendly_mode_standard">Standard mode</string>
+    <string name="friendly_mode_standard_text">Browse folders directly, with all view options.</string>
+
+    <string name="friendly_speech_unavailable">This phone doesn\'t have an English voice that works offline. Please read the introduction below.</string>
+    <string name="friendly_speech_replay">Play again</string>
+    <string name="friendly_speech_stop">Stop reading</string>
+
+    <string name="friendly_setting_mode_detail">Find files with simpler steps and plain names</string>
+    <string name="friendly_setting_aliases">Fun names</string>
+    <string name="friendly_setting_aliases_detail">Only changes the name shown, never your files</string>
+    <string name="friendly_setting_thumbnails">Photo and video thumbnails</string>
+    <string name="friendly_setting_thumbnails_detail">Show previews in lists</string>
+    <string name="friendly_setting_recent">Recently viewed</string>
+    <string name="friendly_setting_recent_detail">Remember items you\'ve opened in DirTome</string>
+    <string name="friendly_setting_replay_guide">Watch the tour again</string>
+</resources>

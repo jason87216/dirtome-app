@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_back">返回</string>
+    <string name="batch_title_export">导出与粘贴回复</string>
+    <string name="batch_title_review">核对粘贴的回答</string>
+    <string name="batch_title_select">批量整理</string>
+    <string name="batch_title_preview">确认要发送的内容</string>
+    <string name="batch_title_results">询问结果</string>
+
+    <string name="batch_save_failed">没有写入，请重试</string>
+    <plurals name="batch_stale">
+        <item quantity="other">有 %1$d 个项目刚才有变动，这次都还没有保存。请核对后再点一次保存。</item>
+    </plurals>
+    <string name="batch_no_match">找不到这次导出的编号。请确认粘贴的是这一次的回复，而且每行都是“编号: 用途”。</string>
+    <string name="batch_answer_missing">没有找到可用的回答，或编号重复，不会保存。</string>
+    <string name="batch_answer_too_long">回答太长，没有采用。</string>
+
+    <string name="batch_export_button">导出并复制（%1$d）・无需设置 AI</string>
+    <string name="batch_export_notice">只列出名称与提问，不含路径、备注、标签或文件内容。请先检查并移除私人信息，每行开头的编号请保留。</string>
+    <string name="batch_copied">已复制，可粘贴到其他 App</string>
+    <string name="batch_copy_failed">无法复制，请减少项目或分段选取文字</string>
+    <string name="batch_copy_all">复制全部文字</string>
+    <string name="batch_paste_title">粘贴 AI 的回复</string>
+    <string name="batch_paste_hint">请保留这个页面，拿到回复后再切回来粘贴。离开这页后，这次的编号就会失效。</string>
+    <string name="batch_paste_field">在这里粘贴回复</string>
+    <string name="batch_check_answers">核对回答</string>
+
+    <string name="batch_matched">对应到 %1$d / %2$d 个项目。</string>
+    <plurals name="batch_unused_lines">
+        <item quantity="other">另有 %1$d 行文字没有采用。如果回答被拆成多行，请返回合并成一行。</item>
+    </plurals>
+    <string name="batch_keep_hint">勾选想保存的回答。保存会取代该项目先前的 AI 回答，不影响你的备注。</string>
+    <string name="batch_current_answer">目前的 AI 回答</string>
+    <string name="batch_no_answer">（还没有）</string>
+    <string name="batch_pasted_answer">粘贴的回答</string>
+    <string name="batch_saved">已保存</string>
+    <string name="batch_same_answer">和目前的回答相同</string>
+    <string name="batch_keep_pasted">保存粘贴的回答</string>
+    <string name="batch_keep_answer">保存这条回答</string>
+    <plurals name="batch_save_selected">
+        <item quantity="other">保存所选的 %1$d 条回答</item>
+    </plurals>
+
+    <string name="batch_selected">已选 %1$d / %2$d 个项目</string>
+    <string name="batch_select_all">全选</string>
+    <string name="batch_select_none">全不选</string>
+    <string name="batch_add_title">加标签或备注</string>
+    <string name="batch_tags_field">要加上的标签</string>
+    <string name="batch_tags_hint">用空格或逗号分开，原有标签会保留。</string>
+    <string name="batch_note_field">要追加的备注</string>
+    <string name="batch_note_hint">接在原有备注后面，不会覆盖。</string>
+    <plurals name="batch_apply_to">
+        <item quantity="other">应用到 %1$d 个项目</item>
+    </plurals>
+    <plurals name="batch_apply_confirm_title">
+        <item quantity="other">应用到 %1$d 个项目？</item>
+    </plurals>
+    <string name="batch_apply_tags">加上标签：%1$s</string>
+    <string name="batch_tag_separator">、</string>
+    <string name="batch_apply_note">追加备注：%1$s</string>
+    <plurals name="batch_applied">
+        <item quantity="other">已应用到 %1$d 个项目。</item>
+    </plurals>
+    <string name="batch_apply">应用</string>
+    <string name="batch_cancel">取消</string>
+
+    <string name="batch_ask_title">询问 AI 用途</string>
+    <string name="batch_ai_setup">设置 AI 服务</string>
+    <plurals name="batch_preview_questions">
+        <item quantity="other">预览 %1$d 个问题</item>
+    </plurals>
+    <string name="batch_preview_notice">发送的内容只有下面这些文字，不含你的备注、标签和文件内容。名称中的个人信息会尽量遮住，但无法保证完全，请先看过。</string>
+    <string name="batch_destination">会发送到：%1$s\n%2$s\n模型 %3$s</string>
+    <plurals name="batch_send_summary">
+        <item quantity="other">这次会发送 %1$d 个问题，共约 %2$d 个字。</item>
+    </plurals>
+    <string name="batch_large_warning">数量较多，会花比较久，也可能增加 AI 服务的费用。可以返回减少项目。</string>
+    <plurals name="batch_send">
+        <item quantity="other">确认发送 %1$d 个问题</item>
+    </plurals>
+    <string name="batch_edit">返回修改</string>
+    <plurals name="batch_large_title">
+        <item quantity="other">真的要发送 %1$d 个问题？</item>
+    </plurals>
+    <string name="batch_large_text">每个项目都会向 AI 服务询问一次，可能需要较长时间并产生费用。途中可以停止，但已发送的无法收回。</string>
+    <string name="batch_send_all">全部发送</string>
+
+    <string name="batch_asking">询问中：已完成 %1$d / %2$d</string>
+    <string name="batch_stopped">已停止：完成 %1$d / %2$d</string>
+    <string name="batch_finished">询问结束：%1$d / %2$d</string>
+    <string name="batch_stop">停止询问</string>
+    <string name="batch_waiting">等待中…</string>
+    <string name="batch_not_asked">没有询问完成</string>
+
+    <string name="batch_leave_export_title">离开导出与粘贴？</string>
+    <string name="batch_leave_results_title">离开询问结果？</string>
+    <string name="batch_leave_export_text">这次的编号会失效，之后拿到的回复无法再对应，需要重新导出。</string>
+    <string name="batch_leave_results_text">尚未完成的询问会停止，没有保存的回答不会留下。</string>
+    <string name="batch_leave">离开</string>
+    <string name="batch_stay">继续查看</string>
+</resources>

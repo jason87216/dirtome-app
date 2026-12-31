@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_back">返回</string>
+    <string name="batch_title_export">匯出與貼回</string>
+    <string name="batch_title_review">核對貼回的回答</string>
+    <string name="batch_title_select">批次整理</string>
+    <string name="batch_title_preview">確認要送出的內容</string>
+    <string name="batch_title_results">詢問結果</string>
+
+    <string name="batch_save_failed">沒有寫入，請重新嘗試</string>
+    <plurals name="batch_stale">
+        <item quantity="other">有 %1$d 個項目剛才有變動，這次都還沒有保存。請核對後再按一次保存。</item>
+    </plurals>
+    <string name="batch_no_match">找不到這次匯出的編號。請確認貼上的是這一次的回覆，而且每行都是「編號: 用途」。</string>
+    <string name="batch_answer_missing">沒有找到可用的回答，或編號重複，不會保存。</string>
+    <string name="batch_answer_too_long">回答太長，沒有採用。</string>
+
+    <string name="batch_export_button">匯出並複製（%1$d）・免設定 AI</string>
+    <string name="batch_export_notice">只列出名稱與提問，不含路徑、備註、標籤或檔案內容。請先檢查並移除私人資訊，每行開頭的編號請保留。</string>
+    <string name="batch_copied">已複製，可貼到其他 App</string>
+    <string name="batch_copy_failed">無法複製，請減少項目或分段選取文字</string>
+    <string name="batch_copy_all">複製全部文字</string>
+    <string name="batch_paste_title">貼回 AI 的回覆</string>
+    <string name="batch_paste_hint">請把這個畫面留著，拿到回覆後再切回來貼上。離開這頁後，這次的編號就會失效。</string>
+    <string name="batch_paste_field">在這裡貼上回覆</string>
+    <string name="batch_check_answers">核對回答</string>
+
+    <string name="batch_matched">對應到 %1$d / %2$d 個項目。</string>
+    <plurals name="batch_unused_lines">
+        <item quantity="other">另有 %1$d 行文字沒有採用。如果回答被拆成多行，請返回合併成一行。</item>
+    </plurals>
+    <string name="batch_keep_hint">勾選想保存的回答。保存會取代該項目先前的 AI 回答，不影響你的備註。</string>
+    <string name="batch_current_answer">目前的 AI 回答</string>
+    <string name="batch_no_answer">（還沒有）</string>
+    <string name="batch_pasted_answer">貼回的回答</string>
+    <string name="batch_saved">已保存</string>
+    <string name="batch_same_answer">和目前的回答相同</string>
+    <string name="batch_keep_pasted">保存貼回的回答</string>
+    <string name="batch_keep_answer">保存這則回答</string>
+    <plurals name="batch_save_selected">
+        <item quantity="other">保存所選的 %1$d 則回答</item>
+    </plurals>
+
+    <string name="batch_selected">已選 %1$d / %2$d 個項目</string>
+    <string name="batch_select_all">全選</string>
+    <string name="batch_select_none">全不選</string>
+    <string name="batch_add_title">加標籤或備註</string>
+    <string name="batch_tags_field">要加上的標籤</string>
+    <string name="batch_tags_hint">用空格或逗號分開，原有標籤會保留。</string>
+    <string name="batch_note_field">要追加的備註</string>
+    <string name="batch_note_hint">接在原有備註後面，不會蓋掉。</string>
+    <plurals name="batch_apply_to">
+        <item quantity="other">套用到 %1$d 個項目</item>
+    </plurals>
+    <plurals name="batch_apply_confirm_title">
+        <item quantity="other">套用到 %1$d 個項目？</item>
+    </plurals>
+    <string name="batch_apply_tags">加上標籤：%1$s</string>
+    <string name="batch_tag_separator">、</string>
+    <string name="batch_apply_note">追加備註：%1$s</string>
+    <plurals name="batch_applied">
+        <item quantity="other">已套用到 %1$d 個項目。</item>
+    </plurals>
+    <string name="batch_apply">套用</string>
+    <string name="batch_cancel">取消</string>
+
+    <string name="batch_ask_title">詢問 AI 用途</string>
+    <string name="batch_ai_setup">設定 AI 服務</string>
+    <plurals name="batch_preview_questions">
+        <item quantity="other">預覽 %1$d 個問題</item>
+    </plurals>
+    <string name="batch_preview_notice">送出的內容只有下面這些文字，不含你的備註、標籤和檔案內容。名稱中的個人資料會盡量遮住，但無法保證完全，請先看過。</string>
+    <string name="batch_destination">會送到：%1$s\n%2$s\n模型 %3$s</string>
+    <plurals name="batch_send_summary">
+        <item quantity="other">這次會送出 %1$d 個問題，共約 %2$d 個字。</item>
+    </plurals>
+    <string name="batch_large_warning">數量較多，會花比較久，也可能增加 AI 服務的費用。可以返回減少項目。</string>
+    <plurals name="batch_send">
+        <item quantity="other">確認送出 %1$d 個問題</item>
+    </plurals>
+    <string name="batch_edit">返回修改</string>
+    <plurals name="batch_large_title">
+        <item quantity="other">真的要送出 %1$d 個問題？</item>
+    </plurals>
+    <string name="batch_large_text">每個項目都會向 AI 服務詢問一次，可能需要較長時間並產生費用。途中可以停止，但已送出的無法收回。</string>
+    <string name="batch_send_all">全部送出</string>
+
+    <string name="batch_asking">詢問中：已完成 %1$d / %2$d</string>
+    <string name="batch_stopped">已停止：完成 %1$d / %2$d</string>
+    <string name="batch_finished">詢問結束：%1$d / %2$d</string>
+    <string name="batch_stop">停止詢問</string>
+    <string name="batch_waiting">等待中…</string>
+    <string name="batch_not_asked">沒有詢問完成</string>
+
+    <string name="batch_leave_export_title">離開匯出與貼回？</string>
+    <string name="batch_leave_results_title">離開詢問結果？</string>
+    <string name="batch_leave_export_text">這次的編號會失效，之後拿到的回覆無法再對應，需要重新匯出。</string>
+    <string name="batch_leave_results_text">尚未完成的詢問會停止，沒有保存的回答不會留下。</string>
+    <string name="batch_leave">離開</string>
+    <string name="batch_stay">繼續查看</string>
+</resources>

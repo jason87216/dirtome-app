@@ -11,8 +11,18 @@ android {
         applicationId 'org.dirtome.app'
         minSdk 30
         targetSdk 36
-        versionCode 5
-        versionName '0.0.5-dev'
+        versionCode 6
+        versionName '0.0.6-dev'
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Keep the shared dev test signing key until an official release keystore is introduced,
+            // so existing dev installs can be updated in place.
+            signingConfig signingConfigs.debug
+        }
     }
     testOptions.unitTests.includeAndroidResources = true
     buildFeatures { compose true }
@@ -38,6 +48,8 @@ def bundle = tasks.register('bundleRules', Sync) {
     inputs.file(rulePack)
     // aapt strips .gz suffixes and inflates assets. Keep the original compressed bytes.
     from(rulePack) { rename { 'android-rules.pack' } }
+    from(file('../../../dirtome/dist/aliases.zh-TW.v1.json.gz')) { rename { 'aliases.pack' } }
+    from(file('../../../dirtome/dist/aliases.zh-CN.v1.json.gz')) { rename { 'aliases-cn.pack' } }
     into offlineDir
 }
 android.sourceSets.main.assets.srcDir(offlineDir)

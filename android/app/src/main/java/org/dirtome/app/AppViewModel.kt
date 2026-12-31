@@ -17,10 +17,17 @@ data class UiState(
     val indexed: List<Entry> = emptyList(),
     val busy: Boolean = false,
     val error: String? = null,
+    val trail: List<Entry> = emptyList(),
+    val recent: List<Entry> = emptyList(),
+    val catalog: List<Entry> = emptyList(),
+    val apps: Map<String, String> = emptyMap(),
+    val loadingCatalog: Boolean = false,
+    val catalogError: Boolean = false,
     val atRoot: Boolean = true,
 )
 
-internal fun UiState.failedRead(): UiState = copy(title = "", items = emptyList(), atRoot = true)
+internal fun UiState.failedRead(): UiState =
+    copy(trail = emptyList(), title = "", items = emptyList(), atRoot = true)
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val mutable = MutableStateFlow(UiState())
@@ -30,17 +37,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val serial = Mutex()
     private var stack = emptyList<Entry>()
 
+    private val history = Recent(app)
+    var trackRecent = false
+    private var scan: Job? = null
+
+    fun refreshCatalog(allowed: Boolean) {
+        scan?.cancel()
+        mutable.update {
+            it.copy(
+                catalog = emptyList(),
+                apps = emptyMap(),
+                loadingCatalog = allowed,
+                catalogError = false,
+            )
+        }
+        if (!allowed) return
+        scan =
+            viewModelScope.launch {
+                try {
+                    val index = queryCatalog(getApplication())
+                    mutable.update {
+                        it.copy(catalog = index.entries, apps = index.apps, loadingCatalog = false)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    mutable.update { it.copy(loadingCatalog = false, catalogError = true) }
+                }
+            }
+    }
+
+    fun opened(entry: Entry) {
+        if (!trackRecent) return
+        history.record(entry)
+        mutable.update { it.copy(recent = merge(history.read(), it.saved)) }
+    }
+
+    fun jump(index: Int) =
+        runIo(browsing = true) { if (index in stack.indices) show(stack.take(index + 1)) }
+
     init {
         runIo {
             refreshSaved()
             val indexed = db.library().history().map(files::describe)
-            mutable.update { it.copy(indexed = merge(indexed, it.saved)) }
+            mutable.update {
+                it.copy(
+                    indexed = merge(indexed, it.saved),
+                    recent = merge(history.read(), it.saved),
+                )
+            }
         }
     }
 
     fun clearIndex() = runIo {
         db.library().clearHistory()
-        mutable.update { it.copy(indexed = emptyList()) }
+        history.clear()
+        mutable.update { it.copy(indexed = emptyList(), recent = emptyList()) }
     }
 
     private fun runIo(
@@ -59,11 +111,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (_: SecurityException) {
                     if (browsing) resetFolder()
                     complete(false)
-                    mutable.update { it.copy(error = "請重新授權這個位置") }
+                    mutable.update {
+                        it.copy(
+                            error =
+                                getApplication<Application>()
+                                    .getString(R.string.nav_grant_access_to_this_location)
+                        )
+                    }
                 } catch (_: Exception) {
                     if (browsing) resetFolder()
                     complete(false)
-                    mutable.update { it.copy(error = "操作未完成，請檢查儲存空間或重新選取資料夾") }
+                    mutable.update {
+                        it.copy(
+                            error =
+                                getApplication<Application>()
+                                    .getString(R.string.nav_operation_failed_check_storage_or)
+                        )
+                    }
                 } finally {
                     mutable.update { it.copy(busy = false) }
                 }
@@ -76,6 +140,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mutable.update {
             it.copy(
                 saved = saved,
+                recent = merge(it.recent, saved),
                 items = merge(it.items, saved),
                 indexed = merge(it.indexed, saved),
             )
@@ -111,6 +176,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             refreshSaved()
         }
 
+    fun restore(rows: List<Entry>, complete: (Boolean) -> Unit) =
+        runIo(complete = complete) {
+            db.runInTransaction {
+                val dao = db.library()
+                for (entry in rows) {
+                    check(dao.storedType(entry.id) == null)
+                    dao.update(Entry(entry.id, entry.name, entry.directory), entry)
+                }
+            }
+            refreshSaved()
+        }
+
     fun rebind(before: Entry, target: Entry, complete: (Boolean) -> Unit) =
         runIo(complete = complete) {
             require(
@@ -142,9 +219,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 state.value.indexed
             }
         stack = next
+        opened(target)
         mutable.update {
             it.copy(
                 title = target.name,
+                trail = next,
                 items = merge(rows, it.saved),
                 indexed = merge(indexed, it.saved),
                 atRoot = next.size == 1,
@@ -154,7 +233,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openTree(uri: Uri) = runIo(browsing = true) { show(listOf(files.tree(uri))) }
 
-    fun openInternal() = runIo(browsing = true) { show(listOf(files.internal())) }
+    fun openInternal(downloads: Boolean = false) =
+        runIo(browsing = true) {
+            show(listOf(if (downloads) files.downloads() else files.internal()))
+        }
 
     fun enter(entry: Entry) =
         runIo(browsing = true) {

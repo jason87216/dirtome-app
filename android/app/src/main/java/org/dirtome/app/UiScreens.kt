@@ -70,6 +70,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,19 +116,35 @@ internal fun HomeScreen(
     folders: List<Pair<Uri, String>>,
     canContinue: Boolean,
     onGo: (Screen) -> Unit,
+    onAssistant: () -> Unit,
+    hasService: Boolean,
     onInternal: () -> Unit,
+    onDownloads: () -> Unit,
+    allFiles: Boolean,
     onPickFolder: () -> Unit,
     onFolder: (Uri) -> Unit,
 ) {
     val selected = Category.entries.firstOrNull { it.name == prefs.homeCategory }
     val homeScroll = rememberLazyListState()
     if (selected != null) {
-        CategoryList(selected, state, prefs, actions) { prefs.homeCategory = null }
+        CategoryList(selected, state, prefs, actions, allFiles, onInternal) {
+            prefs.homeCategory = null
+        }
         return
     }
     val favorites = state.saved.filter { it.favorite }.distinctBy { it.id }
     val noted = state.saved.filter { it.note.isNotBlank() }.distinctBy { it.id }
     LazyColumn(Modifier.fillMaxSize(), state = homeScroll, contentPadding = pagePadding) {
+        if (prefs.friendly && hasService)
+            item {
+                Button(onAssistant, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                    Icon(Icons.Rounded.AutoAwesome, null)
+                    Text(
+                        "  " + stringResource(R.string.assistant_title),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
         item {
             Row(
                 Modifier.fillMaxWidth()
@@ -140,34 +158,103 @@ internal fun HomeScreen(
             ) {
                 val color = MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(Icons.Rounded.Search, null, tint = color)
-                Text("搜尋檔案、備註或標籤", color = color)
+                Text(stringResource(R.string.browse_search_home), color = color)
             }
         }
-        item { StorageCard(onInternal) }
+        if (!prefs.friendly) item { StorageCard(onInternal) }
         item {
-            SectionHeading("常用分類")
-            CategoryGrid { prefs.homeCategory = it.name }
-            ListCaption("只整理在 DirTome 瀏覽過或保存過的項目")
+            PlaceRow(
+                stringResource(R.string.browse_find_received),
+                Icons.Rounded.Search,
+                prefs.friendly,
+                onAssistant,
+            )
+            if (prefs.recentEnabled)
+                PlaceRow(
+                    stringResource(R.string.browse_recent_places),
+                    Icons.Rounded.FolderOpen,
+                    prefs.friendly,
+                ) {
+                    onGo(Screen.Recent)
+                }
+            if (prefs.friendly) {
+                PlaceRow(
+                    stringResource(R.string.browse_downloaded_items),
+                    Icons.Rounded.Folder,
+                    onDownloads,
+                )
+                PlaceRow(
+                    stringResource(R.string.browse_browse_phone),
+                    Icons.Rounded.FolderOpen,
+                    onInternal,
+                )
+            }
+        }
+        if (!allFiles) {
+            item {
+                ListCaption(stringResource(R.string.browse_permission_hint))
+                PlaceRow(
+                    stringResource(R.string.browse_set_file_access),
+                    Icons.Rounded.FolderOpen,
+                    onInternal,
+                )
+            }
+        }
+        item {
+            SectionHeading(stringResource(R.string.browse_categories))
+            CategoryGrid(prefs.friendly) {
+                if (it == Category.Downloads) onDownloads() else prefs.homeCategory = it.name
+            }
+            ListCaption(stringResource(R.string.browse_categories_hint))
         }
         if (favorites.isNotEmpty()) {
-            item { SectionHeading("我的收藏", "查看全部") { onGo(Screen.Favorites) } }
+            item {
+                SectionHeading(
+                    stringResource(R.string.browse_my_favorites),
+                    stringResource(R.string.browse_view_all),
+                ) {
+                    onGo(Screen.Favorites)
+                }
+            }
             items(favorites.take(3), key = { "fav:${it.id}" }) { ActionRow(it, prefs, actions) }
         }
         if (noted.isNotEmpty()) {
-            item { SectionHeading("我的備註", "查看全部") { onGo(Screen.Notes) } }
+            item {
+                SectionHeading(
+                    stringResource(R.string.browse_my_notes),
+                    stringResource(R.string.browse_view_all),
+                ) {
+                    onGo(Screen.Notes)
+                }
+            }
             items(noted.take(3), key = { "note:${it.id}" }) { ActionRow(it, prefs, actions) }
         }
         if (canContinue) {
             item {
-                SectionHeading("繼續瀏覽")
-                PlaceRow(state.title.ifBlank { "上次的資料夾" }, Icons.Rounded.FolderOpen) {
+                SectionHeading(stringResource(R.string.browse_continue_browsing))
+                PlaceRow(
+                    state.title.ifBlank { stringResource(R.string.browse_last_folder) },
+                    Icons.Rounded.FolderOpen,
+                ) {
                     onGo(Screen.Browse)
                 }
             }
         }
-        item { SectionHeading("我選擇的資料夾", "新增", onPickFolder) }
+        item {
+            SectionHeading(
+                stringResource(R.string.browse_chosen_folders),
+                stringResource(R.string.browse_add),
+                onPickFolder,
+            )
+        }
         if (folders.isEmpty()) {
-            item { PlaceRow("選擇一個資料夾開始", Icons.Rounded.CreateNewFolder, onPickFolder) }
+            item {
+                PlaceRow(
+                    stringResource(R.string.browse_choose_first_folder),
+                    Icons.Rounded.CreateNewFolder,
+                    onPickFolder,
+                )
+            }
         }
         items(folders, key = { "folder:${it.first}" }) { (uri, name) ->
             PlaceRow(name, Icons.Rounded.Folder) { onFolder(uri) }
@@ -181,6 +268,8 @@ private fun CategoryList(
     state: UiState,
     prefs: UiPrefs,
     actions: EntryActions,
+    allFiles: Boolean,
+    onInternal: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -188,30 +277,53 @@ private fun CategoryList(
         remember(
             state.items,
             state.indexed,
+            state.catalog,
             state.saved,
             category,
             prefs.sort,
             prefs.foldersFirst,
+            prefs.descending,
         ) {
             sortEntries(
                 knownEntries(state).filter(category::matches),
                 prefs.sort,
                 prefs.foldersFirst,
+                prefs.descending,
             )
         }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回首頁") }
-                Text(category.label, style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        stringResource(R.string.browse_back_home),
+                    )
+                }
+                Text(category.localizedLabel(), style = MaterialTheme.typography.titleLarge)
             }
-            ListCaption("只列出在 DirTome 瀏覽過或保存過的項目，不會另外讀取手機裡的檔案。")
+            if (!allFiles) {
+                ListCaption(stringResource(R.string.browse_known_only))
+                TextButton(onInternal) { Text(stringResource(R.string.browse_set_permission)) }
+            } else if (state.loadingCatalog) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if (state.catalogError) ListCaption(stringResource(R.string.browse_index_error))
+            else ListCaption(stringResource(R.string.browse_index_scope))
             ViewOptions(prefs)
         }
-        if (entries.isEmpty()) {
-            item { EmptyHint(category.icon, "還沒有這類項目", "先瀏覽放著這些檔案的資料夾，就會出現在這裡。") }
+        if (entries.isEmpty() && !state.loadingCatalog) {
+            item {
+                EmptyHint(
+                    category.icon,
+                    stringResource(R.string.browse_category_empty),
+                    stringResource(R.string.browse_category_empty_hint),
+                )
+            }
         } else {
-            item { ListCaption("${entries.size} 個項目") }
+            item {
+                ListCaption(
+                    pluralStringResource(R.plurals.browse_item_count, entries.size, entries.size)
+                )
+            }
             entryList(entries, prefs, actions)
         }
     }
@@ -238,11 +350,19 @@ private fun StorageCard(onClick: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 19.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("內部儲存空間", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.browse_internal_storage),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Icon(Icons.Rounded.ChevronRight, null, tint = Color.White)
             }
             if (usage == null) {
-                Text("瀏覽手機裡的資料夾", color = Color.White, modifier = Modifier.padding(top = 8.dp))
+                Text(
+                    stringResource(R.string.browse_browse_storage),
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             } else {
                 val (used, total) = usage
                 Text(
@@ -269,7 +389,11 @@ private fun StorageCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlaceRow(name: String, icon: ImageVector, onClick: () -> Unit) {
+private fun PlaceRow(name: String, icon: ImageVector, onClick: () -> Unit) =
+    PlaceRow(name, icon, false, onClick)
+
+@Composable
+private fun PlaceRow(name: String, icon: ImageVector, large: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -283,8 +407,11 @@ private fun PlaceRow(name: String, icon: ImageVector, onClick: () -> Unit) {
         Text(
             name,
             Modifier.weight(1f),
+            style =
+                if (large) MaterialTheme.typography.titleLarge
+                else MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
         Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
@@ -292,23 +419,55 @@ private fun PlaceRow(name: String, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun BrowseScreen(state: UiState, prefs: UiPrefs, actions: EntryActions) {
+internal fun RecentList(state: UiState, prefs: UiPrefs, actions: EntryActions) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
+        item { ListCaption(stringResource(R.string.browse_recent_hint)) }
+        if (state.recent.isEmpty()) item { Text(stringResource(R.string.browse_recent_empty)) }
+        entryList(state.recent, prefs, actions)
+    }
+}
+
+@Composable
+internal fun BrowseScreen(
+    state: UiState,
+    prefs: UiPrefs,
+    actions: EntryActions,
+    jump: (Int) -> Unit,
+) {
     val entries =
-        remember(state.items, prefs.sort, prefs.foldersFirst) {
-            sortEntries(state.items.distinctBy { it.id }, prefs.sort, prefs.foldersFirst)
+        remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
+            sortEntries(
+                state.items.distinctBy { it.id },
+                prefs.sort,
+                prefs.foldersFirst,
+                prefs.descending,
+            )
         }
     Column(Modifier.fillMaxSize()) {
+        if (state.trail.size > 1) Trail(state.trail, jump)
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
             if (entries.isNotEmpty()) {
                 item {
                     ViewOptions(prefs)
-                    ListCaption("${entries.size} 個項目 · 點圖示看詳細資料")
+                    ListCaption(
+                        pluralStringResource(
+                            R.plurals.browse_item_count_hint,
+                            entries.size,
+                            entries.size,
+                        )
+                    )
                 }
             }
             entryList(entries, prefs, actions)
             if (entries.isEmpty() && !state.busy) {
-                item { EmptyHint(Icons.Rounded.FolderOpen, "這裡沒有項目", "資料夾是空的，或目前無法讀取內容。") }
+                item {
+                    EmptyHint(
+                        Icons.Rounded.FolderOpen,
+                        stringResource(R.string.browse_folder_empty),
+                        stringResource(R.string.browse_folder_empty_hint),
+                    )
+                }
             }
         }
     }
@@ -332,13 +491,16 @@ internal fun SavedScreen(
     emptyTitle: String,
     emptyText: String,
 ) {
-    val unique = sortEntries(entries.distinctBy { it.id }, prefs.sort, prefs.foldersFirst)
+    val unique =
+        sortEntries(entries.distinctBy { it.id }, prefs.sort, prefs.foldersFirst, prefs.descending)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
         if (unique.isEmpty()) item { EmptyHint(icon, emptyTitle, emptyText) }
         else
             item {
                 ViewOptions(prefs)
-                ListCaption("${unique.size} 個項目")
+                ListCaption(
+                    pluralStringResource(R.plurals.browse_item_count, unique.size, unique.size)
+                )
             }
         entryList(unique, prefs, actions)
     }
@@ -364,7 +526,11 @@ internal fun TagsScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(active == null, { onSelect(null) }, { Text("全部") })
+                FilterChip(
+                    active == null,
+                    { onSelect(null) },
+                    { Text(stringResource(R.string.browse_all)) },
+                )
                 tags.forEach { tag -> FilterChip(active == tag, { onSelect(tag) }, { Text(tag) }) }
             }
         }
@@ -373,8 +539,8 @@ internal fun TagsScreen(
             prefs,
             actions,
             Icons.Rounded.Sell,
-            "還沒有標籤",
-            "點檔案或資料夾的圖示，就能加上標籤。",
+            stringResource(R.string.browse_tags_empty),
+            stringResource(R.string.browse_tags_empty_hint),
         )
     }
 }
@@ -390,7 +556,16 @@ internal fun SearchScreen(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val results =
-        remember(state.items, state.indexed, state.saved, query, prefs.sort, prefs.foldersFirst) {
+        remember(
+            state.items,
+            state.catalog,
+            state.indexed,
+            state.saved,
+            query,
+            prefs.sort,
+            prefs.foldersFirst,
+            prefs.descending,
+        ) {
             val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
             if (words.isEmpty()) emptyList()
             else
@@ -410,6 +585,7 @@ internal fun SearchScreen(
                     },
                     prefs.sort,
                     prefs.foldersFirst,
+                    prefs.descending,
                 )
         }
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -417,11 +593,13 @@ internal fun SearchScreen(
             value = query,
             onValueChange = onQuery,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
-            placeholder = { Text("搜尋名稱、路徑、備註或標籤") },
+            placeholder = { Text(stringResource(R.string.browse_search_placeholder)) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "清除搜尋") }
+                    IconButton(onClick = { onQuery("") }) {
+                        Icon(Icons.Rounded.Close, stringResource(R.string.browse_search_clear))
+                    }
                 }
             },
             singleLine = true,
@@ -430,10 +608,17 @@ internal fun SearchScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
             item {
                 ViewOptions(prefs)
-                ListCaption("搜尋範圍：在 DirTome 瀏覽過或保存過的項目")
+                if (state.loadingCatalog) LinearProgressIndicator(Modifier.fillMaxWidth())
+                ListCaption(stringResource(R.string.browse_search_scope))
             }
             if (query.isNotBlank() && results.isEmpty()) {
-                item { EmptyHint(Icons.Rounded.Search, "找不到符合的項目", "換個關鍵字，或先開啟檔案所在的資料夾。") }
+                item {
+                    EmptyHint(
+                        Icons.Rounded.Search,
+                        stringResource(R.string.browse_search_empty),
+                        stringResource(R.string.browse_search_empty_hint),
+                    )
+                }
             }
             entryList(results, prefs, actions)
         }
@@ -451,8 +636,8 @@ internal fun SettingsScreen(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("清除瀏覽紀錄？") },
-            text = { Text("分類和搜尋會暫時找不到只瀏覽過的項目。你的備註、標籤、收藏和手機裡的檔案都不會刪除。") },
+            title = { Text(stringResource(R.string.browse_clear_history_title)) },
+            text = { Text(stringResource(R.string.browse_clear_history_text)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -460,10 +645,14 @@ internal fun SettingsScreen(
                         onClearIndex()
                     }
                 ) {
-                    Text("清除")
+                    Text(stringResource(R.string.browse_clear))
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.browse_cancel))
+                }
+            },
         )
     }
     Column(
@@ -472,36 +661,65 @@ internal fun SettingsScreen(
             .padding(horizontal = 16.dp)
             .padding(bottom = 28.dp)
     ) {
-        SectionHeading("外觀")
-        ChoiceRow("跟隨系統", prefs.theme == "system") { prefs.theme = "system" }
-        ChoiceRow("淺色", prefs.theme == "light") { prefs.theme = "light" }
-        ChoiceRow("深色", prefs.theme == "dark") { prefs.theme = "dark" }
+        LanguageSettings()
+        FriendlySettings(prefs) { prefs.onboarding = true }
+        BackupSettings()
+        SectionHeading(stringResource(R.string.browse_appearance))
+        ChoiceRow(stringResource(R.string.browse_theme_system), prefs.theme == "system") {
+            prefs.theme = "system"
+        }
+        ChoiceRow(stringResource(R.string.browse_theme_light), prefs.theme == "light") {
+            prefs.theme = "light"
+        }
+        ChoiceRow(stringResource(R.string.browse_theme_dark), prefs.theme == "dark") {
+            prefs.theme = "dark"
+        }
 
-        SectionHeading("列表內容")
-        SwitchRow("顯示用途介紹", prefs.intro) { prefs.intro = it }
-        SwitchRow("優先顯示 AI 介紹", prefs.aiFirst) { prefs.aiFirst = it }
-        SwitchRow("顯示我的備註", prefs.notes) { prefs.notes = it }
+        SectionHeading(stringResource(R.string.browse_list_content))
+        SwitchRow(stringResource(R.string.browse_show_intro), prefs.intro) { prefs.intro = it }
+        SwitchRow(stringResource(R.string.browse_ai_first), prefs.aiFirst) { prefs.aiFirst = it }
+        SwitchRow(stringResource(R.string.browse_show_notes), prefs.notes) { prefs.notes = it }
 
-        SectionHeading("安全燈號")
-        ChoiceRow("顯示紅、黃、綠燈", prefs.lights == "colored") { prefs.lights = "colored" }
-        ChoiceRow("只顯示紅燈與黃燈", prefs.lights == "warning") { prefs.lights = "warning" }
-        ChoiceRow("全部顯示，包含尚無資訊", prefs.lights == "all") { prefs.lights = "all" }
-        ChoiceRow("不顯示", prefs.lights == "none") { prefs.lights = "none" }
+        SectionHeading(stringResource(R.string.browse_safety_lights))
+        ChoiceRow(stringResource(R.string.browse_lights_colored), prefs.lights == "colored") {
+            prefs.lights = "colored"
+        }
+        ChoiceRow(stringResource(R.string.browse_lights_warning), prefs.lights == "warning") {
+            prefs.lights = "warning"
+        }
+        ChoiceRow(stringResource(R.string.browse_lights_all), prefs.lights == "all") {
+            prefs.lights = "all"
+        }
+        ChoiceRow(stringResource(R.string.browse_lights_none), prefs.lights == "none") {
+            prefs.lights = "none"
+        }
 
-        SectionHeading("功能與權限")
-        PlaceRow("AI 設定", Icons.Rounded.AutoAwesome, onAi)
-        PlaceRow("檔案存取權限", Icons.Rounded.FolderOpen, onPermission)
+        SectionHeading(stringResource(R.string.browse_features_permissions))
+        PlaceRow(stringResource(R.string.browse_ai_settings), Icons.Rounded.AutoAwesome, onAi)
+        PlaceRow(
+            stringResource(R.string.browse_file_access),
+            Icons.Rounded.FolderOpen,
+            onPermission,
+        )
 
-        SectionHeading("瀏覽紀錄")
-        PlaceRow("清除瀏覽紀錄", Icons.Rounded.DeleteSweep) { confirmClear = true }
-        ListCaption("用於分類和搜尋。清除不會刪除備註、標籤、收藏或任何檔案。")
+        SectionHeading(stringResource(R.string.browse_history))
+        PlaceRow(stringResource(R.string.browse_clear_history), Icons.Rounded.DeleteSweep) {
+            confirmClear = true
+        }
+        ListCaption(stringResource(R.string.browse_history_hint))
 
-        SectionHeading("檔案操作")
-        SwitchRow("允許移到系統回收筒", prefs.allowTrash, prefs::setTrash)
-        if (prefs.allowTrash) SwitchRow("另外允許永久刪除", prefs.allowErase, prefs::setErase)
-        InfoCard("只適用於內部儲存空間中能由系統確認的單一照片、影片或音訊。不能回收時會停止。永久刪除無法復原，需另行確認。備註與收藏會保留。")
+        SectionHeading(stringResource(R.string.browse_file_actions))
+        SwitchRow(stringResource(R.string.browse_allow_trash), prefs.allowTrash, prefs::setTrash)
+        if (prefs.allowTrash)
+            SwitchRow(
+                stringResource(R.string.browse_allow_erase),
+                prefs.allowErase,
+                prefs::setErase,
+            )
+        InfoCard(stringResource(R.string.browse_delete_scope))
         InfoCard(
-            "離線知識庫 © 2026 DirTome Contributors，原包未修改。\nhttps://github.com/jason87216/dirtome\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/"
+            stringResource(R.string.browse_knowledge_credit) +
+                "\nhttps://github.com/jason87216/dirtome\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/"
         )
     }
 }
@@ -583,17 +801,19 @@ internal fun DetailSheet(
                     overflow = TextOverflow.Ellipsis,
                 )
                 FavoriteButton(entry.favorite, onFavorite)
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "關閉") }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.browse_close))
+                }
             }
 
             Text(entry.pathText(), style = MaterialTheme.typography.bodySmall)
-            SectionHeading("備註與標籤")
+            SectionHeading(stringResource(R.string.browse_notes_and_tags))
             OutlinedTextField(
                 value = note,
                 onValueChange = onNote,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("我的備註") },
-                placeholder = { Text("寫下你想記住的事") },
+                label = { Text(stringResource(R.string.browse_note_field)) },
+                placeholder = { Text(stringResource(R.string.browse_note_placeholder)) },
                 minLines = 3,
                 shape = RoundedCornerShape(14.dp),
             )
@@ -602,8 +822,8 @@ internal fun DetailSheet(
                 value = tags,
                 onValueChange = onTags,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("標籤") },
-                placeholder = { Text("用空格分隔，例如：工作 旅行") },
+                label = { Text(stringResource(R.string.browse_tags_field)) },
+                placeholder = { Text(stringResource(R.string.browse_tags_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
             )
@@ -612,23 +832,23 @@ internal fun DetailSheet(
                 enabled = note != entry.note || tags != entry.tags,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 50.dp),
             ) {
-                Text("儲存")
+                Text(stringResource(R.string.browse_save))
             }
 
-            SectionHeading("用途介紹")
-            Text(entry.description.ifBlank { "目前沒有介紹" })
+            SectionHeading(stringResource(R.string.browse_intro))
+            Text(entry.description.ifBlank { stringResource(R.string.browse_intro_empty) })
             if (entry.ai.isNotBlank()) {
-                SectionHeading("AI 介紹")
+                SectionHeading(stringResource(R.string.browse_ai_intro))
                 Text(entry.ai)
                 Text(
-                    "由 AI 產生，內容可能有誤。",
+                    stringResource(R.string.browse_ai_notice),
                     Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            SectionHeading("安全資訊")
+            SectionHeading(stringResource(R.string.browse_safety_info))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -636,10 +856,10 @@ internal fun DetailSheet(
                 LightDot(entry.light)
                 Text(
                     when (entry.light) {
-                        "red" -> "高風險，請不要任意更動"
-                        "yellow" -> "更動前請先確認內容"
-                        "green" -> "風險較低，更動前仍請確認"
-                        else -> "尚無安全資訊，不代表安全"
+                        "red" -> stringResource(R.string.browse_safety_red)
+                        "yellow" -> stringResource(R.string.browse_safety_yellow)
+                        "green" -> stringResource(R.string.browse_safety_green)
+                        else -> stringResource(R.string.browse_safety_unknown)
                     }
                 )
             }
@@ -650,11 +870,9 @@ internal fun DetailSheet(
             ) {
                 OutlinedButton(onAskAi, Modifier.weight(1f)) {
                     Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp))
-                    Text("  詢問 AI")
+                    Text("  " + stringResource(R.string.browse_ask_ai))
                 }
-                if (entry.directory) {
-                    OutlinedButton(onOpen, Modifier.weight(1f)) { Text("進入資料夾") }
-                }
+                OutlinedButton(onOpen, Modifier.weight(1f)) { Text(entry.openLabel()) }
             }
             if (note == entry.note && tags == entry.tags) media()
         }
