@@ -9,7 +9,7 @@
 | 平台 | 目錄 | 技術棧 | 目前狀態 | 專屬文件 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Windows** | `windows/` | C# / .NET 8 (LTS) + WPF + CLI + SQLite | **v0.2.7**（已發佈安裝檔、免安裝版與 CLI） | [README](windows/README.md) · [PLAN](windows/PLAN.md) |
-| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | [**v0.0.5-dev 測試版 APK**][android-apk] · [互動原型](android/prototype/index.html) | [README](android/README.md) · [PLAN](android/PLAN.md) |
+| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | [**v0.0.6-dev 測試版 APK**][android-apk] · [互動原型](android/prototype/index.html) | [README](android/README.md) · [PLAN](android/PLAN.md) |
 | **Linux** | `linux/` | 待定（於 `PLAN.md` 拍板） | 規劃與專案骨架初始化 | [README](linux/README.md) · [PLAN](linux/PLAN.md) |
 
 ## 下載與安裝
@@ -20,11 +20,11 @@
   - [下載免安裝版 ZIP](https://github.com/jason87216/dirtome-app/releases/download/v0.2.7/DirTome-Portable-win-x64.zip)，解壓後執行 `DirTome.exe`。
   - 完整使用、CLI 指令與安全說明見 [windows/README.md](windows/README.md)。
 - **Android 11 以上**
-  - [**下載 Android 測試版 APK（v0.0.5-dev）**][android-apk]，下載後在手機上開啟檔案，依畫面指示安裝。
+  - [**下載 Android 測試版 APK（v0.0.6-dev）**][android-apk]，下載後在手機上開啟檔案，依畫面指示安裝。
   - 此版本使用測試簽章，尚未完成真機驗收。日後換成正式版可能需要解除安裝，屆時會清除本機備註。請先使用測試資料。
 - **Linux** 仍在規劃中。
 
-[android-apk]: https://github.com/jason87216/dirtome-app/releases/download/android-v0.0.5-dev/DirTome-Android-0.0.5-dev.apk
+[android-apk]: https://github.com/jason87216/dirtome-app/releases/download/android-v0.0.6-dev/DirTome-Android-0.0.6-dev.apk
 
 ## 與獨立資料夾知識庫的分工（雙倉架構）
 

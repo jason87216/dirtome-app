@@ -1,12 +1,12 @@
 # DirTome Android
 
-面向 Android 11 以上的檔案與資料夾備註工具。原始碼為 **0.0.6-dev**，尚待真機驗收。GitHub 已發布的預覽版為 0.0.5-dev。
+面向 Android 11 以上的檔案與資料夾備註工具。目前版本與 GitHub 預覽版皆為 **0.0.6-dev**，尚待真機驗收。
 
 ## 原生版快速開始
 
 1. 兩個倉庫並排，先在 dirtome 依其說明安裝 Python 依賴，執行 `python -m validator build --revision 1` 產生規則包。測試直接使用該倉庫的 Android fixture。
 2. 準備 JDK 21、Android SDK Platform 36、Build Tools 35.0.0，設定 ANDROID_HOME。從本目錄執行以下指令，Windows 使用 `.\gradlew.bat` 取代 `bash gradlew`。
-3. 開發版 APK 位於 `app/build/outputs/apk/debug/app-debug.apk`。使用 debug 簽章，不適用正式發佈。使用測試資料，重裝前留意清除 App 資料會失去備註。
+3. 開發版 APK 位於 `app/build/outputs/apk/debug/app-debug.apk`；開啟 R8 瘦身的測試預覽 APK 可用 `:app:assembleRelease` 產出於 `app/build/outputs/apk/release/app-release.apk`。兩者目前皆沿用同一把 debug 簽章（方便覆蓋安裝測試），不適用正式發佈。使用測試資料，重裝前留意清除 App 資料會失去備註。
 
 ```sh
 bash gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
