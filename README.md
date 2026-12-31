@@ -9,17 +9,22 @@
 | 平台 | 目錄 | 技術棧 | 目前狀態 | 專屬文件 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Windows** | `windows/` | C# / .NET 8 (LTS) + WPF + CLI + SQLite | **v0.2.7**（已發佈安裝檔、免安裝版與 CLI） | [README](windows/README.md) · [PLAN](windows/PLAN.md) |
-| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | 0.0.5-dev 原生開發版 · [互動原型](android/prototype/index.html) | [README](android/README.md) · [PLAN](android/PLAN.md) |
+| **Android** | `android/` | Kotlin + Jetpack Compose + SQLite（Room） | [**v0.0.5-dev 測試版 APK**][android-apk] · [互動原型](android/prototype/index.html) | [README](android/README.md) · [PLAN](android/PLAN.md) |
 | **Linux** | `linux/` | 待定（於 `PLAN.md` 拍板） | 規劃與專案骨架初始化 | [README](linux/README.md) · [PLAN](linux/PLAN.md) |
 
 ## 下載與安裝
 
 - 前往 [**GitHub Releases 頁面**](https://github.com/jason87216/dirtome-app/releases) 依作業系統挑選對應版本下載（各平台採獨立發佈與檔案前綴，請不要點右上角綠色 `Code → Download ZIP`）。
 - **Windows 10 / 11（64 位元）**：
-  - 一般使用者（推薦）：下載最新 Windows Release 內的 `DirTome-Setup-win-x64.exe`（免系統管理員權限，解除安裝保留個人備註）。
-  - 免安裝版：下載 `DirTome-Portable-win-x64.zip`，解壓後執行 `DirTome.exe`。
+  - [下載安裝版（推薦）](https://github.com/jason87216/dirtome-app/releases/download/v0.2.7/DirTome-Setup-win-x64.exe)，免系統管理員權限，解除安裝保留個人備註。
+  - [下載免安裝版 ZIP](https://github.com/jason87216/dirtome-app/releases/download/v0.2.7/DirTome-Portable-win-x64.zip)，解壓後執行 `DirTome.exe`。
   - 完整使用、CLI 指令與安全說明見 [windows/README.md](windows/README.md)。
-- **Android**：已有本機開發版，尚未公開發行。Linux 仍在規劃中。
+- **Android 11 以上**
+  - [**下載 Android 測試版 APK（v0.0.5-dev）**][android-apk]，下載後在手機上開啟檔案，依畫面指示安裝。
+  - 此版本使用測試簽章，尚未完成真機驗收。日後換成正式版可能需要解除安裝，屆時會清除本機備註。請先使用測試資料。
+- **Linux** 仍在規劃中。
+
+[android-apk]: https://github.com/jason87216/dirtome-app/releases/download/android-v0.0.5-dev/DirTome-Android-0.0.5-dev.apk
 
 ## 與獨立資料夾知識庫的分工（雙倉架構）
 
