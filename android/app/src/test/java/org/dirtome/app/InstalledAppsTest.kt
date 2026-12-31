@@ -339,4 +339,29 @@ class InstalledAppsTest {
         assertNotNull(find(text(R.string.batch_add_title)))
         assertNull(find(text(R.string.batch_ask_title)))
     }
+
+    @Test
+    fun installedAppFoldersWorksWhenContainerDeniesOpendirLikeAndroid15Fuse() {
+        val base = Files.createTempDirectory("dt-fuse-sim").toFile()
+        val androidDir = File(base, "Android").apply { mkdirs() }
+        val dataDir = File(androidDir, "data").apply { mkdirs() }
+        val realApp = File(dataDir, "com.example.demo").apply { mkdirs() }
+        val target = File(base, "outside").apply { mkdirs() }
+        Files.createSymbolicLink(File(dataDir, "com.example.link").toPath(), target.toPath())
+        try {
+            // 模擬 Android 14/15 FUSE：Android/data 不可 opendir（無 r 權限），但允許穿越 lstat 子目錄（有 x 權限）。
+            assertTrue(dataDir.setReadable(false, false))
+            assertTrue(dataDir.setExecutable(true, false))
+            val listed =
+                installedAppFolders(
+                    dataDir.absolutePath,
+                    listOf("com.example.demo", "com.example.missing", "com.example.link"),
+                )
+            assertEquals(listOf("com.example.demo"), listed.map { it.name })
+            assertEquals("file:" + realApp.absolutePath, listed.single().id)
+        } finally {
+            dataDir.setReadable(true, false)
+            base.deleteRecursively()
+        }
+    }
 }

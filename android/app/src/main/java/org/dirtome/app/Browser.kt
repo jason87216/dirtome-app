@@ -58,49 +58,62 @@ private fun realDirectory(path: String): Boolean =
         false
     }
 
-/** 逐一確認資料夾真的存在才列出；從上層以 SecureDirectoryStream 逐層開啟、不跟隨連結。名稱一律保留原本的套件名稱。 */
+/**
+ * 逐一確認資料夾真的存在才列出。
+ * 優先從上層以 SecureDirectoryStream 逐層開啟（避免 TOCTOU）；
+ * 若系統 FUSE 拒絕 opendir（如 Android 14/15 的 Android/data 只允許穿越不允許列舉），
+ * 在確認上層目錄非符號連結後退回逐項 lstat（NOFOLLOW_LINKS），絕不跟隨連結。
+ */
 internal fun installedAppFolders(dirPath: String, packages: List<String>): List<Entry> {
     val containerFile = File(dirPath)
     val androidFile = containerFile.parentFile ?: return emptyList()
     val containerName = containerFile.name
-    if (containerName.isEmpty() || !realDirectory(androidFile.path)) return emptyList()
-    return try {
-        Files.newDirectoryStream(androidFile.toPath()).use { parent ->
-            val secureParent =
-                parent as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
-                    ?: return emptyList()
-            secureParent
-                .newDirectoryStream(java.nio.file.Paths.get(containerName), NOFOLLOW_LINKS)
-                .use { container ->
-                    val secureContainer =
-                        container as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
-                            ?: return emptyList()
-                    packages.distinct().mapNotNull { name ->
-                        val full = childPath(dirPath, name) ?: return@mapNotNull null
-                        val attrs =
-                            try {
-                                secureContainer
-                                    .getFileAttributeView(
-                                        java.nio.file.Paths.get(name),
-                                        java.nio.file.attribute.BasicFileAttributeView::class.java,
-                                        NOFOLLOW_LINKS,
-                                    )
-                                    ?.readAttributes()
-                            } catch (_: java.io.IOException) {
-                                null
-                            } catch (_: SecurityException) {
-                                null
-                            }
-                        if (attrs != null && attrs.isDirectory && !attrs.isSymbolicLink) {
-                            Entry(FILE + full, name, true)
-                        } else null
+    if (containerName.isEmpty() || !realDirectory(androidFile.path) || !realDirectory(dirPath))
+        return emptyList()
+    val distinct = packages.distinct()
+    val viaStream =
+        try {
+            Files.newDirectoryStream(androidFile.toPath()).use { parent ->
+                val secureParent =
+                    parent as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
+                        ?: return@use null
+                secureParent
+                    .newDirectoryStream(java.nio.file.Paths.get(containerName), NOFOLLOW_LINKS)
+                    .use { container ->
+                        val secureContainer =
+                            container as? java.nio.file.SecureDirectoryStream<java.nio.file.Path>
+                                ?: return@use null
+                        distinct.mapNotNull { name ->
+                            val full = childPath(dirPath, name) ?: return@mapNotNull null
+                            val attrs =
+                                try {
+                                    secureContainer
+                                        .getFileAttributeView(
+                                            java.nio.file.Paths.get(name),
+                                            java.nio.file.attribute.BasicFileAttributeView::class
+                                                .java,
+                                            NOFOLLOW_LINKS,
+                                        )
+                                        ?.readAttributes()
+                                } catch (_: java.io.IOException) {
+                                    null
+                                } catch (_: SecurityException) {
+                                    null
+                                }
+                            if (attrs != null && attrs.isDirectory && !attrs.isSymbolicLink) {
+                                Entry(FILE + full, name, true)
+                            } else null
+                        }
                     }
-                }
+            }
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
-    } catch (_: java.io.IOException) {
-        emptyList()
-    } catch (_: SecurityException) {
-        emptyList()
+    if (viaStream != null) return viaStream
+    return distinct.mapNotNull { name ->
+        childPath(dirPath, name)?.takeIf(::realDirectory)?.let { Entry(FILE + it, name, true) }
     }
 }
 
@@ -191,7 +204,15 @@ internal class Browser(
                 compareByDescending<Entry> { it.directory }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
             )
-        return Listing(sorted.map(::describe), found.access)
+        return Listing(
+            sorted.map { item ->
+                val described = describe(item)
+                if (described.description.isBlank() && item.description.isNotBlank()) {
+                    described.copy(description = item.description)
+                } else described
+            },
+            found.access,
+        )
     }
 
     /** 先用已授權的資料夾，再用 Shizuku；最後的一般方式不保證完整，所以仍標示為沒有權限。 */
@@ -221,17 +242,27 @@ internal class Browser(
         val path = folder.id.removePrefix(FILE)
         if (found.access != Access.Blocked && found.items.isNotEmpty()) return found
         if (!isAppContainerDir(path, root)) return found
-        val apps = installedAppFolders(path, installedPackages())
+        val labels = installedAppLabels()
+        val apps =
+            installedAppFolders(path, labels.keys.toList()).map { entry ->
+                val label = labels[entry.name].orEmpty()
+                if (label.isNotBlank() && label != entry.name) entry.copy(description = label)
+                else entry
+            }
         if (apps.isEmpty()) return found
         return Listing((found.items + apps).distinctBy { it.id }, Access.InstalledOnly)
     }
 
-    private fun installedPackages(): List<String> =
+    private fun installedAppLabels(): Map<String, String> =
         try {
-            context.packageManager.getInstalledApplications(0).map { it.packageName }
+            val pm = context.packageManager
+            pm.getInstalledApplications(0).associate { info ->
+                val label = runCatching { pm.getApplicationLabel(info).toString().trim() }.getOrDefault("")
+                info.packageName to label
+            }
         } catch (_: RuntimeException) {
             // 系統服務中斷或回應過大時，當作沒有這份清單。
-            emptyList()
+            emptyMap()
         }
 
     private fun <T> attempt(read: () -> List<T>): List<T>? =
