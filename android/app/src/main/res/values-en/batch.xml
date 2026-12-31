@@ -103,4 +103,25 @@
     <string name="batch_stay">Keep viewing</string>
     <string name="batch_export_step">1. Copy the questions</string>
     <string name="batch_ask_direct">Ask with my AI service</string>
+    <string name="batch_level_title">Export &amp; AI scope (3 levels)</string>
+    <string name="batch_level_1">Level 1: Item names only (default)</string>
+    <string name="batch_level_2">Level 2: Include child folder &amp; file names</string>
+    <string name="batch_level_3">Level 3: Also add the start of text files when using my AI service (asks every time)</string>
+    <string name="batch_level_1_short">Names only</string>
+    <string name="batch_level_2_short">+ Child names</string>
+    <string name="batch_level_3_short">+ Text preview</string>
+    <string name="batch_level_lines">Preview lines</string>
+    <string name="batch_level_lines_choice">%1$d lines</string>
+    <string name="batch_preparing">Preparing export…</string>
+    <string name="batch_export_limit">Exports include child names at most, never file contents.</string>
+    <string name="batch_read_title">Read the start of your files?</string>
+    <plurals name="batch_read_text">
+        <item quantity="one">This reads %1$d text file, up to %2$d lines, and adds the text to the question for you to check. Nothing goes online until you send.</item>
+        <item quantity="other">This reads %1$d text files, up to %2$d lines each, and adds the text to the questions for you to check. Nothing goes online until you send.</item>
+    </plurals>
+    <string name="batch_read_agree">Read files</string>
+    <string name="batch_read_names_only">Use names only</string>
+    <string name="batch_relevel_title">Create the questions again?</string>
+    <string name="batch_relevel_text">All codes will change. Questions you already copied or shared can’t be matched, and your edits and pasted reply will be cleared.</string>
+    <string name="batch_relevel_confirm">Create again</string>
 </resources>

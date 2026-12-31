@@ -30,10 +30,7 @@
     <string name="nav_answer_not_saved_try_again">回答尚未保存，请重试</string>
     <string name="nav_internal_storage_access_enabled">已可浏览内部保存空间</string>
     <string name="nav_open_downloads">打开下载文件夹</string>
-    <string name="nav_allow_file_access">打开文件访问权限</string>
     <string name="nav_you_can_turn_off_all">你可以随时到系统设置关闭「所有文件」权限。</string>
-    <string name="nav_find_dirtome_in_system_settings">在系统设置找到 DirTome，打开「管理所有文件」，再返回这里。删除功能仍需另外打开。\n\n</string>
-    <string name="nav_if_sensitive_permissions_are_blocked">若手机显示已拒绝敏感权限，可到应用程序信息查看限制。也可以只选择一个子文件夹。</string>
     <string name="nav_open_system_settings">前往系统设置</string>
     <string name="nav_close">关闭</string>
     <string name="nav_select_folder">选择文件夹</string>
@@ -85,4 +82,20 @@
     <string name="nav_downloads">下载</string>
     <string name="nav_grant_access_to_this_location">请重新授权这个位置</string>
     <string name="nav_operation_failed_check_storage_or">操作未完成，请检查保存空间或重新选取文件夹</string>
+    <string name="perm_guide_title">开启文件访问权限</string>
+    <string name="perm_guide_step1_title">步骤 1：允许管理所有文件</string>
+    <string name="perm_guide_step1_text">点「前往开启权限」，在系统页开启 DirTome 开关后按返回。</string>
+    <string name="perm_guide_step2_title">步骤 2：若开关无法开启（受限设置）</string>
+    <string name="perm_guide_step2_text">部分手机会先锁定下载安装 App 的权限。点「打开应用信息」→ 右上角菜单 → 允许受限制的设置，再回到步骤 1。</string>
+    <string name="perm_guide_not_yet">尚未检测到权限。若开关被锁定，请先按步骤 2 解锁。</string>
+    <string name="perm_guide_open_all">前往开启权限</string>
+    <string name="perm_guide_open_app_info">打开应用信息</string>
+    <string name="perm_guide_pick_folder">只选一个文件夹</string>
+    <string name="perm_guide_granted_badge">已开启</string>
+    <string name="perm_guide_needed_badge">未开启</string>
+    <string name="perm_guide_welcome_title">文件访问权限</string>
+    <string name="perm_guide_welcome_pending">浏览手机文件夹与分类前需要先授权，也可以进首页后再设置。</string>
+    <string name="perm_guide_welcome_done">已开启完整文件访问权限，可以直接使用。</string>
+    <string name="perm_guide_open_guide">设置权限引导</string>
+    <string name="perm_guide_app_info_failed">无法打开应用信息，请到系统设置的应用列表找到 DirTome</string>
 </resources>

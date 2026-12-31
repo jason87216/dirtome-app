@@ -14,6 +14,7 @@ import org.dirtome.core.*
 private const val LOCAL = "com.android.externalstorage.documents"
 private const val FILE = "file:"
 private const val VOLUME = "volume:"
+private const val CHILD_NAME_LIMIT = 100
 
 /** Lists one level of local metadata. Never opens a document stream. */
 internal class Browser(private val context: Context) {
@@ -87,7 +88,60 @@ internal class Browser(private val context: Context) {
         return item.copy(description = result.purpose, light = result.light)
     }
 
-    fun list(folder: Entry): List<Entry> {
+    fun list(folder: Entry): List<Entry> =
+        reach(folder, ::local, ::documents)
+            .sortedWith(
+                compareByDescending<Entry> { it.directory }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+            )
+            .map(::describe)
+
+    /** 詢問 AI 時使用：只讀少量名稱，不排序也不查規則。資料夾本身或上層是敏感名稱時不列舉。 */
+    fun childNames(
+        folder: Entry,
+        limit: Int = CHILD_NAME_LIMIT,
+        check: () -> Unit = {},
+    ): List<String> {
+        if (!previewPathAllowed(documentId(folder.id).substringAfter(':'))) return emptyList()
+        check()
+        return reach(
+            folder,
+            local = { path ->
+                Files.newDirectoryStream(localDirectory(path)).use { stream ->
+                    stream
+                        .asSequence()
+                        .onEach { check() }
+                        .take(limit)
+                        .map { it.fileName.toString() }
+                        .filter { childPath(path, it) != null }
+                        .toList()
+                }
+            },
+            documents = { uri ->
+                val (parent, children) = childrenOf(uri)
+                val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME)
+                val cursor =
+                    context.contentResolver.query(children, columns, null, null, null)
+                        ?: throw SecurityException()
+                cursor.use {
+                    generateSequence { if (it.moveToNext()) it else null }
+                        .onEach { check() }
+                        .take(limit)
+                        .mapNotNull { row ->
+                            val id = row.getString(0)
+                            if (id == null || !directChild(parent, id)) null else row.getString(1)
+                        }
+                        .toList()
+                }
+            },
+        )
+    }
+
+    private fun <T> reach(
+        folder: Entry,
+        local: (String) -> List<T>,
+        documents: (Uri) -> List<T>,
+    ): List<T> {
         val id = documentId(folder.id)
         val grants =
             context.contentResolver.persistedUriPermissions
@@ -109,29 +163,26 @@ internal class Browser(private val context: Context) {
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             }
         val grant = preferred ?: grants.firstOrNull(::covers)
-        val items =
-            when {
-                preferred != null ->
-                    documents(DocumentsContract.buildDocumentUriUsingTree(preferred, id))
-                folder.id.startsWith(FILE) && Environment.isExternalStorageManager() ->
-                    local(folder.id.removePrefix(FILE))
-                grant != null -> documents(DocumentsContract.buildDocumentUriUsingTree(grant, id))
-                else -> throw SecurityException()
-            }
-        return items
-            .sortedWith(
-                compareByDescending<Entry> { it.directory }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-            )
-            .map(::describe)
+        return when {
+            preferred != null ->
+                documents(DocumentsContract.buildDocumentUriUsingTree(preferred, id))
+            folder.id.startsWith(FILE) && Environment.isExternalStorageManager() ->
+                local(folder.id.removePrefix(FILE))
+            grant != null -> documents(DocumentsContract.buildDocumentUriUsingTree(grant, id))
+            else -> throw SecurityException()
+        }
     }
 
-    private fun local(path: String): List<Entry> {
+    private fun localDirectory(path: String): java.nio.file.Path {
         if (!Environment.isExternalStorageManager()) throw SecurityException()
         val dir = File(path)
         require(path == root || path.startsWith("$root/"))
         require(dir.canonicalPath == path && Files.isDirectory(dir.toPath(), NOFOLLOW_LINKS))
-        return Files.newDirectoryStream(dir.toPath()).use { stream ->
+        return dir.toPath()
+    }
+
+    private fun local(path: String): List<Entry> =
+        Files.newDirectoryStream(localDirectory(path)).use { stream ->
             stream.mapNotNull { child ->
                 val name = child.fileName.toString()
                 val key = childPath(path, name) ?: return@mapNotNull null
@@ -145,15 +196,18 @@ internal class Browser(private val context: Context) {
                 else Entry(FILE + key, name, metadata.isDirectory)
             }
         }
-    }
 
-    private fun documents(uri: Uri): List<Entry> {
+    private fun childrenOf(uri: Uri): Pair<String, Uri> {
         if (uri.authority != LOCAL || uri.scheme != "content") throw SecurityException()
         val parent = DocumentsContract.getDocumentId(uri)
         val tree = DocumentsContract.getTreeDocumentId(uri)
         val prefix = if (tree.endsWith(':')) tree else "$tree/"
         require(parent == tree || parent.startsWith(prefix))
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, parent)
+        return parent to DocumentsContract.buildChildDocumentsUriUsingTree(uri, parent)
+    }
+
+    private fun documents(uri: Uri): List<Entry> {
+        val (parent, children) = childrenOf(uri)
         val columns =
             arrayOf(
                 Document.COLUMN_DOCUMENT_ID,

@@ -91,6 +91,8 @@ internal class UiPrefs(context: Context) {
     private var aliasesState by mutableStateOf(store.getBoolean("aliases", friendlyState))
     private var thumbnailsState by mutableStateOf(store.getBoolean("thumbnails", true))
     private var recentState by mutableStateOf(store.getBoolean("recent_enabled", true))
+    private var aiLevelState by mutableStateOf(store.getInt("ai_level", 1).coerceIn(1, 3))
+    private var previewLinesState by mutableStateOf(store.getInt("preview_lines", 3).coerceIn(1, 50))
 
     var allowTrash by mutableStateOf(store.getBoolean("allow_trash", false))
         private set
@@ -237,6 +239,24 @@ internal class UiPrefs(context: Context) {
         set(value) {
             recentState = value
             store.edit().putBoolean("recent_enabled", value).apply()
+        }
+
+    /** 匯出與 AI 說明分層：1 = 只含名稱、2 = 含下屬分支名稱、3 = 連純文字文件開頭也包含。 */
+    var aiLevel: Int
+        get() = aiLevelState
+        set(value) {
+            val clamped = value.coerceIn(1, 3)
+            aiLevelState = clamped
+            store.edit().putInt("ai_level", clamped).apply()
+        }
+
+    /** 層級 3 讀取純文字開頭的行數（1–50，預設 3 行）。 */
+    var previewLines: Int
+        get() = previewLinesState
+        set(value) {
+            val clamped = value.coerceIn(1, 50)
+            previewLinesState = clamped
+            store.edit().putInt("preview_lines", clamped).apply()
         }
 
     fun showsLight(light: String) =

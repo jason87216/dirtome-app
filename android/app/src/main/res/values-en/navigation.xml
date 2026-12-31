@@ -30,10 +30,7 @@
     <string name="nav_answer_not_saved_try_again">Answer not saved. Try again.</string>
     <string name="nav_internal_storage_access_enabled">Internal storage access enabled</string>
     <string name="nav_open_downloads">Open Downloads</string>
-    <string name="nav_allow_file_access">Allow file access</string>
     <string name="nav_you_can_turn_off_all">You can turn off all files access in system settings at any time.</string>
-    <string name="nav_find_dirtome_in_system_settings">Find DirTome in system settings, enable all files access, then return here. Deletion stays off until you enable it.\n\n</string>
-    <string name="nav_if_sensitive_permissions_are_blocked">If sensitive permissions are blocked, check App info. You can also select a subfolder instead.</string>
     <string name="nav_open_system_settings">Open system settings</string>
     <string name="nav_close">Close</string>
     <string name="nav_select_folder">Select folder</string>
@@ -85,4 +82,20 @@
     <string name="nav_downloads">Downloads</string>
     <string name="nav_grant_access_to_this_location">Grant access to this location again.</string>
     <string name="nav_operation_failed_check_storage_or">Operation failed. Check storage or select the folder again.</string>
+    <string name="perm_guide_title">Set up file access</string>
+    <string name="perm_guide_step1_title">Step 1: Allow all files access</string>
+    <string name="perm_guide_step1_text">Tap Open permission settings, turn on DirTome, then come back.</string>
+    <string name="perm_guide_step2_title">Step 2: If the switch is blocked</string>
+    <string name="perm_guide_step2_text">Some phones restrict sideloaded apps first. Tap Open app info → top-right menu → Allow restricted settings, then repeat Step 1.</string>
+    <string name="perm_guide_not_yet">Access is still off. If the switch was blocked, try Step 2 first.</string>
+    <string name="perm_guide_open_all">Open permission settings</string>
+    <string name="perm_guide_open_app_info">Open app info</string>
+    <string name="perm_guide_pick_folder">Choose one folder instead</string>
+    <string name="perm_guide_granted_badge">Enabled</string>
+    <string name="perm_guide_needed_badge">Not enabled</string>
+    <string name="perm_guide_welcome_title">File access</string>
+    <string name="perm_guide_welcome_pending">Needed to browse folders and categories. You can also set this up later.</string>
+    <string name="perm_guide_welcome_done">Full file access is ready to use.</string>
+    <string name="perm_guide_open_guide">Permission guide</string>
+    <string name="perm_guide_app_info_failed">Could not open App info. Find DirTome in your system app list.</string>
 </resources>

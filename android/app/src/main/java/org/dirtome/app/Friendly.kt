@@ -309,6 +309,7 @@ internal fun WelcomePage(prefs: UiPrefs, onFinish: (startTour: Boolean) -> Unit)
                 ) {
                     prefs.friendly = true
                 }
+                WelcomePermissionCard()
             }
             Button(
                 onClick = { onFinish(shouldStartTourAfterWelcome(prefs.friendly)) },

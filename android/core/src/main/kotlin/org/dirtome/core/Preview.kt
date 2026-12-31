@@ -25,18 +25,27 @@ fun childSummary(children: List<String>): String =
         .take(20)
         .joinToString("\n") { "- " + mask(it).take(120) }
 
-/** L3 only. Never follows links, opens a provider URI, or falls back to guessing a charset. */
-fun localPreview(root: Path, file: Path): String? {
-    if (!root.isAbsolute || !file.startsWith(root) || root == file || file.normalize() != file)
-        return null
-    val relative = root.relativize(file)
-    if (relative.any { privateName.containsMatchIn(it.toString()) }) return null
-    if (relative.first().toString().equals("Android", ignoreCase = true)) return null
-    if (
-        file.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) !in
+/** 只看相對路徑：自己或任一上層是敏感名稱，或位於 Android/ 內，就不讀取也不列舉。空字串代表儲存空間根目錄。 */
+fun previewPathAllowed(relative: String): Boolean {
+    val parts = relative.split('/').filter { it.isNotEmpty() }
+    return parts.none { privateName.containsMatchIn(it) } &&
+        !parts.firstOrNull().equals("Android", ignoreCase = true)
+}
+
+/** 只看路徑與副檔名，不碰檔案；徵求同意前可用來計算會讀取的檔案數。 */
+fun textPreviewAllowed(root: Path, file: Path): Boolean =
+    root.isAbsolute &&
+        file.startsWith(root) &&
+        root != file &&
+        file.normalize() == file &&
+        previewPathAllowed(root.relativize(file).joinToString("/")) &&
+        file.fileName.toString().substringAfterLast('.', "").lowercase(Locale.ROOT) in
             setOf("txt", "md")
-    )
-        return null
+
+/** L3 only. Never follows links, opens a provider URI, or falls back to guessing a charset. */
+fun localPreview(root: Path, file: Path, maxLines: Int = 3): String? {
+    if (!textPreviewAllowed(root, file)) return null
+    val relative = root.relativize(file)
     return try {
         var current = root
         for (part in relative) {
@@ -65,7 +74,8 @@ fun localPreview(root: Path, file: Path): String? {
         val text = chars.toString()
         if (text.any { it.isISOControl() && it !in "\n\r\t" } || secretText.containsMatchIn(text))
             return null
-        val preview = text.lineSequence().take(3).joinToString("\n") { mask(it) }.take(4000)
+        val lines = maxLines.coerceIn(1, 50)
+        val preview = text.lineSequence().take(lines).joinToString("\n") { mask(it) }.take(4000)
         preview.dropLastWhile { it.isHighSurrogate() }.takeIf { it.isNotBlank() }
     } catch (_: java.io.IOException) {
         null

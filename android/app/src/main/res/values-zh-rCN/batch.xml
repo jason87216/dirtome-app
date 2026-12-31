@@ -94,4 +94,24 @@
     <string name="batch_stay">继续查看</string>
     <string name="batch_export_step">1. 复制问题</string>
     <string name="batch_ask_direct">用我的 AI 服务询问</string>
+    <string name="batch_level_title">导出与 AI 说明分层</string>
+    <string name="batch_level_1">第 1 级：只含项目名称（默认）</string>
+    <string name="batch_level_2">第 2 级：包含下属分支文件名称</string>
+    <string name="batch_level_3">第 3 级：用我的 AI 服务询问时，再加文件开头（每次先确认）</string>
+    <string name="batch_level_1_short">只含名称</string>
+    <string name="batch_level_2_short">含下属名称</string>
+    <string name="batch_level_3_short">含文件开头</string>
+    <string name="batch_level_lines">开头读取行数</string>
+    <string name="batch_level_lines_choice">%1$d 行</string>
+    <string name="batch_preparing">正在整理导出内容…</string>
+    <string name="batch_export_limit">导出时最多只含下属名称，不会放入文件内容。</string>
+    <string name="batch_read_title">读取文件开头？</string>
+    <plurals name="batch_read_text">
+        <item quantity="other">这次会读取 %1$d 个文本文件，每个最多前 %2$d 行，放进问题让你先看过。确认发送前不会联网。</item>
+    </plurals>
+    <string name="batch_read_agree">同意读取</string>
+    <string name="batch_read_names_only">只用名称</string>
+    <string name="batch_relevel_title">重新生成问题？</string>
+    <string name="batch_relevel_text">编号会全部换新，已复制或分享的问题无法再对应，修改过的文字和粘贴的回复也会清掉。</string>
+    <string name="batch_relevel_confirm">重新生成</string>
 </resources>

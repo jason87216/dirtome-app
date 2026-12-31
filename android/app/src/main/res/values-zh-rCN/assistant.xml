@@ -5,9 +5,6 @@
     <string name="ai_cancel">取消</string>
     <string name="ai_waiting">等待回答…</string>
     <string name="ai_answer_too_long">回答太长，没有采用。</string>
-    <string name="assistant_preset_where">放在哪里</string>
-    <string name="assistant_preset_missing">找不到文件</string>
-    <string name="assistant_preset_organize">怎么整理</string>
     <string name="assistant_target">“%1$s”的%2$s</string>
     <string name="assistant_files">文件</string>
     <string name="assistant_question_where">在 Android 手机上，%1$s 通常放在哪个文件夹？不确定的地方请直接说明。</string>
@@ -31,7 +28,6 @@
     <string name="assistant_show_all">显示全部 %1$d 个</string>
     <string name="assistant_question_too_long">问题太长，请缩短到 %1$d 字以内。</string>
     <string name="assistant_question_label">问题（可以直接修改）</string>
-    <string name="assistant_restore">恢复默认问题</string>
     <string name="assistant_copied">已复制，可以粘贴到你常用的 AI App。</string>
     <string name="assistant_ask">用我的 AI 服务提问</string>
     <string name="assistant_stopped">已停止等待。已发送的问题无法收回，仍可能计费。</string>
@@ -79,7 +75,7 @@
     <string name="ai_remove_text">这组设置和保存的密钥会从本机移除。</string>
     <string name="ai_read_title">读取文字开头？</string>
     <string name="ai_names_title">加入部分名称？</string>
-    <string name="ai_read_text">只在这次提问预览前三行，请检查是否有私人信息。点按发送前不会联网。</string>
+    <string name="ai_read_text">只在这次提问预览前 %1$d 行，请检查是否有私人信息。点按发送前不会联网。</string>
     <string name="ai_names_text">只列出此文件夹内最多 20 个名称，不读取文件内容。你可以在发送前移除。</string>
     <string name="ai_preview_empty">这个项目无法安全预览，或没有可加入的内容。</string>
     <string name="ai_text_start">文字开头：</string>
@@ -88,7 +84,7 @@
     <string name="ai_add_preview">加入预览</string>
     <string name="ai_ask_title">询问 AI</string>
     <string name="ai_prompt">提问预览</string>
-    <string name="ai_add_lines">加入前三行</string>
+    <string name="ai_add_lines">加入前 %1$d 行</string>
     <string name="ai_add_names">加入子项名称</string>
     <string name="ai_reset">重置为名称</string>
     <string name="ai_previewing">正在整理预览…</string>
@@ -115,9 +111,14 @@
     <string name="ai_leave">离开</string>
     <string name="ai_keep_editing">继续编辑</string>
     <string name="assistant_tab_filter">条件找文件</string>
-    <string name="assistant_tab_ai">问 AI</string>
     <string name="assistant_confirm_filter">确定筛选</string>
     <string name="assistant_reset_filter">重置</string>
     <string name="assistant_ask_ai_instead">找不到？改问 AI</string>
     <string name="assistant_ai_badge">AI 推测</string>
+    <string name="assistant_ai_toggle">AI 提问</string>
+    <string name="assistant_free_placeholder">直接输入任何问题，不限特定文件夹或下载项目</string>
+    <string name="assistant_quick_folder">文件夹用途</string>
+    <string name="assistant_quick_find">找文件位置</string>
+    <string name="assistant_quick_organize">整理建议</string>
+    <string name="assistant_template_folder">Android 手机上这个文件夹通常是做什么用的？不确定的地方请直接说明。</string>
 </resources>

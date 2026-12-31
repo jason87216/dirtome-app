@@ -4,14 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,30 +35,26 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -76,8 +71,9 @@ import java.net.URL
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.dirtome.core.Entry
 
-private const val QUESTION_LIMIT = 8_000
+internal const val QUESTION_LIMIT = 8_000
 private const val ANSWER_LIMIT = 20_000
 private const val FIRST_RESULTS = 20
 
@@ -93,12 +89,11 @@ internal class FilterSession {
     var applied by mutableStateOf<LocalFilter?>(null)
         private set
 
-    /** 有東西可以重設時才為 true。 */
     val hasAny: Boolean
         get() = draft != LocalFilter() || applied != null
 
     val isDirty: Boolean
-        get() = applied != draft
+        get() = applied == null || applied != draft
 
     fun confirm() {
         applied = draft
@@ -110,15 +105,19 @@ internal class FilterSession {
     }
 
     companion object {
-        private fun LocalFilter.pack() = listOf(app, type?.name, keyword)
+        private fun pack(filter: LocalFilter) =
+            listOf(filter.app.orEmpty(), filter.type?.name.orEmpty(), filter.keyword)
 
-        private fun unpack(row: List<String?>) =
-            LocalFilter(row[0], row[1]?.let(Category::valueOf), row[2].orEmpty())
+        private fun unpack(values: List<String>) =
+            LocalFilter(
+                app = values[0].ifEmpty { null },
+                type = Category.entries.firstOrNull { it.name == values[1] },
+                keyword = values[2],
+            )
 
-        /** 旋轉螢幕後保留條件與結果。 */
-        val Saver =
-            listSaver<FilterSession, String?>(
-                save = { it.draft.pack() + it.applied?.pack().orEmpty() },
+        val Saver: Saver<FilterSession, List<String>> =
+            Saver(
+                save = { pack(it.draft) + it.applied?.let(::pack).orEmpty() },
                 restore = { row ->
                     FilterSession().apply {
                         draft = unpack(row)
@@ -129,61 +128,60 @@ internal class FilterSession {
     }
 }
 
-/** 預設問題。只會帶入使用者選的 App 名稱與檔案類型，不含任何檔案資料。 */
-private enum class Preset(@StringRes val label: Int, @StringRes val template: Int) {
-    Where(R.string.assistant_preset_where, R.string.assistant_question_where),
-    Missing(R.string.assistant_preset_missing, R.string.assistant_question_missing),
-    Organize(R.string.assistant_preset_organize, R.string.assistant_question_organize);
-
-    @Composable
-    fun question(app: String?, type: String): String =
-        stringResource(
-            template,
-            if (app == null) type else stringResource(R.string.assistant_target, app, type),
-        )
-}
-
 /** 按下預覽當下的服務與文字；確認後送出的就是這一份。 */
 private class PendingQuestion(val profile: AiProfile, val text: String)
 
-private enum class PickerOwner {
-    Filter,
-    Ai,
+/** 回答永遠跟著實際送出的問題，問題改了就不再顯示。 */
+private class AnsweredQuestion(val question: String, val text: String)
+
+/** 找不到檔案時改問 AI 的預填問題：只帶 App 與類型，自行輸入的關鍵字留在本機。 */
+internal fun missingQuestion(context: Context, app: String?, typeLabel: String?): String =
+    context
+        .getString(R.string.assistant_question_missing, buildTargetLabel(context, app, typeLabel))
+        .take(QUESTION_LIMIT)
+        .dropLastWhile { it.isHighSurrogate() }
+
+internal fun buildTargetLabel(context: Context, app: String?, typeLabel: String?): String {
+    val files = typeLabel ?: context.getString(R.string.assistant_files)
+    return if (app == null) files else context.getString(R.string.assistant_target, app, files)
 }
 
 /**
- * 條件找檔與 AI 助理分頁頁：
- * - 分頁 0「條件找檔」：純本機篩選，選好 App / 類型 / 關鍵字後按「確定篩選」才執行。
- * - 分頁 1「問 AI」：整理問題並複製或送出給已設定的 AI 服務。
+ * 篩選與 AI 提問頁：
+ * - 頂部提供「AI 提問」開關：
+ *     - 關閉時：純本機條件篩選，選好條件後按「確定篩選」才執行；找不到可一鍵切開 AI 詢問。
+ *     - 開啟時：自由提問（不綁死下載頁或特定 App），也可點選快捷起手句或直接複製貼到其他 AI。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AssistantPage(
     entries: List<Entry>,
     apps: Map<String, String>,
     actions: EntryActions,
     initialTab: Int = 0,
+    allFiles: Boolean = true,
+    onPermission: () -> Unit = {},
     onSettings: () -> Unit,
     onClose: () -> Unit,
     loading: Boolean = false,
+    ask: suspend (AiProfile, String) -> String = { profile, text ->
+        AiClient.submitPreview(profile, text)
+    },
 ) {
     val context = LocalContext.current
     val store = remember { AiStore(context) }
     val scope = rememberCoroutineScope()
 
-    var tab by rememberSaveable(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var aiOn by rememberSaveable(initialTab) { mutableStateOf(initialTab == 1) }
     val filter = rememberSaveable(saver = FilterSession.Saver) { FilterSession() }
     val focus = LocalFocusManager.current
     var showAll by rememberSaveable { mutableStateOf(false) }
 
-    var aiApp by rememberSaveable { mutableStateOf<String?>(null) }
-    var aiType by rememberSaveable { mutableStateOf<Category?>(null) }
-    var preset by rememberSaveable { mutableStateOf(Preset.Where) }
-    var custom by remember { mutableStateOf<String?>(null) }
-    var answer by remember { mutableStateOf("") }
+    // 自由提問文字：直接開啟 AI 時保持空白可問任何事，不綁定下載或特定資料夾。
+    var question by rememberSaveable { mutableStateOf("") }
+    var answer by remember { mutableStateOf<AnsweredQuestion?>(null) }
 
-    var pickingAppFor by remember { mutableStateOf<PickerOwner?>(null) }
-    var pickingTypeFor by remember { mutableStateOf<PickerOwner?>(null) }
+    var pickingApp by remember { mutableStateOf(false) }
+    var pickingType by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PendingQuestion?>(null) }
     var needsService by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<Job?>(null) }
@@ -202,36 +200,51 @@ internal fun AssistantPage(
                 entries.any { apps[it.id].equals(selectedApp, ignoreCase = true) }
         }
 
-    val aiTypeLabel = aiType?.localizedLabel()
-    val question =
-        custom ?: preset.question(aiApp, aiTypeLabel ?: stringResource(R.string.assistant_files))
+    val draftTypeLabel = filter.draft.type?.localizedLabel()
 
     fun stop() {
         asking?.cancel()
         asking = null
     }
 
+    /** 問題或模式改變時，舊回答與還沒回來的詢問都不再適用。 */
+    fun dropAnswer() {
+        val waiting = asking != null
+        stop()
+        answer = null
+        pending = null
+        message = if (waiting) context.getString(R.string.assistant_stopped) else ""
+    }
+
+    fun changeQuestion(text: String) {
+        if (text == question) return
+        dropAnswer()
+        question = text
+    }
+
     fun preview() {
         message = ""
+        val trimmed = question.trim()
+        if (trimmed.isEmpty()) return
         val profile = store.active()
         needsService = profile == null
-        if (profile != null) pending = PendingQuestion(profile, question)
+        if (profile != null) pending = PendingQuestion(profile, trimmed)
     }
 
     fun send(request: PendingQuestion) {
         stop()
-        answer = ""
+        answer = null
         message = ""
         lateinit var job: Job
         job =
             scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    val result = AiClient.submitPreview(request.profile, request.text)
+                    val result = ask(request.profile, request.text)
                     if (result.length > ANSWER_LIMIT)
                         throw AiError(context.getString(R.string.ai_answer_too_long))
-                    answer = result
+                    if (asking === job) answer = AnsweredQuestion(request.text, result)
                 } catch (e: AiError) {
-                    message = e.message.orEmpty()
+                    if (asking === job) message = e.message.orEmpty()
                 } finally {
                     if (asking === job) asking = null
                 }
@@ -254,7 +267,7 @@ internal fun AssistantPage(
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton({
@@ -265,35 +278,37 @@ internal fun AssistantPage(
                 }
                 Text(
                     stringResource(
-                        if (tab == 0) R.string.assistant_tab_filter else R.string.assistant_title
+                        if (aiOn) R.string.assistant_title else R.string.assistant_tab_filter
                     ),
                     Modifier.weight(1f).padding(start = 4.dp),
                     style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                // 條件找檔不需要 AI；留住同樣高度，切換分頁時版面不會跳動。
-                if (tab == 1) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(20.dp))
+                        .toggleable(value = aiOn, role = Role.Switch) {
+                            dropAnswer()
+                            aiOn = it
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.assistant_ai_toggle),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Switch(checked = aiOn, onCheckedChange = null)
+                }
+                if (aiOn) {
                     IconButton(onSettings) {
                         Icon(Icons.Rounded.Settings, stringResource(R.string.ai_settings))
                     }
-                } else Spacer(Modifier.size(48.dp))
+                }
             }
 
-            PrimaryTabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = { Text(stringResource(R.string.assistant_tab_filter)) },
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = { Text(stringResource(R.string.assistant_tab_ai)) },
-                )
-            }
-
-            if (tab == 0) {
+            if (!aiOn) {
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(16.dp),
@@ -301,11 +316,19 @@ internal fun AssistantPage(
                 ) {
                     item(key = "filter_controls") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (!allFiles) {
+                                OutlinedButton(
+                                    onClick = onPermission,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.perm_guide_open_guide))
+                                }
+                            }
                             FixedFilterPair(
                                 app = filter.draft.app,
-                                typeLabel = filter.draft.type?.localizedLabel(),
-                                onPickApp = { pickingAppFor = PickerOwner.Filter },
-                                onPickType = { pickingTypeFor = PickerOwner.Filter },
+                                typeLabel = draftTypeLabel,
+                                onPickApp = { pickingApp = true },
+                                onPickType = { pickingType = true },
                             )
                             OutlinedTextField(
                                 value = filter.draft.keyword,
@@ -322,26 +345,41 @@ internal fun AssistantPage(
                             ) {
                                 Button(
                                     onClick = ::runFilter,
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    enabled = filter.isDirty,
+                                    modifier = Modifier.weight(1f).height(46.dp),
                                 ) {
                                     Text(stringResource(R.string.assistant_confirm_filter))
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        filter.reset()
-                                        showAll = false
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    enabled = filter.hasAny,
-                                ) {
-                                    Text(stringResource(R.string.assistant_reset_filter))
+                                if (filter.hasAny) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            filter.reset()
+                                            showAll = false
+                                        },
+                                        modifier = Modifier.height(46.dp),
+                                    ) {
+                                        Text(stringResource(R.string.assistant_reset_filter))
+                                    }
                                 }
                             }
                         }
                     }
 
-                    if (applied != null) {
+                    if (applied == null) {
+                        if (loading) {
+                            item(key = "ready") {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        Modifier.padding(end = 10.dp).size(18.dp)
+                                    )
+                                    Text(
+                                        stringResource(R.string.assistant_loading),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
                         item(key = "status") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -380,12 +418,17 @@ internal fun AssistantPage(
                                     )
                                 }
                                 if (!loading && results.isEmpty()) {
+                                    val appliedTypeLabel = applied.type?.localizedLabel()
                                     OutlinedButton(
                                         onClick = {
-                                            aiApp = applied.app
-                                            aiType = applied.type
-                                            custom = null
-                                            tab = 1
+                                            dropAnswer()
+                                            question =
+                                                missingQuestion(
+                                                    context,
+                                                    applied.app,
+                                                    appliedTypeLabel,
+                                                )
+                                            aiOn = true
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
@@ -428,63 +471,10 @@ internal fun AssistantPage(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    FixedFilterPair(
-                        app = aiApp,
-                        typeLabel = aiTypeLabel,
-                        onPickApp = { pickingAppFor = PickerOwner.Ai },
-                        onPickType = { pickingTypeFor = PickerOwner.Ai },
-                    )
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Preset.entries.forEach { choice ->
-                            val active = custom == null && preset == choice
-                            val enabled = custom == null
-                            Surface(
-                                modifier =
-                                    Modifier.weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .alpha(if (enabled) 1f else 0.5f)
-                                        .selectable(
-                                            selected = active,
-                                            enabled = enabled,
-                                            role = Role.RadioButton,
-                                        ) {
-                                            preset = choice
-                                        },
-                                shape = RoundedCornerShape(12.dp),
-                                color =
-                                    if (active) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant,
-                                border =
-                                    if (active)
-                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                                    else null,
-                            ) {
-                                Row(
-                                    Modifier.fillMaxSize().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                ) {
-                                    Text(
-                                        stringResource(choice.label),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color =
-                                            if (active) MaterialTheme.colorScheme.onPrimaryContainer
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
                     OutlinedTextField(
                         value = question,
                         onValueChange = {
-                            if (it.length <= QUESTION_LIMIT) custom = it
+                            if (it.length <= QUESTION_LIMIT) changeQuestion(it)
                             else
                                 message =
                                     context.getString(
@@ -494,14 +484,40 @@ internal fun AssistantPage(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.assistant_question_label)) },
-                        minLines = 3,
-                        maxLines = 8,
+                        placeholder = { Text(stringResource(R.string.assistant_free_placeholder)) },
+                        minLines = 4,
+                        maxLines = 9,
                     )
-                    if (custom != null) {
-                        TextButton({ custom = null }) {
-                            Text(stringResource(R.string.assistant_restore))
+
+                    val target = buildTargetLabel(context, filter.draft.app, draftTypeLabel)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        QuickPromptChip(
+                            label = stringResource(R.string.assistant_quick_folder),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            changeQuestion(context.getString(R.string.assistant_template_folder))
+                        }
+                        QuickPromptChip(
+                            label = stringResource(R.string.assistant_quick_find),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            changeQuestion(
+                                context.getString(R.string.assistant_question_where, target)
+                            )
+                        }
+                        QuickPromptChip(
+                            label = stringResource(R.string.assistant_quick_organize),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            changeQuestion(
+                                context.getString(R.string.assistant_question_organize, target)
+                            )
                         }
                     }
+
                     if (asking == null) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -509,7 +525,7 @@ internal fun AssistantPage(
                         ) {
                             Button(
                                 onClick = ::preview,
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                modifier = Modifier.weight(1f).height(46.dp),
                                 enabled = question.isNotBlank(),
                             ) {
                                 Text(
@@ -528,7 +544,7 @@ internal fun AssistantPage(
                                     )
                                     message = context.getString(R.string.assistant_copied)
                                 },
-                                modifier = Modifier.heightIn(min = 48.dp),
+                                modifier = Modifier.height(46.dp),
                                 enabled = question.isNotBlank(),
                             ) {
                                 Text(stringResource(R.string.ai_copy))
@@ -552,7 +568,8 @@ internal fun AssistantPage(
                     if (message.isNotEmpty()) {
                         Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
-                    if (answer.isNotEmpty()) {
+                    val shown = answer?.takeIf { it.question == question.trim() }
+                    if (shown != null) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(
                                 Modifier.padding(16.dp),
@@ -580,7 +597,7 @@ internal fun AssistantPage(
                                         )
                                     }
                                 }
-                                SelectionContainer { Text(answer) }
+                                SelectionContainer { Text(shown.text) }
                             }
                         }
                     }
@@ -589,7 +606,7 @@ internal fun AssistantPage(
         }
     }
 
-    pickingAppFor?.let { owner ->
+    if (pickingApp) {
         val known =
             remember(entries, apps) {
                 entries
@@ -598,21 +615,15 @@ internal fun AssistantPage(
                     .distinct()
                     .sortedWith(String.CASE_INSENSITIVE_ORDER)
             }
-        val currentApp = if (owner == PickerOwner.Filter) filter.draft.app else aiApp
-        AppPicker(known, currentApp, loading, { pickingAppFor = null }) { picked ->
-            if (owner == PickerOwner.Filter) {
-                filter.draft = filter.draft.copy(app = picked)
-            } else {
-                aiApp = picked
-            }
-            pickingAppFor = null
+        AppPicker(known, filter.draft.app, loading, { pickingApp = false }) { picked ->
+            filter.draft = filter.draft.copy(app = picked)
+            pickingApp = false
         }
     }
 
-    pickingTypeFor?.let { owner ->
-        val currentType = if (owner == PickerOwner.Filter) filter.draft.type else aiType
+    if (pickingType) {
         AlertDialog(
-            onDismissRequest = { pickingTypeFor = null },
+            onDismissRequest = { pickingType = false },
             title = { Text(stringResource(R.string.assistant_pick_type)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -620,20 +631,16 @@ internal fun AssistantPage(
                         .forEach { choice ->
                             PickRow(
                                 choice?.localizedLabel() ?: stringResource(R.string.assistant_any),
-                                choice == currentType,
+                                choice == filter.draft.type,
                             ) {
-                                if (owner == PickerOwner.Filter) {
-                                    filter.draft = filter.draft.copy(type = choice)
-                                } else {
-                                    aiType = choice
-                                }
-                                pickingTypeFor = null
+                                filter.draft = filter.draft.copy(type = choice)
+                                pickingType = false
                             }
                         }
                 }
             },
             confirmButton = {
-                TextButton({ pickingTypeFor = null }) { Text(stringResource(R.string.ai_cancel)) }
+                TextButton({ pickingType = false }) { Text(stringResource(R.string.ai_cancel)) }
             },
         )
     }
@@ -663,6 +670,33 @@ internal fun AssistantPage(
         SendPreview(request, { pending = null }) {
             pending = null
             send(request)
+        }
+    }
+}
+
+@Composable
+private fun QuickPromptChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        modifier =
+            modifier
+                .height(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -706,7 +740,7 @@ private fun FilterSelectBox(
     Surface(
         modifier =
             modifier
-                .height(48.dp)
+                .height(44.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(onClickLabel = action, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(12.dp),

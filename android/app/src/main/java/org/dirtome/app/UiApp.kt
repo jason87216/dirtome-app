@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.provider.Settings as SystemSettings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,13 +100,14 @@ internal class UiNav : ViewModel() {
     var askingAi by mutableStateOf(false)
     var aiSettings by mutableStateOf(false)
     var permissionDialog by mutableStateOf(false)
+    var permissionRetry by mutableStateOf(false)
     var openAfterGrant by mutableStateOf<StorageTarget?>(null)
     var allFiles by mutableStateOf(false)
         private set
 
     fun refreshAccess() {
-        allFiles =
-            runCatching { android.os.Environment.isExternalStorageManager() }.getOrDefault(false)
+        allFiles = hasAllFilesAccess()
+        if (allFiles) permissionRetry = false
     }
 
     val screen
@@ -169,9 +169,16 @@ internal class UiNav : ViewModel() {
     var batch: Boolean
         get() = showingBatch
         set(value) {
-            if (!value) activeBatch = null
+            if (!value) {
+                activeBatch?.close()
+                activeBatch = null
+            }
             showingBatch = value
         }
+
+    override fun onCleared() {
+        activeBatch?.close()
+    }
 
     fun batchSession(items: List<Entry>): BatchSession =
         activeBatch ?: BatchSession(items).also { activeBatch = it }
@@ -265,6 +272,7 @@ private fun MainPages(prefs: UiPrefs) {
 
     fun openFolder(uri: Uri) {
         vm.openTree(uri)
+        nav.assistant = false
         nav.opened = true
         nav.go(Screen.Browse)
     }
@@ -276,6 +284,7 @@ private fun MainPages(prefs: UiPrefs) {
             nav.go(Screen.Browse)
         } else {
             nav.openAfterGrant = target
+            nav.permissionRetry = false
             nav.permissionDialog = true
         }
     }
@@ -299,17 +308,29 @@ private fun MainPages(prefs: UiPrefs) {
             }
         }
 
+    /** 從任一個系統設定頁返回：已授權就接續原本要開的位置，否則回到引導。 */
+    fun afterPermissionReturn() {
+        nav.refreshAccess()
+        val target = nav.openAfterGrant
+        if (nav.allFiles) {
+            nav.openAfterGrant = null
+            nav.permissionRetry = false
+            nav.permissionDialog = false
+            if (target != null) openInternal(target)
+        } else {
+            nav.permissionRetry = true
+            nav.permissionDialog = true
+        }
+    }
+
     val permissionPage =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            nav.refreshAccess()
-            nav.openAfterGrant?.let { target ->
-                nav.openAfterGrant = null
-                if (nav.allFiles) openInternal(target)
-                else {
-                    nav.openAfterGrant = target
-                    nav.permissionDialog = true
-                }
-            }
+            afterPermissionReturn()
+        }
+
+    val appInfoPage =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            afterPermissionReturn()
         }
 
     fun pickFolder() {
@@ -318,20 +339,19 @@ private fun MainPages(prefs: UiPrefs) {
     }
 
     fun openPermissionPage() {
-        val appPage =
-            Intent(
-                SystemSettings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                Uri.fromParts("package", context.packageName, null),
-            )
-        runCatching { permissionPage.launch(appPage) }
-            .recoverCatching {
-                permissionPage.launch(
-                    Intent(SystemSettings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                )
-            }
+        runCatching { permissionPage.launch(allFilesAccessIntent(context.packageName)) }
+            .recoverCatching { permissionPage.launch(allFilesFallbackIntent()) }
             .onFailure {
                 nav.openAfterGrant = null
                 showMessage(context.getString(R.string.nav_cannot_open_permissions_try_selecting))
+            }
+    }
+
+    fun openAppInfoPage() {
+        runCatching { appInfoPage.launch(appDetailsIntent(context.packageName)) }
+            .onFailure {
+                nav.openAfterGrant = null
+                showMessage(context.getString(R.string.perm_guide_app_info_failed))
             }
     }
 
@@ -535,7 +555,19 @@ private fun MainPages(prefs: UiPrefs) {
                     Screen.Tags ->
                         TagsScreen(state.saved, nav.tag, { nav.tag = it }, prefs, actions)
                     Screen.Search ->
-                        SearchScreen(state, nav.query, { nav.query = it }, prefs, actions)
+                        SearchScreen(
+                            state = state,
+                            query = nav.query,
+                            onQuery = { nav.query = it },
+                            prefs = prefs,
+                            actions = actions,
+                            allFiles = nav.allFiles,
+                            onPermission = {
+                                nav.openAfterGrant = null
+                                nav.permissionRetry = false
+                                nav.permissionDialog = true
+                            },
+                        )
                     Screen.Settings ->
                         SettingsScreen(
                             prefs = prefs,
@@ -544,6 +576,7 @@ private fun MainPages(prefs: UiPrefs) {
                             onAi = { nav.aiSettings = true },
                             onPermission = {
                                 nav.openAfterGrant = null
+                                nav.permissionRetry = false
                                 nav.permissionDialog = true
                             },
                             onClearIndex = vm::clearIndex,
@@ -580,6 +613,12 @@ private fun MainPages(prefs: UiPrefs) {
                     },
                 actions = actions,
                 initialTab = nav.assistantTab,
+                allFiles = nav.allFiles,
+                onPermission = {
+                    nav.openAfterGrant = null
+                    nav.permissionRetry = false
+                    nav.permissionDialog = true
+                },
                 onSettings = { nav.aiSettings = true },
                 onClose = { nav.assistant = false },
                 loading = state.loadingCatalog,
@@ -592,7 +631,7 @@ private fun MainPages(prefs: UiPrefs) {
                 remember(state.items, prefs.sort, prefs.foldersFirst, prefs.descending) {
                     sortEntries(state.items, prefs.sort, prefs.foldersFirst, prefs.descending)
                 }
-            BatchPage(nav.batchSession(ordered), ordered, vm::saveAll) { nav.batch = false }
+            BatchPage(nav.batchSession(ordered), ordered, vm::saveAll, prefs) { nav.batch = false }
         }
     }
     val selected = nav.selected
@@ -656,6 +695,7 @@ private fun MainPages(prefs: UiPrefs) {
                 // 個人備註與標籤不得混入用途詢問，只留在本機的 selected。
                 draft = nav,
                 entry = selected.copy(note = "", tags = ""),
+                previewLines = prefs.previewLines,
                 onSave = { answer ->
                     val updated = (nav.selected ?: selected).copy(ai = answer)
                     vm.save(selected, updated) { ok ->
@@ -724,51 +764,28 @@ private fun MainPages(prefs: UiPrefs) {
         }
     }
     if (nav.permissionDialog) {
-        val granted = nav.allFiles
-        AlertDialog(
-            onDismissRequest = {
+        PermissionGuideDialog(
+            granted = nav.allFiles,
+            retryAfterReturn = nav.permissionRetry,
+            openAfterGrant = nav.openAfterGrant,
+            onOpenAllFiles = {
+                nav.permissionDialog = false
+                openPermissionPage()
+            },
+            onOpenAppInfo = {
+                nav.permissionDialog = false
+                openAppInfoPage()
+            },
+            onPickFolder = {
                 nav.permissionDialog = false
                 nav.openAfterGrant = null
+                nav.permissionRetry = false
+                pickFolder()
             },
-            title = {
-                Text(
-                    if (granted) context.getString(R.string.nav_internal_storage_access_enabled)
-                    else if (nav.openAfterGrant == StorageTarget.Downloads)
-                        context.getString(R.string.nav_open_downloads)
-                    else context.getString(R.string.nav_allow_file_access)
-                )
-            },
-            text = {
-                Text(
-                    if (granted) context.getString(R.string.nav_you_can_turn_off_all)
-                    else
-                        context.getString(R.string.nav_find_dirtome_in_system_settings) +
-                            context.getString(R.string.nav_if_sensitive_permissions_are_blocked)
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        nav.permissionDialog = false
-                        openPermissionPage()
-                    }
-                ) {
-                    Text(context.getString(R.string.nav_open_system_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        nav.permissionDialog = false
-                        nav.openAfterGrant = null
-                        if (!granted) pickFolder()
-                    }
-                ) {
-                    Text(
-                        if (granted) context.getString(R.string.nav_close)
-                        else context.getString(R.string.nav_select_folder)
-                    )
-                }
+            onDismiss = {
+                nav.permissionDialog = false
+                nav.openAfterGrant = null
+                nav.permissionRetry = false
             },
         )
     }

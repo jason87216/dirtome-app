@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowDialog
 
 /** 透過 Compose 語意樹（與螢幕報讀相同的來源）操作畫面，不需額外的測試函式庫。 */
 internal class ComposeProbe(val activity: MainActivity) {
@@ -64,6 +65,36 @@ internal class ComposeProbe(val activity: MainActivity) {
         assertNotNull(label, node)
         assertTrue(label, node!!.config[SemanticsActions.OnClick].action!!.invoke())
         idle()
+    }
+
+    /** 對話框有自己的視窗，不在主畫面的語意樹裡。 */
+    fun dialogNodes(): List<SemanticsNode> =
+        ShadowDialog.getShownDialogs()
+            .filter { it.isShowing }
+            .mapNotNull { it.window?.decorView }
+            .flatMap { roots(it) }
+            .flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+
+    fun inDialog(label: String) = dialogNodes().any { label in labels(it) }
+
+    fun clickDialog(label: String) {
+        val node =
+            dialogNodes().firstOrNull {
+                label in labels(it) && SemanticsActions.OnClick in it.config
+            }
+        assertNotNull(label, node)
+        assertTrue(label, node!!.config[SemanticsActions.OnClick].action!!.invoke())
+        idle()
+    }
+
+    /** 背景工作完成的時間不固定，等到條件成立為止。 */
+    fun waitUntil(what: String, done: () -> Boolean) {
+        repeat(200) {
+            if (done()) return
+            Thread.sleep(10)
+            idle(10)
+        }
+        assertTrue(what, done())
     }
 
     fun type(text: String) {

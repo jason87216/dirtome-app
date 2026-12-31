@@ -738,6 +738,8 @@ internal fun SearchScreen(
     onQuery: (String) -> Unit,
     prefs: UiPrefs,
     actions: EntryActions,
+    allFiles: Boolean = true,
+    onPermission: () -> Unit = {},
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -794,6 +796,14 @@ internal fun SearchScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding) {
             item {
                 ViewOptions(prefs)
+                if (!allFiles) {
+                    OutlinedButton(
+                        onClick = onPermission,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
+                        Text(stringResource(R.string.perm_guide_open_guide))
+                    }
+                }
                 if (state.loadingCatalog) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (query.isNotBlank() && results.isEmpty()) {
@@ -980,6 +990,41 @@ internal fun SettingsScreen(
                             Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp))
                             Spacer(Modifier.size(8.dp))
                             Text(stringResource(R.string.settings_ai_manage))
+                        }
+                    }
+                    SettingsCard(stringResource(R.string.batch_level_title)) {
+                        ChoiceRow(stringResource(R.string.batch_level_1), prefs.aiLevel == 1) {
+                            prefs.aiLevel = 1
+                        }
+                        ChoiceRow(stringResource(R.string.batch_level_2), prefs.aiLevel == 2) {
+                            prefs.aiLevel = 2
+                        }
+                        ChoiceRow(stringResource(R.string.batch_level_3), prefs.aiLevel == 3) {
+                            prefs.aiLevel = 3
+                        }
+                        if (prefs.aiLevel == 3) {
+                            Text(
+                                stringResource(R.string.batch_level_lines),
+                                Modifier.padding(top = 6.dp, bottom = 4.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(3, 5, 10).forEach { count ->
+                                    FilterChip(
+                                        selected = prefs.previewLines == count,
+                                        onClick = { prefs.previewLines = count },
+                                        label = {
+                                            Text(
+                                                stringResource(
+                                                    R.string.batch_level_lines_choice,
+                                                    count,
+                                                )
+                                            )
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                     SettingsCard(stringResource(R.string.browse_list_content)) {

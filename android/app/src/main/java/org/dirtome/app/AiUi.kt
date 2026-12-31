@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dirtome.core.childSummary
@@ -335,7 +336,13 @@ fun AiSettings(onClose: () -> Unit) {
 }
 
 @Composable
-internal fun AskAi(draft: UiNav, entry: Entry, onSave: (String) -> Unit, onClose: () -> Unit) {
+internal fun AskAi(
+    draft: UiNav,
+    entry: Entry,
+    previewLines: Int,
+    onSave: (String) -> Unit,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
     val store = remember { AiStore(context) }
     val scope = rememberCoroutineScope()
@@ -371,7 +378,7 @@ internal fun AskAi(draft: UiNav, entry: Entry, onSave: (String) -> Unit, onClose
             },
             text = {
                 Text(
-                    if (plain) stringResource(R.string.ai_read_text)
+                    if (plain) stringResource(R.string.ai_read_text, previewLines)
                     else stringResource(R.string.ai_names_text)
                 )
             },
@@ -390,11 +397,12 @@ internal fun AskAi(draft: UiNav, entry: Entry, onSave: (String) -> Unit, onClose
                                         localPreview(
                                             Environment.getExternalStorageDirectory().toPath(),
                                             java.io.File(entry.id.removePrefix("file:")).toPath(),
+                                            previewLines,
                                         )
                                     } else {
                                         childSummary(
-                                            Browser(context.applicationContext).list(entry).map {
-                                                it.name
+                                            Browser(context.applicationContext).childNames(entry) {
+                                                ensureActive()
                                             }
                                         )
                                     }
@@ -472,7 +480,7 @@ internal fun AskAi(draft: UiNav, entry: Entry, onSave: (String) -> Unit, onClose
             if (entry.directory || plain) {
                 TextButton({ confirmRead = true }, enabled = !previewing && asking == null) {
                     Text(
-                        if (plain) stringResource(R.string.ai_add_lines)
+                        if (plain) stringResource(R.string.ai_add_lines, previewLines)
                         else stringResource(R.string.ai_add_names)
                     )
                 }

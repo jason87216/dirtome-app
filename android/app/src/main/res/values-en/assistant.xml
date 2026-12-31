@@ -5,9 +5,6 @@
     <string name="ai_cancel">Cancel</string>
     <string name="ai_waiting">Waiting for an answer…</string>
     <string name="ai_answer_too_long">The answer is too long and was not used.</string>
-    <string name="assistant_preset_where">Where is it?</string>
-    <string name="assistant_preset_missing">Can\'t find files</string>
-    <string name="assistant_preset_organize">How to organize</string>
     <string name="assistant_target">%2$s from %1$s</string>
     <string name="assistant_files">files</string>
     <string name="assistant_question_where">On an Android phone, which folder usually holds %1$s? Please say so if you are not sure.</string>
@@ -31,7 +28,6 @@
     <string name="assistant_show_all">Show all (%1$d)</string>
     <string name="assistant_question_too_long">The question is too long. Keep it within %1$d characters.</string>
     <string name="assistant_question_label">Question (you can edit it)</string>
-    <string name="assistant_restore">Restore suggested question</string>
     <string name="assistant_copied">Copied. You can paste it into your usual AI app.</string>
     <string name="assistant_ask">Ask with my AI service</string>
     <string name="assistant_stopped">Stopped waiting. A question already sent can\'t be recalled and may still be charged.</string>
@@ -79,7 +75,7 @@
     <string name="ai_remove_text">These settings and the saved key will be removed from this phone.</string>
     <string name="ai_read_title">Read the start of the text?</string>
     <string name="ai_names_title">Add some names?</string>
-    <string name="ai_read_text">Previews the first three lines for this question only. Check for private information. Nothing goes online until you send.</string>
+    <string name="ai_read_text">Previews up to %1$d lines from the start for this question only. Check for private information. Nothing goes online until you send.</string>
     <string name="ai_names_text">Lists up to 20 names in this folder without reading file contents. You can remove them before sending.</string>
     <string name="ai_preview_empty">This item can\'t be previewed safely, or has nothing to add.</string>
     <string name="ai_text_start">Start of the text:</string>
@@ -88,7 +84,7 @@
     <string name="ai_add_preview">Add to preview</string>
     <string name="ai_ask_title">Ask AI</string>
     <string name="ai_prompt">Question preview</string>
-    <string name="ai_add_lines">Add first three lines</string>
+    <string name="ai_add_lines">Add first %1$d lines</string>
     <string name="ai_add_names">Add names inside</string>
     <string name="ai_reset">Reset to name only</string>
     <string name="ai_previewing">Preparing preview…</string>
@@ -115,9 +111,14 @@
     <string name="ai_leave">Leave</string>
     <string name="ai_keep_editing">Keep editing</string>
     <string name="assistant_tab_filter">Find files</string>
-    <string name="assistant_tab_ai">Ask AI</string>
     <string name="assistant_confirm_filter">Apply filter</string>
     <string name="assistant_reset_filter">Reset</string>
     <string name="assistant_ask_ai_instead">Not found? Ask AI</string>
     <string name="assistant_ai_badge">AI guess</string>
+    <string name="assistant_ai_toggle">Ask AI</string>
+    <string name="assistant_free_placeholder">Ask anything — not limited to downloads or a specific folder</string>
+    <string name="assistant_quick_folder">Folder purpose</string>
+    <string name="assistant_quick_find">Find a file</string>
+    <string name="assistant_quick_organize">Organize tips</string>
+    <string name="assistant_template_folder">What is this folder usually used for on Android? Please say so if you are not sure.</string>
 </resources>
