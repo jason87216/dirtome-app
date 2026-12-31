@@ -734,6 +734,44 @@ internal fun BatchPage(
     }
 
     val host = androidx.activity.compose.LocalActivity.current as? MainActivity
+    fun deliverAll(share: Boolean) {
+        val pages = session.currentParts().map { it.text }
+        message = ""
+        session.prepare({
+            runCatching {
+                val file = stagedAttachment(context, pages)
+                if (!share) {
+                    try {
+                        publishDownload(context, file)
+                    } catch (e: Exception) {
+                        file.delete()
+                        throw e
+                    }
+                }
+                file
+            }.getOrNull()
+        }) { file ->
+            if (file == null) {
+                message = context.getString(R.string.export_delivery_failed)
+            } else {
+                val size = file.length()
+                if (share) {
+                    runCatching {
+                        val intent = shareAttachment(context, file)
+                        context.startActivity(Intent.createChooser(intent, file.name))
+                    }.onSuccess {
+                        copied = true
+                        message = context.getString(R.string.export_attachment_info, file.name, size)
+                    }.onFailure { message = context.getString(R.string.export_delivery_failed) }
+                } else {
+                    copied = true
+                    message = context.getString(R.string.export_download_info, file.name, size)
+                    file.delete()
+                }
+            }
+        }
+    }
+
     fun saveAllPages() {
         val pages = session.currentParts().map { it.text }
         message = ""
@@ -939,9 +977,16 @@ internal fun BatchPage(
                                         }
                                     } else ExportSummary(tree, parts)
                                     if (!preparing && parts.isNotEmpty()) {
-                                        Button({
-                                            saveAllPages()
-                                        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.batch_file_save, parts.size)) }
+                                        Button({ deliverAll(false) }, Modifier.fillMaxWidth()) {
+                                            Text(stringResource(R.string.export_download, parts.size))
+                                        }
+                                        OutlinedButton({ deliverAll(true) }, Modifier.fillMaxWidth()) {
+                                            Text(stringResource(R.string.export_attachment))
+                                        }
+                                        if (message.isNotEmpty()) Text(message)
+                                        TextButton({ saveAllPages() }, Modifier.fillMaxWidth()) {
+                                            Text(stringResource(R.string.export_choose))
+                                        }
                                         OutlinedButton({
                                             runCatching { loadFile.launch(arrayOf("text/plain", "text/markdown")) }
                                                 .onFailure { message = context.getString(R.string.batch_file_error) }
@@ -979,7 +1024,7 @@ internal fun BatchPage(
                                             Text(stringResource(R.string.ai_share))
                                         }
                                     }
-                                    if (message.isNotEmpty()) Text(message)
+                                    if (parts.isEmpty() && message.isNotEmpty()) Text(message)
                                 }
                             }
                             item {

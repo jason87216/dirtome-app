@@ -154,4 +154,10 @@
     <string name="batch_file_saved">已儲存全部批次</string>
     <string name="batch_file_error">檔案操作失敗，請確認格式、大小和存取權限。</string>
     <string name="batch_verify_failed">無法確認檔案已完整寫入，請改存到手機的下載資料夾並重試。</string>
+    <string name="export_download">存到下載資料夾（全部 %1$d 批）</string>
+    <string name="export_attachment">分享完整 TXT 附件</string>
+    <string name="export_choose">另存到其他位置…</string>
+    <string name="export_download_info">已驗證 Download/%1$s（%2$d 位元組）</string>
+    <string name="export_attachment_info">分享附件 %1$s（%2$d 位元組）</string>
+    <string name="export_delivery_failed">未完成或無法驗證，請改用其他方式匯出。</string>
 </resources>

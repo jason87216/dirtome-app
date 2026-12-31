@@ -11,8 +11,8 @@ android {
         applicationId 'org.dirtome.app'
         minSdk 30
         targetSdk 36
-        versionCode 15
-        versionName '0.0.15-dev'
+        versionCode 16
+        versionName '0.0.16-dev'
     }
     buildTypes {
         release {

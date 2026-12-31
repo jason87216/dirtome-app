@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
     internal fun chooseExport(file: File) {
         pendingExport = file.name
         try {
-            document.launch("DirTome.txt")
+            document.launch("DirTome-${System.currentTimeMillis()}.txt")
         } catch (e: Exception) {
             pendingExport = null
             file.delete()

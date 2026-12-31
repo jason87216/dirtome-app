@@ -168,4 +168,10 @@
     <string name="batch_file_saved">All batches saved</string>
     <string name="batch_file_error">Check file format, size and access.</string>
     <string name="batch_verify_failed">Could not verify the saved file. Try saving again to Downloads on this device.</string>
+    <string name="export_download">Save all batches (%1$d) to Downloads</string>
+    <string name="export_attachment">Share complete TXT attachment</string>
+    <string name="export_choose">Save elsewhere…</string>
+    <string name="export_download_info">Verified Download/%1$s (%2$d bytes)</string>
+    <string name="export_attachment_info">Sharing %1$s (%2$d bytes)</string>
+    <string name="export_delivery_failed">Could not complete or verify. Try another export method.</string>
 </resources>
