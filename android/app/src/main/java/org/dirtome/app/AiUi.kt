@@ -404,7 +404,9 @@ internal fun AskAi(
                                             Browser(context.applicationContext).childNames(entry) {
                                                 ensureActive()
                                             }
-                                        )
+                                        ) {
+                                            context.getString(R.string.ai_more_items, it)
+                                        }
                                     }
                                 }
                             if (extra.isNullOrBlank())

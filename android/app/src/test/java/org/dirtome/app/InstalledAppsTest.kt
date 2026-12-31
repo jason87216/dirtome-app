@@ -355,45 +355,68 @@ class InstalledAppsTest {
 
     @Test fun blockedFolderEnglish() = blockedFolderOffersBothWays("en")
 
+    /** 使用者裁決：可以詢問與匯出，但只送出親自勾選的名稱，並提醒內容含有已安裝的 App。 */
     @Test
-    fun installedAppListCannotBeSentInBulk() = withApp {
-        val items = listOf(folder("Android/data/com.demo"))
-        for (canAsk in listOf(true, false)) {
-            activity.setContent {
-                DirTomeTheme(false) {
-                    BatchPage(
-                        BatchSession(items),
-                        items,
-                        { _, done -> done(true) },
-                        UiPrefs(activity),
-                        canAsk,
-                    ) {}
-                }
-            }
-            idle()
-            assertNotNull(find(text(R.string.batch_add_title)))
-            assertEquals(canAsk, find(text(R.string.batch_ask_title)) != null)
-        }
-    }
-
-    @Test
-    fun restrictedBatchSessionStaysBlockedEvenAfterAccessChanges() = withApp {
-        val items = listOf(folder("Android/data/com.demo"))
-        val session = BatchSession(items, canAsk = false)
+    fun installedAppListCanBeAskedAboutWithAReminder() = withApp {
+        val items = listOf(folder("Android/data/com.demo"), folder("Android/data/com.other"))
+        val session = BatchSession(items, appList = true)
         activity.setContent {
             DirTomeTheme(false) {
-                BatchPage(
-                    session,
-                    items,
-                    { _, done -> done(true) },
-                    UiPrefs(activity),
-                    canAsk = true,
-                ) {}
+                BatchPage(session, items, { _, done -> done(true) }, UiPrefs(activity)) {}
             }
         }
         idle()
         assertNotNull(find(text(R.string.batch_add_title)))
-        assertNull(find(text(R.string.batch_ask_title)))
+        assertTrue("不預選任何項目", session.picked.value.isEmpty())
+        click("com.demo")
+        click(text(R.string.batch_ask_title))
+        clickDialog(text(R.string.batch_export_button))
+        assertNotNull(find(text(R.string.batch_app_list_notice)))
+        assertTrue("com.demo" in session.exportText.value)
+        assertFalse("com.other" in session.exportText.value)
+    }
+
+    @Test
+    fun reminderStaysWithTheSessionEvenAfterAccessChanges() {
+        val nav = UiNav()
+        val items = listOf(folder("Android/data/com.demo"))
+        val session = nav.batchSession(items, appList = true)
+        assertSame(session, nav.batchSession(items, appList = false))
+        assertTrue(session.appList)
+        nav.batch = false
+        assertFalse(nav.batchSession(items, appList = false).appList)
+        nav.batch = false
+    }
+
+    @Test
+    fun readableAppFolderIsNotReportedAsBlocked() {
+        AccessShadow.allowed = true
+        File(root, "Android/data/com.baidu.input_mi/files").mkdirs()
+        File(root, "Android/data/com.empty").mkdirs()
+        val browser = Browser(app) { null }
+        val open = browser.read(folder("Android/data/com.baidu.input_mi"))
+        assertEquals(Access.Complete, open.access)
+        assertEquals(listOf("files"), open.items.map { it.name })
+        // 空的結果無法分辨是真的沒有內容還是被擋住；容器本身也不能因為讀到一部分就當成完整。
+        assertEquals(Access.Blocked, browser.read(folder("Android/data/com.empty")).access)
+        assertNotEquals(Access.Complete, browser.read(folder("Android/data")).access)
+    }
+
+    @Test
+    fun readableAppFolderScreenHasNoLockCard() = withApp {
+        AccessShadow.allowed = true
+        File(root, "Android/data/com.baidu.input_mi/files").mkdirs()
+        val target = folder("Android/data/com.baidu.input_mi")
+        val listing = Browser(app) { null }.read(target)
+        for (status in ShizukuStatus.entries) {
+            show(
+                UiState(trail = listOf(target), items = listing.items, access = listing.access),
+                status,
+            )
+            assertNotNull(find("files"))
+            assertNull(find(text(R.string.shizuku_guide_title)))
+            assertNull(find(text(R.string.shizuku_pick_folder)))
+        }
     }
 
     @Test

@@ -16,7 +16,9 @@
     <string name="batch_answer_missing">No usable answer was found, or the code appears more than once. Nothing will be saved.</string>
     <string name="batch_answer_too_long">The answer is too long and was not used.</string>
 
-    <string name="batch_export_button">Export questions for another AI</string>
+    <string name="batch_export_all">Export the full list for another AI</string>
+    <string name="batch_export_all_hint">Lists the names of all readable files and folders inside your selection, with no limit on levels or items. Reading starts only when you tap, and you can cancel.</string>
+    <string name="batch_export_button">Export questions at the chosen level</string>
     <string name="batch_export_notice">Remove private details, keep the line numbers</string>
     <string name="batch_copied">Copied. You can paste it into another app.</string>
     <string name="batch_copy_failed">Couldn’t copy. Choose fewer items, or select the text in parts.</string>
@@ -107,7 +109,7 @@
     <string name="batch_level_1">Level 1: Item names only (default)</string>
     <string name="batch_level_2">Level 2: Include names of files and folders inside</string>
     <string name="batch_level_3">Level 3: Also add the start of text files when using my AI service (asks every time)</string>
-    <string name="batch_pick_level_1">Level 1: Item names only</string>
+    <string name="batch_pick_level_1">Level 1: Names of the selected items only, nothing inside</string>
     <string name="batch_pick_level_2">Level 2: Include names of files and folders inside</string>
     <string name="batch_pick_level_3">Level 3: Also include the start of text files</string>
     <string name="batch_level_1_short">Names only</string>
@@ -127,4 +129,37 @@
     <string name="batch_relevel_title">Create the questions again?</string>
     <string name="batch_relevel_text">All codes will change. Questions you already copied or shared can’t be matched, and your edits and pasted reply will be cleared.</string>
     <string name="batch_relevel_confirm">Create again</string>
+    <plurals name="batch_pick_new">
+        <item quantity="one">Select %1$d item without an answer</item>
+        <item quantity="other">Select %1$d items without an answer</item>
+    </plurals>
+    <string name="batch_app_list_notice">This includes names of apps installed on this phone. Check before you copy or send it.</string>
+    <string name="batch_tree_depth">How many levels to open</string>
+    <string name="batch_tree_depth_choice">Up to %1$d</string>
+    <string name="batch_tree_depth_all">All</string>
+    <string name="batch_tree_all_hint">Lists everything that can be read, with no limit on levels or items. Large folders take longer and are split into batches.</string>
+    <string name="batch_tree_files">Also list file names inside</string>
+    <plurals name="batch_tree_total">
+        <item quantity="one">%1$d item included.</item>
+        <item quantity="other">%1$d items included.</item>
+    </plurals>
+    <string name="batch_tree_split">Included %1$d items in %2$d batches (up to %3$d each). Copy and paste back one batch at a time.</string>
+    <string name="batch_tree_full">The limit of %1$d items was reached and some items were left out. Set the levels to “All”, or choose the subfolders and organize them separately.</string>
+    <plurals name="batch_tree_deeper">
+        <item quantity="one">%1$d folder has more inside that was not opened. Add levels, or choose that folder on its own.</item>
+        <item quantity="other">%1$d folders have more inside that was not opened. Add levels, or choose those folders on their own.</item>
+    </plurals>
+    <plurals name="batch_tree_closed">
+        <item quantity="one">%1$d folder may hold private or other apps’ data, so only its name is listed.</item>
+        <item quantity="other">%1$d folders may hold private or other apps’ data, so only their names are listed.</item>
+    </plurals>
+    <string name="batch_tree_skipped">Left out: %1$s</string>
+    <string name="batch_tree_links">links: %1$d</string>
+    <string name="batch_tree_hidden">hidden or possibly sensitive: %1$d</string>
+    <string name="batch_tree_unreadable">could not be read: %1$d</string>
+    <string name="batch_tree_files_skipped">files: %1$d</string>
+    <string name="batch_part_position">Batch %1$d of %2$d (items %3$d–%4$d)</string>
+    <string name="batch_part_previous">Previous</string>
+    <string name="batch_part_next">Next batch</string>
+    <string name="batch_part_other">This reply belongs to batch %1$d. Switch to that batch, then check again.</string>
 </resources>

@@ -121,4 +121,5 @@
     <string name="assistant_quick_find">找檔案位置</string>
     <string name="assistant_quick_organize">整理建議</string>
     <string name="assistant_template_folder">Android 手機上這個資料夾通常是做什麼用的？不確定的地方請直接說明。</string>
+    <string name="ai_more_items">（至少還有 %1$d 項沒有列出）</string>
 </resources>

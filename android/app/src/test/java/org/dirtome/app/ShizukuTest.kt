@@ -169,6 +169,14 @@ class ShizukuTest {
     fun folderPickerStartsAtTheRestrictedFolder() {
         val uri: Uri = folderHint(folder("Android/data"))!!
         assertEquals("primary:Android/data", DocumentsContract.getDocumentId(uri))
+        val app = folderHint(folder("Android/data/com.demo"))!!
+        assertEquals(
+            "content://com.android.externalstorage.documents/tree/" +
+                "primary%3AAndroid%2Fdata%2Fcom.demo/document/primary%3AAndroid%2Fdata%2Fcom.demo",
+            app.toString(),
+        )
+        assertTrue(DocumentsContract.isTreeUri(app))
+        assertEquals("primary:Android/data/com.demo", DocumentsContract.getTreeDocumentId(app))
         assertNull(folderHint(Entry("volume:1234-5678:x", "x", true)))
     }
 

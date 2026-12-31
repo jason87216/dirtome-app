@@ -17,18 +17,25 @@ private val secretText =
         """(?i)(?:BEGIN [^\n]*PRIVATE KEY|bearer\s|authorization|api[_-]?key|secret|password|passwd|token|[a-z]+://[^/\s]+@|密碼|私鑰|金鑰)"""
     )
 
-fun childSummary(children: List<String>): String =
-    children
-        .asSequence()
-        .map { it.substringAfterLast('/').substringAfterLast('\\') }
-        .filterNot { it.isBlank() || privateName.containsMatchIn(it) }
-        .take(20)
-        .joinToString("\n") { "- " + mask(it).take(120) }
+internal fun isPrivateName(name: String): Boolean = privateName.containsMatchIn(name)
+
+private const val SUMMARY_LIMIT = 20
+
+/** 只列前 20 個；[more] 用來說明還有幾個沒有列出。 */
+fun childSummary(children: List<String>, more: (Int) -> String = { "" }): String {
+    val names =
+        children
+            .map { it.substringAfterLast('/').substringAfterLast('\\') }
+            .filterNot { it.isBlank() || isPrivateName(it) }
+    val lines = names.take(SUMMARY_LIMIT).map { "- " + mask(it).take(120) }
+    val rest = if (names.size > SUMMARY_LIMIT) more(names.size - SUMMARY_LIMIT) else ""
+    return (lines + rest).filter { it.isNotEmpty() }.joinToString("\n")
+}
 
 /** 只看相對路徑：自己或任一上層是敏感名稱，或位於 Android/ 內，就不讀取也不列舉。空字串代表儲存空間根目錄。 */
 fun previewPathAllowed(relative: String): Boolean {
     val parts = relative.split('/').filter { it.isNotEmpty() }
-    return parts.none { privateName.containsMatchIn(it) } &&
+    return parts.none(::isPrivateName) &&
         !parts.firstOrNull().equals("Android", ignoreCase = true)
 }
 

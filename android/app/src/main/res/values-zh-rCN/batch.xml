@@ -15,7 +15,9 @@
     <string name="batch_answer_missing">没有找到可用的回答，或编号重复，不会保存。</string>
     <string name="batch_answer_too_long">回答太长，没有采用。</string>
 
-    <string name="batch_export_button">导出问题，粘贴到其他 AI</string>
+    <string name="batch_export_all">导出完整列表，粘贴到其他 AI</string>
+    <string name="batch_export_all_hint">列出所选文件夹里所有能读取的文件和文件夹名称，不限层数和数量。按下后才开始读取，途中可以取消。</string>
+    <string name="batch_export_button">按选择的级别导出问题</string>
     <string name="batch_export_notice">请移除私人信息，保留每行开头的编号</string>
     <string name="batch_copied">已复制，可粘贴到其他 App</string>
     <string name="batch_copy_failed">无法复制，请减少项目或分段选取文字</string>
@@ -98,7 +100,7 @@
     <string name="batch_level_1">第 1 级：只含项目名称（默认）</string>
     <string name="batch_level_2">第 2 级：包含里面的文件和文件夹名称</string>
     <string name="batch_level_3">第 3 级：用我的 AI 服务询问时，再加文件开头（每次先确认）</string>
-    <string name="batch_pick_level_1">第 1 级：只含项目名称</string>
+    <string name="batch_pick_level_1">第 1 级：只列所选项目的名称，不看里面</string>
     <string name="batch_pick_level_2">第 2 级：包含里面的文件和文件夹名称</string>
     <string name="batch_pick_level_3">第 3 级：连纯文本文件开头也包含</string>
     <string name="batch_level_1_short">只含名称</string>
@@ -117,4 +119,33 @@
     <string name="batch_relevel_title">重新生成问题？</string>
     <string name="batch_relevel_text">编号会全部换新，已复制或分享的问题无法再对应，修改过的文字和粘贴的回复也会清掉。</string>
     <string name="batch_relevel_confirm">重新生成</string>
+    <plurals name="batch_pick_new">
+        <item quantity="other">勾选还没有回答的 %1$d 项</item>
+    </plurals>
+    <string name="batch_app_list_notice">内容包含这部手机安装的 App 名称，确认没问题再复制或发送。</string>
+    <string name="batch_tree_depth">往里面展开几层</string>
+    <string name="batch_tree_depth_choice">%1$d 层</string>
+    <string name="batch_tree_depth_all">全部</string>
+    <string name="batch_tree_all_hint">会列出所有能读取的内容，不限层数和数量。项目很多时会比较久，并分成多批。</string>
+    <string name="batch_tree_files">也列出里面的文件名称</string>
+    <plurals name="batch_tree_total">
+        <item quantity="other">共收录 %1$d 项。</item>
+    </plurals>
+    <string name="batch_tree_split">共收录 %1$d 项，分为 %2$d 批（每批最多 %3$d 项）。请一批一批复制、粘贴回复。</string>
+    <string name="batch_tree_full">已达上限 %1$d 项，还有项目没有列入。可以把展开层数改成“全部”，或改选里面的子文件夹分别整理。</string>
+    <plurals name="batch_tree_deeper">
+        <item quantity="other">有 %1$d 个文件夹里面还有内容没有展开。可以增加层数，或改选那些文件夹分别整理。</item>
+    </plurals>
+    <plurals name="batch_tree_closed">
+        <item quantity="other">有 %1$d 个文件夹可能含私人或其他 App 的数据，只列名称，没有打开。</item>
+    </plurals>
+    <string name="batch_tree_skipped">没有列入：%1$s</string>
+    <string name="batch_tree_links">链接 %1$d 个</string>
+    <string name="batch_tree_hidden">隐藏或可能敏感的项目 %1$d 个</string>
+    <string name="batch_tree_unreadable">无法读取 %1$d 个</string>
+    <string name="batch_tree_files_skipped">文件 %1$d 个</string>
+    <string name="batch_part_position">第 %1$d / %2$d 批（第 %3$d–%4$d 项）</string>
+    <string name="batch_part_previous">上一批</string>
+    <string name="batch_part_next">下一批</string>
+    <string name="batch_part_other">这是第 %1$d 批的回复，请先切换到那一批再核对。</string>
 </resources>

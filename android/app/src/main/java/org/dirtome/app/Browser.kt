@@ -44,12 +44,30 @@ private const val FILE = "file:"
 private const val VOLUME = "volume:"
 private const val CHILD_NAME_LIMIT = 100
 
-/** 讓系統的資料夾選擇畫面直接停在這個位置。 */
+/** 讓系統的資料夾選擇畫面直接停在這個位置；用「授權樹＋文件」格式，選擇器才能定位到單一 App 的資料夾。 */
 internal fun folderHint(entry: Entry): Uri? {
     val root = Environment.getExternalStorageDirectory().absolutePath
     val path = entry.id.removePrefix(FILE)
     if (!entry.id.startsWith(FILE) || !path.startsWith("$root/")) return null
-    return DocumentsContract.buildDocumentUri(LOCAL, "primary:" + path.removePrefix("$root/"))
+    val id = "primary:" + path.removePrefix("$root/")
+    return DocumentsContract.buildDocumentUriUsingTree(
+        DocumentsContract.buildTreeDocumentUri(LOCAL, id),
+        id,
+    )
+}
+
+/** 只看位置：敏感名稱底下與 Android/ 內的資料夾不為 AI 展開。 */
+internal fun mayExpand(folder: Entry): Boolean {
+    val root = Environment.getExternalStorageDirectory().absolutePath
+    val path = folder.id.removePrefix(FILE)
+    val relative =
+        when {
+            folder.id.startsWith(VOLUME) -> folder.id.removePrefix(VOLUME).substringAfter(':')
+            folder.id.startsWith(FILE) && (path == root || path.startsWith("$root/")) ->
+                path.removePrefix(root)
+            else -> return false
+        }
+    return previewPathAllowed(relative)
 }
 
 enum class Access {
@@ -319,7 +337,10 @@ internal class Browser(
                 }
             return Listing(items, if (TRUNCATED_ROW in rows) Access.Truncated else Access.Complete)
         }
-        return Listing(attempt { local(path) }.orEmpty(), Access.Blocked)
+        val rows = attempt { local(path) }.orEmpty()
+        // 單一 App 的資料夾實際讀得到內容時，就不是被鎖住；容器本身可能只讀到一部分，仍維持受阻。
+        val readable = rows.isNotEmpty() && !isAppContainerDir(path, root)
+        return Listing(rows, if (readable) Access.Complete else Access.Blocked)
     }
 
     /** 受阻或讀不到任何項目時，補上可確認的資料夾與已安裝使用者 App；一個都沒有就維持原本結果。 */
@@ -429,6 +450,89 @@ internal class Browser(
             },
         )
     }
+
+    /**
+     * 多層匯出使用：把一層內容逐列交給 [visit]，回傳 false 就停止。
+     * 只看名稱與類型，不讀內容、不跟隨連結；敏感或受保護的位置不列舉。
+     */
+    fun walk(folder: Entry, check: () -> Unit, visit: (TreeRow) -> Boolean) {
+        if (!mayExpand(folder)) return
+        check()
+        reach<Unit>(
+            folder,
+            local = { path ->
+                Files.newDirectoryStream(localDirectory(path)).use { stream ->
+                    for (child in stream) {
+                        check()
+                        if (!visit(treeRow(path, child))) break
+                    }
+                }
+                emptyList()
+            },
+            documents = { uri ->
+                if (isLink(folder.id)) throw SecurityException()
+                val (parent, children) = childrenOf(uri)
+                val columns =
+                    arrayOf(
+                        Document.COLUMN_DOCUMENT_ID,
+                        Document.COLUMN_DISPLAY_NAME,
+                        Document.COLUMN_MIME_TYPE,
+                        Document.COLUMN_FLAGS,
+                    )
+                val cursor =
+                    context.contentResolver.query(children, columns, null, null, null)
+                        ?: throw SecurityException()
+                cursor.use {
+                    while (it.moveToNext()) {
+                        check()
+                        if (!visit(treeRow(parent, it))) break
+                    }
+                }
+                emptyList()
+            },
+        )
+    }
+
+    private fun treeRow(parent: String, child: java.nio.file.Path): TreeRow {
+        val name = child.fileName.toString()
+        val key = childPath(parent, name) ?: return TreeRow(null)
+        val metadata =
+            try {
+                Files.readAttributes(child, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            } catch (_: java.io.IOException) {
+                return TreeRow(null)
+            } catch (_: SecurityException) {
+                return TreeRow(null)
+            }
+        return when {
+            metadata.isSymbolicLink -> TreeRow(Entry(FILE + key, name, false), link = true)
+            metadata.isOther -> TreeRow(null)
+            else -> TreeRow(Entry(FILE + key, name, metadata.isDirectory))
+        }
+    }
+
+    private fun treeRow(parent: String, row: android.database.Cursor): TreeRow {
+        val id = row.getString(0)
+        val name = row.getString(1)
+        if (
+            id == null ||
+                name == null ||
+                !directChild(parent, id) ||
+                row.getInt(3) and Document.FLAG_VIRTUAL_DOCUMENT != 0
+        )
+            return TreeRow(null)
+        val key =
+            try {
+                identity(id)
+            } catch (_: IllegalArgumentException) {
+                return TreeRow(null)
+            }
+        val entry = Entry(key, name, row.getString(2) == Document.MIME_TYPE_DIR)
+        return TreeRow(entry, link = isLink(key))
+    }
+
+    private fun isLink(id: String): Boolean =
+        id.startsWith(FILE) && Files.isSymbolicLink(File(id.removePrefix(FILE)).toPath())
 
     private fun coveringGrant(folder: Entry): Pair<Uri, String>? {
         val id = documentId(folder.id)
