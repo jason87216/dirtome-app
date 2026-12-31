@@ -153,4 +153,5 @@
     <string name="batch_file_hint">會保存所有批次的預覽文字，包含你的修改。請保留此頁，讓 AI 依編號每行回答一項，再讀回 UTF-8 TXT（最多 16 MiB）。</string>
     <string name="batch_file_saved">已儲存全部批次</string>
     <string name="batch_file_error">檔案操作失敗，請確認格式、大小和存取權限。</string>
+    <string name="batch_verify_failed">無法確認檔案已完整寫入，請改存到手機的下載資料夾並重試。</string>
 </resources>

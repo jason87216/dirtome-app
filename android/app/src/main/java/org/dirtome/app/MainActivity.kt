@@ -1,6 +1,13 @@
 package org.dirtome.app
 
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +32,51 @@ class MainActivity : ComponentActivity() {
 
     private val nav by viewModels<UiNav>()
 
+    // Registered even if Android has reclaimed the process and the batch page is gone.
+    private var pendingExport: String? = null
+    private val document = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val name = pendingExport
+        pendingExport = null
+        val app = applicationContext
+        val file = name?.let { File(app.cacheDir, it) }
+        if (uri == null) {
+            file?.delete()
+        } else {
+            nav.viewModelScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        copyVerified(requireNotNull(file),
+                            { mode -> app.contentResolver.openOutputStream(uri, mode) },
+                            { app.contentResolver.openInputStream(uri) })
+                        true
+                    } catch (_: Exception) {
+                        false
+                    } finally {
+                        file?.delete()
+                    }
+                }
+                val result = if (ok) R.string.batch_file_saved else R.string.batch_verify_failed
+                Toast.makeText(app, result, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    internal fun chooseExport(file: File) {
+        pendingExport = file.name
+        try {
+            document.launch("DirTome.txt")
+        } catch (e: Exception) {
+            pendingExport = null
+            file.delete()
+            throw e
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingExport", pendingExport)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         nav.refreshAccess()
@@ -38,6 +90,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingExport = savedInstanceState?.getString("pendingExport")
         if (savedInstanceState == null) sharedAnswer(intent)?.let { nav.shared = it }
         enableEdgeToEdge()
         setContent {

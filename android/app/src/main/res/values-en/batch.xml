@@ -167,4 +167,5 @@
     <string name="batch_file_hint">Includes edits from every preview. Keep this page open. Ask for one answer per ID per line, then open the UTF-8 TXT (up to 16 MiB).</string>
     <string name="batch_file_saved">All batches saved</string>
     <string name="batch_file_error">Check file format, size and access.</string>
+    <string name="batch_verify_failed">Could not verify the saved file. Try saving again to Downloads on this device.</string>
 </resources>

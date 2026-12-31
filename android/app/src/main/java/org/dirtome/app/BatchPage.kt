@@ -733,19 +733,29 @@ internal fun BatchPage(
         reviewAnswers(exported, answers, replyText.lineSequence().count { it.isNotBlank() })
     }
 
-    val saveFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null && parts.isNotEmpty()) {
-            val pages = session.currentParts().map { it.text }
-            session.prepare({
-                runCatching {
-                    val stream = requireNotNull(context.contentResolver.openOutputStream(uri, "wt"))
-                    writeQuestions(stream, pages)
-                }.isSuccess
-            }) { ok ->
-                if (ok) copied = true
-                message = context.getString(if (ok) R.string.batch_file_saved else R.string.batch_file_error)
+    val host = androidx.activity.compose.LocalActivity.current as? MainActivity
+    fun saveAllPages() {
+        val pages = session.currentParts().map { it.text }
+        message = ""
+        session.prepare({
+            runCatching {
+                val file = java.io.File.createTempFile("batch-", ".txt", context.cacheDir)
+                try {
+                    stageExport(file, pages)
+                    file
+                } catch (e: Exception) {
+                    file.delete()
+                    throw e
+                }
+            }.getOrNull()
+        }) { file ->
+            if (file == null || host == null || host.isDestroyed) {
+                file?.delete()
+                message = context.getString(R.string.batch_file_error)
+            } else {
+                runCatching { host.chooseExport(file) }
+                    .onSuccess { copied = true }
+                    .onFailure { message = context.getString(R.string.batch_file_error) }
             }
         }
     }
@@ -930,8 +940,7 @@ internal fun BatchPage(
                                     } else ExportSummary(tree, parts)
                                     if (!preparing && parts.isNotEmpty()) {
                                         Button({
-                                            runCatching { saveFile.launch("DirTome.txt") }
-                                                .onFailure { message = context.getString(R.string.batch_file_error) }
+                                            saveAllPages()
                                         }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.batch_file_save, parts.size)) }
                                         OutlinedButton({
                                             runCatching { loadFile.launch(arrayOf("text/plain", "text/markdown")) }
